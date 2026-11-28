@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+- **Fewer "too many filters" trade searches.** The trade site turns down a search with *Query is too complex* when it has more filters than it allows right now, and that limit drops when you're signed out or the site is busy. Find upgrades and Where to spend already made their search smaller step by step, but a price check, *Similar*, *By my weights*, a saved search, or a Find upgrades search already at its smallest just failed. Now every search you start does the same: the app leaves out empty groups, then your ignored stats, then the least important half of the stats, and tries again (up to four times). A price check found that way says so next to how close the listings are (*fewer stats: the trade site limited filters*). Alerts and other checks running in the background are never changed.
+- **Usage statistics: which part of the app hit "too many filters".** A failed search of that kind now also says whether it came from Find upgrades, Path of Building search, Where to spend, a price check, Similar, By my weights or a saved search (never the search itself), and how many searches the smaller retry fixed, so the next fix can go where it's needed.
+
 ## 0.5.9 - 2026-11-25
 A check of every step between your item and Path of Building's answer, against Path of Building itself on 26 real builds from pobb.in (both games). The calculation was already Path of Building's own; these are the places where the app fed it something else than Path of Building would have.
 - **Your main skill no longer changes behind your back.** Path of Building remembers the main skill as a place in its skill list. Gear that grants a skill (a unique's own skill, *Grants Level 20 ...*) adds and removes entries in that list, so after you saved such an item from the game, or the app tried two items together, the damage could quietly be measured on a different skill. The app now keeps hold of the skill itself, with its *Include in Full DPS* tick.

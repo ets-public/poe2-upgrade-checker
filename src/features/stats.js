@@ -11,12 +11,15 @@
 //     e: problems today (counts): { hotkey: the check hotkey isn't registered, pob: Path of Building
 //        failed to start or load, trade: trade searches that failed },
 //     t: why those trade searches failed (counts): { blocked: the site said 403, refused: it said 400 or
-//        another 4xx, complex: too many filters, timeout: no answer, net: no connection, server: 5xx, other } }
+//        another 4xx, complex: too many filters, timeout: no answer, net: no connection, server: 5xx, other },
+//     c: "too many filters" by part of the app (counts): { gear, pob, spend, price, similar, weights, saved,
+//        other, fixed: ones that worked after the app dropped filters by itself } }
 // Only numbers and yes/no: no account, character, items, builds, searches or what you searched
 // for; the site doesn't keep IP addresses. Settings → "Send anonymous usage statistics" turns it
 // off (nothing is sent then).
 const crypto = require('crypto');
 const { app, net } = require('electron');
+const trade = require('../core/trade');
 
 const URL = 'https://poe2upgrade.com/api/ping';
 const EVERY = 3 * 3600 * 1000;
@@ -37,6 +40,7 @@ module.exports = function (C) {
     if (!x.n) x.n = {};
     if (!x.e) x.e = {};
     if (!x.t) x.t = {};
+    if (!x.c) x.c = {};
     return x;
   }
   // today's counts: what was used, and problems (saved with the rest, sent with the next ping)
@@ -62,6 +66,9 @@ module.exports = function (C) {
     bump('e', what);
     if (what === 'trade') bump('t', TRADE_WHY.includes(why) ? why : 'other');
   }
+  // where a "too many filters" answer came from (a part of the app, see COMPLEX_KEYS), or 'fixed'
+  const COMPLEX_KEYS = [...trade.COMPLEX_WHERE, 'fixed'];
+  function complex(where) { bump('c', COMPLEX_KEYS.includes(where) ? where : 'other'); }
   // how far it's set up (yes/no), as it is now
   function setup() {
     let build = false; try { build = !!C.pobXml(); } catch (_) { /* no build */ }
@@ -86,7 +93,7 @@ module.exports = function (C) {
     if (C.hotkeyStatus && C.hotkeyStatus.ok === false && !d.e.hotkey) d.e.hotkey = 1;
     const pick = (o, keys) => Object.fromEntries(keys.map((k) => [k, Math.max(0, Math.min(9999, Number(o[k]) || 0))]));
     const body = { id: installId(), v: app.getVersion(), p: process.platform, beta: /-/.test(app.getVersion()), poe1: !!d.poe1, poe2: !!d.poe2,
-      n: pick(d.n, COUNTS), s: setup(), e: pick(d.e, PROBLEMS), t: pick(d.t, TRADE_WHY) };
+      n: pick(d.n, COUNTS), s: setup(), e: pick(d.e, PROBLEMS), t: pick(d.t, TRADE_WHY), c: pick(d.c, COMPLEX_KEYS) };
     const sig = JSON.stringify(body);
     if (d.sent === sig && Date.now() - last < EVERY - 60000) return false; // nothing new
     try {
@@ -101,5 +108,5 @@ module.exports = function (C) {
     setTimeout(send, 30000);
     setInterval(send, EVERY);
   }
-  return { used, send, start, count, problem, TRADE_WHY };
+  return { used, send, start, count, problem, complex, TRADE_WHY };
 };

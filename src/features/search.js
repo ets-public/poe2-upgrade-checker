@@ -329,9 +329,23 @@ module.exports = function (C) {
         if (/rate limit/i.test(msg)) { searchBlockedUntil = Math.max(searchBlockedUntil, Date.now() + 60000); return { ok: false, league, error: msg, rateLimited: true }; }
       }
     }
+    // "too complex" and the caller has no smaller form of its own (o.shrinkable): drop the filters that
+    // matter least and try again, a few times at most (each try is a search under the rate limit).
+    // Not for background checks (an alert on a different search would be a different alert).
+    const tries = o.shrunk || 0;
+    const smaller = complex && !o.shrinkable && !o.background && tries < 4 ? trade.shrinkQuery(body) : null;
+    if (smaller) {
+      C.log(`search ${label || ''}: too many filters (${trade.statFilterCount(body)} stat filters), trying ${trade.statFilterCount(smaller)}`);
+      const r = await runSearch(league, smaller, label, { ...o, shrunk: tries + 1 });
+      if (r && r.ok && !tries && C.usage && C.usage.complex) C.usage.complex('fixed');
+      return r && r.ok ? { ...r, shrunk: true } : r;
+    }
     // a "too complex" answer the caller will retry with fewer filters (o.shrinkable) isn't a failure:
     // the smaller search usually works. Counted only when nothing smaller is left to try.
-    if (!o.background && C.usage && !(complex && o.shrinkable)) C.usage.problem('trade', trade.failReason(fails));
+    if (!o.background && C.usage && !(complex && o.shrinkable)) {
+      C.usage.problem('trade', trade.failReason(fails));
+      if (complex && C.usage.complex) C.usage.complex(trade.searchArea(label));
+    }
     // the browser link would fail the same way: let the caller make the search smaller
     if (complex) return { ok: false, league, tooComplex: true, error: 'The trade site says this search has too many filters.' };
     // Last resort: a pre-filled search link (we can't know how many results).

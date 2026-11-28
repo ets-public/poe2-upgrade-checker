@@ -17,8 +17,9 @@ const { buildQuery, buildUpgradeQuery, buildGearQuery, GEAR_SEARCH_SIZES } = req
 const { CURRENCIES, statSources, baseWithoutSockets, RELAX, buildSimilarQuery, buildCraftQuery } = require('./trade/similar');
 const { priceFilter, applyBudget, budgetLabel } = require('./trade/budget');
 const { failReason, FAIL_KINDS } = require('./trade/failreason');
+const { shrinkQuery, statFilterCount, searchArea, COMPLEX_WHERE } = require('./trade/shrink');
 const { apiUrl, pageUrl, searchUrl, fetchUrl, resultsUrl, prefilledUrl, isTradePage, adaptQuery } = require('./trade/urls');
 module.exports = {
   BASE, EQUIPMENT_FILTERS, localFor, LOWER_BETTER, CURRENCIES, priceFilter, applyBudget, budgetLabel, norm, buildStatIndex, matchStat, categoryFor, buildQuery, buildUpgradeQuery, buildGearQuery, GEAR_SEARCH_SIZES, buildSimilarQuery, buildCraftQuery, statSources, baseWithoutSockets, RELAX, STATUSES, statusOpt,
-  searchUrl, resultsUrl, prefilledUrl, fetchUrl, apiUrl, pageUrl, isTradePage, adaptQuery, failReason, FAIL_KINDS,
+  searchUrl, resultsUrl, prefilledUrl, fetchUrl, apiUrl, pageUrl, isTradePage, adaptQuery, failReason, FAIL_KINDS, shrinkQuery, statFilterCount, searchArea, COMPLEX_WHERE,
 };
