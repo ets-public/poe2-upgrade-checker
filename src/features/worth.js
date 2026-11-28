@@ -275,6 +275,8 @@ module.exports = function (C) {
       logQuery(q, level, r && r.ok ? r.total : null, enough);
       steps.push({ level, total: r && r.ok ? r.total : null, labels: q.labels, query: q.body.query, drivers: q.drivers || undefined });
       if (r.switched) return r;
+      // the trade site said "too many filters" and the search went out with fewer of this item's stats
+      if (r.ok && r.shrunk && q.levelLabel) q.levelLabel += ' (fewer stats: the trade site limited filters)';
       if (!r.ok || r.total == null) { failed = r; break; }
       good.push({ r, q, level, total: r.total });
       if (r.total >= enough || r.near) break;

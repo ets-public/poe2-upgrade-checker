@@ -85,6 +85,9 @@ async function sha(text) {
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 32);
 }
 const TRADE_WHY = ['blocked', 'refused', 'complex', 'server', 'timeout', 'net', 'other'];
+// "too many filters" by part of the app, and how many the app fixed itself (app 0.5.10+): see 0004_trade_complex.sql
+const TRADE_COMPLEX = ['gear', 'pob', 'spend', 'price', 'similar', 'weights', 'saved', 'other', 'fixed'];
+const TRADE_COMPLEX_TABLE = `CREATE TABLE IF NOT EXISTS trade_complex (day TEXT NOT NULL, install TEXT NOT NULL, ${TRADE_COMPLEX.map((k) => `${k} INTEGER NOT NULL DEFAULT 0`).join(', ')}, PRIMARY KEY (day, install))`;
 async function ping(request, env) {
   if (!env.STATS) return json({ ok: false }, 503);
   let b;
@@ -122,6 +125,16 @@ async function ping(request, env) {
           ON CONFLICT (day, install) DO UPDATE SET ${TRADE_WHY.map((k) => `${k} = MAX(${k}, excluded.${k})`).join(', ')}`)
         .bind(day, install, ...TRADE_WHY.map(num)).run();
     } catch (err) { console.error('trade_fails: ' + (err.message || err)); /* the table isn't there yet */ }
+  }
+  if (b.c && typeof b.c === 'object' && TRADE_COMPLEX.some((k) => Number(b.c[k]) > 0)) {
+    const num = (k) => Math.max(0, Math.min(9999, Math.floor(Number(b.c[k]) || 0)));
+    const put = () => env.STATS.prepare(`INSERT INTO trade_complex (day, install, ${TRADE_COMPLEX.join(', ')}) VALUES (?1, ?2, ${TRADE_COMPLEX.map((_, i) => `?${i + 3}`).join(', ')})
+          ON CONFLICT (day, install) DO UPDATE SET ${TRADE_COMPLEX.map((k) => `${k} = MAX(${k}, excluded.${k})`).join(', ')}`)
+      .bind(day, install, ...TRADE_COMPLEX.map(num)).run();
+    try { await put(); } catch (err) {
+      // the first time: make the table (same as the migration), then once more
+      try { await env.STATS.prepare(TRADE_COMPLEX_TABLE).run(); await put(); } catch (err2) { console.error('trade_complex: ' + (err2.message || err2)); }
+    }
   }
   return json({ ok: true });
 }
@@ -288,6 +301,10 @@ async function stats(request, url, env, ctx) {
   try {
     tradeWhy = await one(`SELECT COUNT(*) AS n, ${TRADE_WHY.map((k) => `COUNT(DISTINCT CASE WHEN ${k} > 0 THEN install END) AS ${k}_i, SUM(${k}) AS ${k}`).join(', ')} FROM trade_fails WHERE day >= ?1`, since(7));
   } catch (_) { tradeWhy = null; /* table not made yet */ }
+  let tradeComplex = null;
+  try {
+    tradeComplex = await one(`SELECT COUNT(*) AS n, ${TRADE_COMPLEX.map((k) => `COUNT(DISTINCT CASE WHEN ${k} > 0 THEN install END) AS ${k}_i, SUM(${k}) AS ${k}`).join(', ')} FROM trade_complex WHERE day >= ?1`, since(7));
+  } catch (_) { tradeComplex = null; /* table not made yet */ }
   const rel = await releases(ctx);
   const today_ = today;
   const old = cohorts.filter((c) => c.day < today_);
@@ -347,7 +364,8 @@ ${use && use.n ? `<h3>What's used (last 7 days)</h3><p class="n">Installs on app
 <tr><td>Active (7 days), ${esc(setup.n || 0)}</td><td>${pct(setup.guide, setup.n)}</td><td>${pct(setup.build, setup.n)}</td><td>${pct(setup.gear, setup.n)}</td><td>${pct(setup.checked, setup.n)}</td></tr>
 <tr><td>New, ${esc(newSetup.n || 0)}</td><td>${pct(newSetup.guide, newSetup.n)}</td><td>${pct(newSetup.build, newSetup.n)}</td><td>${pct(newSetup.gear, newSetup.n)}</td><td>${pct(newSetup.checked, newSetup.n)}</td></tr></table>
 <h3>Problems by version (last 7 days)</h3><p class="n">Installs that had each problem at least once.</p><table><tr><th>Version</th><th>Installs</th><th>Hotkey not registered</th><th>Path of Building failed</th><th>Trade search failed</th></tr>${rows(problems, ['version', 'n', (r) => `${r.hotkey} (${pct(r.hotkey, r.n)})`, (r) => `${r.pob} (${pct(r.pob, r.n)})`, (r) => `${r.trade} (${pct(r.trade, r.n)})`])}</table>
-${tradeWhy && tradeWhy.n ? `<h3>Why trade searches failed (last 7 days, app 0.5.7+)</h3><p class="n">Installs that had each kind at least once, and how many failed searches. Blocked: the site said 403 (Cloudflare). Refused: 400 or another 4xx (a filter the site doesn't know). Server: 5xx or maintenance.</p><table><tr><th>Kind</th><th>Installs</th><th>Searches</th></tr>${rows(TRADE_WHY.map((k) => ({ k, i: tradeWhy[k + '_i'] || 0, s: tradeWhy[k] || 0 })), ['k', 'i', 's'])}</table>` : ''}`
+${tradeWhy && tradeWhy.n ? `<h3>Why trade searches failed (last 7 days, app 0.5.7+)</h3><p class="n">Installs that had each kind at least once, and how many failed searches. Blocked: the site said 403 (Cloudflare). Refused: 400 or another 4xx (a filter the site doesn't know). Server: 5xx or maintenance.</p><table><tr><th>Kind</th><th>Installs</th><th>Searches</th></tr>${rows(TRADE_WHY.map((k) => ({ k, i: tradeWhy[k + '_i'] || 0, s: tradeWhy[k] || 0 })), ['k', 'i', 's'])}</table>` : ''}
+${tradeComplex && tradeComplex.n ? `<h3>Too many filters: where (last 7 days, app 0.5.10+)</h3><p class="n">Which part of the app the trade site said "too complex" to, after the app had already dropped filters itself. Fixed: searches that worked once the app dropped filters (not failures).</p><table><tr><th>Part</th><th>Installs</th><th>Searches</th></tr>${rows(TRADE_COMPLEX.map((k) => ({ k, i: tradeComplex[k + '_i'] || 0, s: tradeComplex[k] || 0 })), ['k', 'i', 's'])}</table>` : ''}`
     : '<h3>What\'s used, setup and problems</h3><p class="n">These come from app 0.5.3 and later: nothing yet.</p>'}
 <h3>Update speed</h3><p class="n">${newest ? `${esc(newest.tag)} (${esc(newest.day)}): its share of each day's active installs.` : 'No release found on GitHub.'}</p>
 ${adopt.length ? `<table><tr><th>Day</th><th>On ${esc(newest.tag)}</th></tr>${adopt.slice().reverse().map((a) => `<tr><td>${esc(a.day)}</td><td>${esc(a.on)} of ${esc(a.tot)} (${pct(a.on, a.tot)})</td></tr>`).join('')}</table>` : ''}
