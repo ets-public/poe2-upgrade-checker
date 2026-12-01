@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Does Path of Exile 2 Run on Linux? Yes: Proton and Steam Deck</title>
-  <meta name="description" content="Yes, Path of Exile 2 runs on Linux (Ubuntu, Arch, Steam Deck) through Steam Proton. Our free item overlay has Path of Building built in, so no Wine is needed.">
+  <title>PoE2 on Linux: Yes, It Runs (Proton, Steam Deck, Ubuntu)</title>
+  <meta name="description" content="Yes, PoE2 runs on Linux and the Steam Deck through Steam Proton. How to set it up in a minute, which Proton to pick, and Path of Building on Linux without Wine.">
   <link rel="canonical" href="https://poe2upgrade.com/linux/">
   <meta name="robots" content="index, follow, max-image-preview:large">
   <meta property="og:site_name" content="PoE Upgrade Checker">
-  <meta property="og:title" content="Yes, Path of Exile 2 runs on Linux: Proton, Steam Deck and a free item overlay">
+  <meta property="og:title" content="PoE2 on Linux: yes, it runs. Proton setup, Steam Deck and a free item overlay">
   <meta property="og:description" content="Set up the free PoE Upgrade Checker overlay for Path of Exile 2 on Linux (Steam Proton, Lutris, Heroic): hover an item, press F2, and Path of Building judges it for your build.">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://poe2upgrade.com/linux/">
@@ -17,7 +17,7 @@
   <meta property="og:image:height" content="630">
   <meta property="og:locale" content="en_US">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Yes, Path of Exile 2 runs on Linux: Proton, Steam Deck and a free item overlay">
+  <meta name="twitter:title" content="PoE2 on Linux: yes, it runs. Proton setup, Steam Deck and a free item overlay">
   <meta name="twitter:description" content="Path of Exile 2 runs on Linux through Steam Proton. Free overlay: press F2 on an item and Path of Building judges it, with no Wine needed.">
   <meta name="twitter:image" content="https://poe2upgrade.com/img/og.png">
   <meta name="theme-color" content="#0e0c0a">
@@ -52,7 +52,8 @@
       {
         "@type": "FAQPage",
         "mainEntity": [
-          { "@type": "Question", "name": "Does Path of Exile 2 run on Linux?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Path of Exile 2 has no native Linux version, but it runs well through Steam with Proton, and through Lutris or Heroic. PoE Upgrade Checker has a Linux AppImage (experimental) that works alongside it." } },
+          { "@type": "Question", "name": "Does Path of Exile 2 run on Linux?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Path of Exile 2 has no native Linux version, but it runs well through Steam with Proton, on the Steam Deck, and through Lutris or Heroic. Path of Exile 1 runs the same way. PoE Upgrade Checker has a Linux AppImage (experimental) that works alongside it." } },
+          { "@type": "Question", "name": "How do I run Path of Exile 2 on Linux?", "acceptedAnswer": { "@type": "Answer", "text": "Install it in Steam, open its Properties, then Compatibility, tick Force the use of a specific Steam Play compatibility tool and pick Proton Experimental (or GE-Proton). The first start builds shaders, so it can stutter for a few minutes. Without Steam, run the standalone client through Lutris or Heroic, or add it to Steam as a non-Steam game. Path of Exile 1 works the same way." } },
           { "@type": "Question", "name": "Can I use Path of Building on Linux without Wine?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. PoE Upgrade Checker runs Path of Building's own calculation engine inside the Linux AppImage, so you don't need Wine or a separate Path of Building install. Import your build as a Path of Building code, a pobb.in link or from poe.ninja, and the overlay judges items with it." } },
           { "@type": "Question", "name": "Does the overlay work with PoE2 under Proton?", "acceptedAnswer": { "@type": "Answer", "text": "Yes, experimentally. The Linux AppImage is made for Path of Exile 2 running through Steam with Proton, or through Lutris or Heroic, on X11 or Wayland desktops. Windows 10 and 11 are fully supported." } },
           { "@type": "Question", "name": "Does it work on Wayland?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. The game runs under Proton as an X11 window through XWayland, and the app runs as an X11 app too, so the F2 hotkey and the popup work in game. On some Wayland desktops global hotkeys don't reach native Wayland windows, which doesn't matter while you play." } },
@@ -95,7 +96,17 @@
     </section>
 
     <section class="prose">
-      <h2>Setting it up</h2>
+      <h2 id="run-poe2">Running Path of Exile 2 on Linux</h2>
+      <p>There's no native Linux version, but the Windows game runs well through Proton, Steam's compatibility layer. Path of Exile 1 works the same way.</p>
+      <ol class="plain">
+        <li><b>Install it in Steam</b> as usual.</li>
+        <li><b>Pick a Proton version:</b> right-click the game → <i>Properties</i> → <i>Compatibility</i>, tick <i>Force the use of a specific Steam Play compatibility tool</i> and choose <i>Proton Experimental</i>. GE-Proton (installed with ProtonUp-Qt) is the usual next thing to try if something's off.</li>
+        <li><b>Give the first start a few minutes.</b> Shaders are built the first time, so the first areas can stutter. If it keeps stuttering, try the other renderers in the game's graphics options (Vulkan, DirectX 11, DirectX 12).</li>
+        <li><b>Not on Steam?</b> Run the standalone client through Lutris or Heroic, or add its installer to Steam as a non-Steam game and force Proton the same way.</li>
+        <li><b>Steam Deck:</b> install it from Steam in gaming mode. The game has controller support.</li>
+      </ol>
+
+      <h2>Setting up the item overlay</h2>
       <p>It's made for desktop Linux with the game running through Steam Proton (or Lutris or Heroic): Ubuntu, Fedora, Arch, Bazzite and so on, on X11 or Wayland.</p>
       <ol class="plain">
         <li><b>Download</b> <i>PoE-Upgrade-Checker.AppImage</i> from the <a href="/download">newest release</a> and keep it where you want it, for example <i>~/Applications</i>.</li>
@@ -123,7 +134,11 @@
       <div class="faq-list">
         <details>
           <summary>Does Path of Exile 2 run on Linux?</summary>
-          <p>Yes. Path of Exile 2 has no native Linux version, but it runs well through Steam with Proton, and through Lutris or Heroic. PoE Upgrade Checker has a Linux AppImage (experimental) that works alongside it.</p>
+          <p>Yes. Path of Exile 2 has no native Linux version, but it runs well through Steam with Proton, on the Steam Deck, and through Lutris or Heroic. Path of Exile 1 runs the same way. PoE Upgrade Checker has a Linux AppImage (experimental) that works alongside it.</p>
+        </details>
+        <details>
+          <summary>How do I run Path of Exile 2 on Linux?</summary>
+          <p>Install it in Steam, open its <i>Properties</i> → <i>Compatibility</i>, tick <i>Force the use of a specific Steam Play compatibility tool</i> and pick <i>Proton Experimental</i> (or GE-Proton). The first start builds shaders, so it can stutter for a few minutes. Without Steam, run the standalone client through Lutris or Heroic, or add it to Steam as a non-Steam game. Path of Exile 1 works the same way. <a href="#run-poe2">Step by step</a>.</p>
         </details>
         <details>
           <summary>Can I use Path of Building on Linux without Wine?</summary>
