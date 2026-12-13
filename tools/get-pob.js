@@ -32,7 +32,7 @@ const TARGETS = [
     // 3.27 are left out (a build made on one is moved to the newest tree when it loads). The Legion
     // timeless jewels' lookup tables come along (33 MB of zips: without them a build with one of those
     // jewels calculates without it); the Abyss ones (140 MB more) don't, and are taken out of the build.
-    name: 'Path of Building Community (PoE1)', repo: 'https://github.com/PathOfBuildingCommunity/PathOfBuilding.git', tag: 'v2.68.1', commit: 'a41fec6c20f822a658ae5df1273e8c69d5969bac',
+    name: 'Path of Building Community (PoE1)', repo: 'https://github.com/PathOfBuildingCommunity/PathOfBuilding.git', tag: 'v2.69.1', commit: '55021d35f0c4c60a34a5abc3408966fe219a4174',
     dest: path.join(ROOT, 'vendor', 'pob1'),
     paths: ['/src/**/*.lua', '/src/**/*.json', '/src/**/*.jsonc', '!/src/Export/**', '!/src/TreeData/**', '/src/TreeData/*.lua',
       '/src/TreeData/3_30*/*.lua', '/src/TreeData/3_29*/*.lua', '/src/TreeData/3_28*/*.lua', '/src/TreeData/3_27*/*.lua', '/src/TreeData/3_19/Assets.lua', '/src/TreeData/legion/*', '!/src/TreeData/legion/*.png',
