@@ -1,7 +1,7 @@
 {
   "name": "poe2-upgrade-checker",
   "license": "GPL-3.0-only",
-  "version": "0.5.9",
+  "version": "0.5.10",
   "description": "Free Path of Exile overlay (PoE2, and PoE1 in beta): press F2 on an item to see if it's really an upgrade for your build, judged by Path of Building's own calculations. Finds better gear on the trade site within your budget.",
   "main": "src/main.js",
   "private": true,
@@ -13,7 +13,7 @@
     "dist:linux": "node tools/get-pob.js && npx electron-builder@26.18.0 --linux AppImage --publish never"
   },
   "devDependencies": {
-    "electron": "45.3.4"
+    "electron": "45.7.0"
   },
   "build": {
     "appId": "local.poe2.upgradechecker",

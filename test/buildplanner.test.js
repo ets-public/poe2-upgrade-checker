@@ -72,6 +72,24 @@ test('.build: ascendancy by name, class alone, unknown refused', () => {
   assert.throws(() => BP.toPob({ ...base, ascendancy: 'Plumber' }), /Unknown ascendancy/);
 });
 
+test('.build from a 1.0 guide: Shadow/Infiltrator and its trap gems', () => {
+  // 1.0 added Shadow (class id 4) and trap skills. A pre-1.0 data snapshot called Shadow2
+  // unknown and dropped the traps; this is the build that showed it.
+  const b = {
+    name: 'Shadow traps', ascendancy: 'Shadow2',
+    passives: [{ id: 'attack_speed25' }],
+    skills: [{ id: 'Metadata/Items/Gems/SkillGemShrapnelTrap', support_skills: [{ id: 'Metadata/Items/Gems/SupportGemBrutalityTwo' }] }],
+    inventory_slots: [{ inventory_id: 'Weapon1', additional_text: 'Clay Trap\n1. 40% increased Physical Damage' }],
+  };
+  assert.ok(BP.isBuildFile(JSON.stringify(b)));
+  const r = BP.toPob(BP.parse(JSON.stringify(b)), { level: 90 });
+  assert.match(r.xml, /className="Shadow" ascendClassName="Infiltrator"/);
+  assert.match(r.xml, /classInternalId="4" ascendancyInternalId="Shadow2"/);
+  assert.match(r.xml, /gemId="Metadata\/Items\/Gems\/SkillGemShrapnelTrap"/);
+  assert.match(r.xml, /gemId="Metadata\/Items\/Gems\/SupportGemBrutalityTwo"/);
+  assert.deepStrictEqual(r.report.missing, []);
+});
+
 test('.build: a guide rare from text, not from a sentence', () => {
   assert.deepStrictEqual(BP.rareFromText('Sapphire Ring\n- +40% to Cold Resistance\n• +60 to maximum Life'), { base: 'Sapphire Ring', mods: ['+40% to Cold Resistance', '+60 to maximum Life'] });
   assert.strictEqual(BP.rareFromText('Get a ring with resistances, life is nice too'), null);

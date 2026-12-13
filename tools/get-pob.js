@@ -17,10 +17,12 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
-// update a tag together with a test run against a real build (npm test runs PoB1's own test builds)
+// update the commit together with a test run against a real build (npm test runs PoB's own test builds)
 const TARGETS = [
   {
-    name: 'Path of Building (PoE2)', repo: 'https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2.git', tag: 'v0.23.1', commit: '7d6f530cbdab20389ff8bc6ba97a37ac27f74e41',
+    // dev, not a release: v0.25.0 was tagged before PoB's "1.0 Export" commit (d6633d6424), so its
+    // Gems.lua has no 1.0 skills (trap gems among them). Pin the tested commit and move it on.
+    name: 'Path of Building (PoE2)', repo: 'https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2.git', tag: 'dev', commit: '868135ae474ee4014a32e3bd6a4a1d7a6e1ad4e9', since: 'v0.25.0',
     dest: path.join(ROOT, 'vendor', 'pob'),
     paths: ['/src/**/*.lua', '/src/**/*.json', '!/src/Export/',
       '/runtime/lua/', '/runtime/lua51.dll', '/runtime/lua-utf8.dll', '/runtime/zlib1.dll', '/runtime/vcruntime140.dll', '/LICENSE.md', '/manifest.xml'],
@@ -43,7 +45,7 @@ const DEST = TARGETS[0].dest; // the host and LuaJIT live with PoE2's copy
 
 // Linux: the same LuaJIT 2.1 Path of Building ships for Windows, and lua-utf8 (its one native module)
 const LUAJIT_REPO = 'https://github.com/LuaJIT/LuaJIT.git';
-const LUAJIT_COMMIT = '95f931cb1ee7ab14f249d61fb3734803429025f8'; // v2.1 branch, tested with PoB 0.23.1
+const LUAJIT_COMMIT = '95f931cb1ee7ab14f249d61fb3734803429025f8'; // v2.1 branch, tested with PoB 0.23.1 and the 1.0 dev copy
 const LUAUTF8_REPO = 'https://github.com/starwing/luautf8.git';
 const LUAUTF8_COMMIT = '1bb70d45208d4033dcc75efee968be70534dd3ab'; // tag 0.1.6 (a commit: a tag can be moved)
 const run = (cmd, args, opts = {}) => execFileSync(cmd, args, { stdio: 'inherit', ...opts });
@@ -54,7 +56,7 @@ function fetchPob(t) {
   const rel = path.relative(ROOT, DEST).replace(/\\/g, '/');
   // the stamp names the version and which of its files were fetched, so a copy fetched before the
   // file list grew (timeless jewel tables, more passive trees) is fetched again
-  const WANT = `${POB_TAG} ${require('crypto').createHash('sha1').update(t.paths.join('\n')).digest('hex').slice(0, 10)}`;
+  const WANT = `${POB_TAG} ${t.commit || ''} ${require('crypto').createHash('sha1').update(t.paths.join('\n')).digest('hex').slice(0, 10)}`;
   if (!process.argv.includes('--force') && fs.existsSync(STAMP) && fs.readFileSync(STAMP, 'utf8').trim() === WANT) {
     console.log(`${t.name} ${POB_TAG} is already in ${rel}.`);
     return;
@@ -68,16 +70,14 @@ function fetchPob(t) {
   fs.rmSync(DEST, { recursive: true, force: true });
   fs.mkdirSync(path.dirname(DEST), { recursive: true });
   console.log(`Downloading ${t.name} ${POB_TAG} (Lua and data only)...`);
-  run('git', ['clone', '--quiet', '--depth', '1', '--branch', POB_TAG, '--filter=blob:none', '--no-checkout', POB_REPO, DEST]);
+  // the exact commit, never "whatever the tag or branch points at now": `dev` moves daily, and a
+  // release has to keep shipping the copy that was tested against it
+  fs.mkdirSync(DEST, { recursive: true });
+  run('git', ['-C', DEST, 'init', '--quiet']);
+  run('git', ['-C', DEST, 'remote', 'add', 'origin', POB_REPO]);
+  run('git', ['-C', DEST, 'fetch', '--quiet', '--depth', '1', '--filter=blob:none', 'origin', t.commit || `refs/tags/${POB_TAG}`]);
   run('git', ['-C', DEST, 'sparse-checkout', 'set', '--no-cone', ...t.paths]);
-  run('git', ['-C', DEST, 'checkout', '--quiet']);
-  // a tag can be moved: the release only ships the exact commit that was tested (update both together)
-  const head = execFileSync('git', ['-C', DEST, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
-  if (t.commit && head !== t.commit) {
-    fs.rmSync(DEST, { recursive: true, force: true });
-    console.error(`${t.name} ${POB_TAG} is commit ${head} on GitHub, not the tested ${t.commit}. Nothing was installed: check the tag before releasing.`);
-    process.exit(1);
-  }
+  run('git', ['-C', DEST, 'checkout', '--quiet', 'FETCH_HEAD']);
   fs.rmSync(path.join(DEST, '.git'), { recursive: true, force: true });
   fs.writeFileSync(STAMP, WANT + '\n');
 }

@@ -68,6 +68,27 @@ test('PoB2 still works next to PoB1', { skip: skip2, timeout: 120000 }, async ()
   assert.strictEqual(r.game, 'poe2');
 });
 
+test('PoB2 1.0: a Shadow trap build from a .build file loads on the 1.0 tree and judges an item', { skip: skip2, timeout: 120000 }, async () => {
+  // 1.0 added Shadow and the trap skills: the bundled Path of Building must know both
+  const BP = require('../src/core/buildplanner');
+  const b = {
+    name: 'Shadow traps', ascendancy: 'Shadow2',
+    passives: [{ id: 'attack_speed2_' }, { id: 'dexterity46' }],
+    skills: [{ id: 'Metadata/Items/Gems/SkillGemConcussiveTrap', support_skills: [{ id: 'Metadata/Items/Gems/SupportGemMultitrap' }] }],
+  };
+  const { xml } = BP.toPob(BP.parse(JSON.stringify(b)), { level: 60 });
+  const r = await e2.loadBuild(xml);
+  assert.strictEqual(r.ok, true);
+  assert.strictEqual(r.treeVersion, '1_0');
+  assert.strictEqual(r.className, 'Shadow');
+  assert.strictEqual(r.ascendancy, 'Infiltrator');
+  assert.strictEqual(r.mainSkill, 'Concussive Trap');
+  assert.ok(r.stats.TotalDPS > 0, 'dps ' + r.stats.TotalDPS);
+  const [g] = await e2.evalItems([{ slot: 'Gloves', text: 'Item Class: Gloves\nRarity: Rare\nTest Grip\nVaal Gloves\n--------\nItem Level: 80\n--------\n+80 to maximum Life\n+30% to Cold Resistance' }]);
+  assert.strictEqual(g.ok, true, g.error);
+  assert.ok(g.after.Life > g.before.Life && g.after.ColdResistTotal > g.before.ColdResistTotal);
+});
+
 test('PoB1: links per slot, bows drop a shield, newer trees and timeless jewels', { skip: skip1, timeout: 180000 }, async () => {
   const xml = fx('pob1/berserker-3_29.xml');
   let r = await e1.loadBuild(xml);
