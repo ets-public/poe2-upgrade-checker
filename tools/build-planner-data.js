@@ -28,7 +28,7 @@ const ggg = JSON.parse(fs.readFileSync(src, 'utf8'));
 
 // the tree the bundled Path of Building uses. PoB 1.0 ships TreeData/<version>/tree.lua only
 // (no tree.json), so read the Lua: the node hashes it knows, which passives are "+5 to any
-// attribute", and which classes it has at all (from the "classWitch:Class0" background images).
+// attribute", and its classes.
 const versions = fs.readFileSync(path.join(POB, 'GameVersions.lua'), 'utf8');
 const treeList = [...versions.match(/treeVersionList\s*=\s*\{([^}]*)\}/)[1].matchAll(/"([^"]+)"/g)].map((x) => x[1]);
 const treeVersion = treeList[treeList.length - 1];
@@ -53,7 +53,11 @@ for (const m of luaTable('nodes').matchAll(/\r?\n\t\t\[(\d+)\]=\{([\s\S]*?)\r?\n
   pobNodes.add(Number(m[1]));
   if (/isAttribute=true/.test(m[2])) attributeNodes.push(Number(m[1]));
 }
-const pobClasses = new Set([...treeSrc.matchAll(/image="class([A-Za-z]+):Class\d+"/g)].map((m) => m[1]));
+// classes: PoB's own integer id ("classInternalId", what PassiveSpec reads) by class name, from
+// the class entries of tree.lua (each has integerId=… then name="…")
+const pobClass = {};
+for (const m of luaTable('classes').matchAll(/\n\t\t\tintegerId=(\d+),\r?\n\t\t\tname="([^"]+)"/g)) pobClass[m[2]] = Number(m[1]);
+if (!Object.keys(pobClass).length) throw new Error("no classes with an integerId in PoB's tree.lua");
 
 const passives = {};
 let skipped = 0;
@@ -63,13 +67,12 @@ for (const n of Object.values(ggg.nodes || {})) {
   passives[n.id] = Number(n.skill);
 }
 
-// classes: the game's class id ("classInternalId") by class name, and each ascendancy.
-// The export lists classes in GGG's internal order, which is the integer id PoB reads.
+// classes Path of Building has, with their id, and each ascendancy
 const ascendancies = {};
 const classes = {};
-for (const [id, c] of (ggg.classes || []).entries()) {
-  if (!pobClasses.has(c.name)) continue;
-  classes[c.name] = id;
+for (const c of ggg.classes || []) {
+  if (pobClass[c.name] == null) continue;
+  classes[c.name] = pobClass[c.name];
   for (const a of c.ascendancies || []) if (a && a.id) ascendancies[a.id] = { name: a.name, className: c.name };
 }
 
