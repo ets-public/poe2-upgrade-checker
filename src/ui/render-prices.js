@@ -96,6 +96,7 @@
           ${p.stack > 1 ? `<div>Stack: ${ninjaPrice(p, true)}</div>` : ''}
           ${window.sparkHtml(p, 200, 34) ? `<div class="spark-row">${window.sparkHtml(p, 200, 34)}<span class="dim small">last 7 days</span></div>` : ''}
           <div class="dim small">${trend(p)}${what ? ` · priced as ${R.esc(what)}` : ''}${p.few ? ' · few listed, so a rough guess' : ''}${p.unsure ? ` · several versions: this is the ${R.esc(p.variant || 'most common')} one's price` : ''} · poe.ninja${p.league ? `, ${R.esc(p.league)}` : ''}</div>` : ''}
+        ${r.exchangeHint ? `<div class="small exchange-hint" title="The whole numbers closest to poe.ninja's rate, to type into the in-game Currency Exchange"><span class="dim">Currency Exchange:</span> <b>${R.esc(r.exchangeHint.text)}</b></div>` : ''}
         ${window.gemHtml(r)}
         ${p ? window.adviceHtml(r) : ''}
         ${window.sellHtml(r)}

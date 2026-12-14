@@ -4,6 +4,8 @@
 // Moved out of main.js: it reaches the app's shared state and helpers through C (see main.js).
 const { app, ipcMain, Notification } = require('electron');
 
+const changelog = require('../core/changelog');
+
 module.exports = function (C) {
   const upd = { state: 'idle', version: null, error: null, progress: null, checked: null };
   let autoUpdater = null;
@@ -18,8 +20,26 @@ module.exports = function (C) {
     autoUpdater.allowPrerelease = wantBetas();
     autoUpdater.checkForUpdates().catch((err) => C.log('update check: ' + err.message));
   }
+  // The portable .exe and Linux builds other than the AppImage can't update themselves: look up the
+  // newest release on GitHub (the same place the updater asks) every 6 hours, so the popup and
+  // Settings can say a newer version is out, with a link to it.
+  const RELEASES = 'https://api.github.com/repos/ets-public/poe2-upgrade-checker/releases/latest';
+  async function checkNewerRelease() {
+    try {
+      const r = await C.getJson(RELEASES);
+      const v = String((r && r.tag_name) || '').replace(/^v/, '');
+      if (!/^\d+\.\d+\.\d+$/.test(v) || r.prerelease || r.draft) return;
+      upd.newer = changelog.cmp(v, app.getVersion()) > 0 ? { version: v, url: String(r.html_url || 'https://github.com/ets-public/poe2-upgrade-checker/releases/latest') } : null;
+      upd.checked = Date.now();
+      C.notifySettings('update:changed');
+    } catch (err) { C.log('release check: ' + err.message); }
+  }
   function setupUpdater() {
-    if (!updaterAvailable()) { upd.state = app.isPackaged ? 'portable' : 'dev'; return; }
+    if (!updaterAvailable()) {
+      upd.state = app.isPackaged ? 'portable' : 'dev';
+      if (app.isPackaged) { setTimeout(checkNewerRelease, 20000); setInterval(checkNewerRelease, 6 * C.HOUR); }
+      return;
+    }
     try { ({ autoUpdater } = require('electron-updater')); } catch (err) { upd.state = 'unavailable'; C.log('updater: ' + err.message); return; }
     autoUpdater.autoDownload = C.store.settings.autoUpdate !== false;
     autoUpdater.autoInstallOnAppQuit = true;
@@ -48,8 +68,7 @@ module.exports = function (C) {
     setInterval(check, 6 * C.HOUR);
   }
   // ---------- What's new: the release notes, once, after an update ----------
-  const changelog = require('../core/changelog');
-  let changelogText = null;
+    let changelogText = null;
   function readChangelog() {
     if (changelogText != null) return changelogText;
     try { changelogText = require('fs').readFileSync(require('path').join(app.getAppPath(), 'CHANGELOG.md'), 'utf8'); } catch (_) { changelogText = ''; }
@@ -82,6 +101,14 @@ module.exports = function (C) {
   ipcMain.handle('whatsnew:seen', () => { C.store.setSetting('seenVersion', app.getVersion()); return true; });
 
   ipcMain.handle('update:status', () => ({ ...upd, current: app.getVersion() }));
+  // what the popup says about updates: a downloaded one to restart into, or (builds that can't update
+  // themselves) a newer release to get; null when there's nothing to say
+  function popupInfo() {
+    if (upd.state === 'ready' && upd.version) return { state: 'ready', version: upd.version };
+    if (upd.newer && upd.newer.version) return { state: 'newer', version: upd.newer.version, newer: upd.newer };
+    return null;
+  }
+  ipcMain.on('update:release', () => { if (upd.newer && /^https:\/\/github\.com\/ets-public\/poe2-upgrade-checker\//.test(upd.newer.url)) require('electron').shell.openExternal(upd.newer.url); });
   ipcMain.handle('update:check', async () => {
     if (!autoUpdater) return { ...upd, current: app.getVersion() };
     try { await autoUpdater.checkForUpdates(); } catch (err) { upd.state = 'error'; upd.error = err.message; }
@@ -90,5 +117,5 @@ module.exports = function (C) {
   ipcMain.handle('update:download', async () => { if (autoUpdater) { upd.state = 'downloading'; autoUpdater.downloadUpdate().catch((e) => C.log('update download: ' + e.message)); } return upd; });
   ipcMain.on('update:install', () => { if (autoUpdater && upd.state === 'ready') autoUpdater.quitAndInstall(true, true); });
   ipcMain.handle('update:info', () => ({ current: app.getVersion(), beta: /-/.test(app.getVersion()), betas: wantBetas() }));
-  return { upd, announceWhatsNew, whatsNew, setupUpdater, updaterAvailable, setBetas, updater: () => autoUpdater };
+  return { upd, popupInfo, announceWhatsNew, whatsNew, setupUpdater, updaterAvailable, setBetas, updater: () => autoUpdater };
 };

@@ -34,6 +34,7 @@
       <button data-tab="char"><i data-icon="user"></i>Character</button>
       <button data-tab="find"><i data-icon="search"></i>Find upgrades</button>
       <button data-tab="spend"><i data-icon="coins"></i>Where to spend</button>
+      <button data-tab="exchange"><i data-icon="exchange"></i>Currency</button>
       <button data-tab="route"><i data-icon="flag"></i>League start</button>
       <button data-tab="build"><i data-icon="sliders"></i>Build &amp; stats</button>
       <button data-tab="test"><i data-icon="clipboard"></i>Check an item</button>
@@ -132,6 +133,28 @@
         <div class="page-actions"><button class="primary" id="spendRun">Find where to spend</button></div>
       </header>
       <div id="spendBody"><div class="card-p"><h3>Nothing searched yet</h3><div class="help">Press <b>Find where to spend</b>. It runs one trade search per slot within your price range and checks every listing with your build. That takes a few minutes, because the trade site allows only a few searches a minute.</div><div class="row"><button class="link" data-goto="find">Set your price range on Find upgrades</button></div></div></div>
+    </section>
+
+    <section class="tab" id="tab-exchange">
+      <header class="page-head">
+        <div><h2>Currency exchange</h2><div class="sub">What each currency is worth on poe.ninja in your league, and the whole numbers to type into the in-game Currency Exchange for a fair trade.</div></div>
+        <div class="page-actions"><button id="exRefresh"><i data-icon="refresh"></i>Refresh</button></div>
+      </header>
+      <div class="card-p">
+        <h3>Convert</h3>
+        <div class="row ex-calc">
+          <input type="number" id="exAmount" min="0" step="any" value="1" aria-label="Amount">
+          <select id="exFrom" aria-label="From"></select>
+          <span class="dim">is worth about</span>
+          <b id="exOut">–</b>
+          <select id="exTo" aria-label="To"></select>
+        </div>
+        <div class="help" id="exCalcHint">At poe.ninja's rate. On the exchange, a little under that usually fills faster.</div>
+      </div>
+      <div class="card-p">
+        <div class="row"><input type="search" id="exFilter" placeholder="Filter, e.g. orb, essence, omen, rune…" aria-label="Filter"><span class="dim small" id="exMeta"></span></div>
+        <div id="exBody"><div class="dim">Open this page to load prices.</div></div>
+      </div>
     </section>
 
     <section class="tab" id="tab-route">
@@ -417,6 +440,7 @@
         <div class="row"><label><input type="checkbox" id="startWithWindows"> <span id="startWithLabel">Start with Windows</span> (quietly, in the tray)</label></div>
         <div class="row"><label><input type="checkbox" id="openSettingsOnStart"> Open this window when the app starts</label></div>
         <div class="row"><label><input type="checkbox" id="autoUpdate"> Download updates automatically</label></div>
+        <div class="row"><label title="A downloaded update installs and the app starts again by itself while Path of Exile is closed, so you don't have to quit the app from the tray. The popup also has a Restart to update button."><input type="checkbox" id="autoRestartUpdate"> Install downloaded updates while the game is closed</label></div>
         <div class="row"><label><input type="checkbox" id="betaUpdates"> Get beta versions</label></div>
         <div class="help" id="betaNote">Betas get new features a little earlier and can have bugs. If something breaks, send the log to support@poe2upgrade.com.</div>
         <div class="row"><button id="updCheck">Check for updates</button><button class="link" id="whatsNewBtn">What&rsquo;s new</button><button class="link" type="button" data-discord title="Opens poe2upgrade.com/discord in your browser">Discord: news, help &amp; ideas</button><button class="link" type="button" data-kofi title="Opens ko-fi.com/akwhitesoftware in your browser">Support on Ko-fi</button><button class="primary hidden" id="updAction"></button></div>
@@ -490,6 +514,7 @@
   <script src="settings-more.js"></script>
   <script src="character.js"></script>
   <script src="spend.js"></script>
+  <script src="settings-exchange.js"></script>
   <script src="route-common.js"></script>
   <script src="settings-route.js"></script>
   <script src="settings-sold.js"></script>
