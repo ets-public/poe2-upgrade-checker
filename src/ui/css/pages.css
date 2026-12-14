@@ -189,3 +189,10 @@ table.kv.boss th { text-align: left; font-weight: 600; color: var(--ash); paddin
 /* drag the popup by its name and subtitle */
 body.popup .card > .name, body.popup .card > .meta { -webkit-app-region: drag; cursor: move; }
 body.popup .card > .meta .beta-tag, body.popup .card button { -webkit-app-region: no-drag; }
+
+/* Currency exchange page */
+.ex-calc { align-items: center; gap: 8px; flex-wrap: wrap; }
+.ex-calc input[type="number"] { width: 110px; }
+.ex-calc select { max-width: 240px; }
+#exFilter { flex: 1; max-width: 360px; }
+.ex-table td:nth-child(n+2), .ex-table th:nth-child(n+2) { white-space: nowrap; }

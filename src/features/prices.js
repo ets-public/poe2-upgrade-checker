@@ -4,6 +4,8 @@
 // uniques), through the app's proxy on poe2upgrade.com; the price card in the popup.
 // Moved out of main.js: it reaches the app's shared state and helpers through C (see main.js).
 
+const exchangeLib = require('../core/exchange');
+
 module.exports = function (C) {
   const ninjaCache = new Map(); // url key -> { at, data } (or a promise while it loads)
   const NINJA_TTL = 20 * 60000;
@@ -90,9 +92,29 @@ module.exports = function (C) {
       gemCheck(item).then((g) => { r.gem = g; }).catch((err) => { r.gemError = err.message; C.log('gem check: ' + err.message); })
         .then(() => { r.gemPending = false; resend(); });
     }
-    ninjaPrice(item).then((p) => { r.ninja = p; r.sellNote = C.ninjaLib.sellNote(p); if (!p) r.priceNote = "poe.ninja doesn't list a price for this."; })
+    ninjaPrice(item).then((p) => {
+      r.ninja = p; r.sellNote = C.ninjaLib.sellNote(p); if (!p) r.priceNote = "poe.ninja doesn't list a price for this.";
+      // bulk-traded (poe.ninja's exchange lists): the whole-number rate for the in-game Currency Exchange
+      if (p && 'category' in p) r.exchangeHint = exchangeLib.tradeHint(p, exchangeLib.baseNameOf(C.G().base));
+    })
       .catch((err) => { r.priceNote = `Couldn't get the price from poe.ninja (${err.message}).`; C.log('poe.ninja: ' + err.message); })
       .then(() => { r.pricePending = false; resend(); });
   }
+  // the Currency exchange page: everything bulk-traded in your league with poe.ninja's value and the
+  // whole-number rate to type into the in-game Currency Exchange (one cached request to the app's proxy)
+  require('electron').ipcMain.handle('exchange:table', async (_e, opts) => {
+    const game = C.tg();
+    try {
+      const league = await C.ninjaLeague();
+      const all = await ninjaGet([C.ninjaLib.allExchangeUrl(league, game)]);
+      const answers = all && all.types && typeof all.types === 'object' ? Object.values(all.types).filter(Boolean) : [];
+      const filter = opts && typeof opts.filter === 'string' ? opts.filter.slice(0, 60) : '';
+      const rows = exchangeLib.table(answers, C.G(game), { filter, limit: 400 });
+      return { ok: true, league, game, unit: C.G(game).baseShort, baseName: exchangeLib.baseNameOf(C.G(game).base), rows, at: Date.now() };
+    } catch (err) {
+      C.log('exchange page: ' + err.message);
+      return { ok: false, error: /ENOTFOUND|ECONN|offline|timed? ?out|net::/i.test(err.message) ? "Can't reach poe.ninja right now. Check your internet connection." : err.message };
+    }
+  });
   return { ninjaPrice, showPriceCard, ninjaGet };
 };

@@ -288,6 +288,7 @@ M.forsale = require('./features/forsale')(C);
 M.filterEditor = require('./features/filtereditor')(C);
 M.regexBuilder = require('./features/regexbuilder')(C);
 const usage = require('./features/stats')(C);
+const gameWatch = require('./features/gamewatch')(C);
 const savedFeature = require('./features/saved')(C);
 function savedList() { return savedFeature.savedList(); }
 function runAlerts(force) { return savedFeature.runAlerts(force); }
@@ -431,6 +432,7 @@ app.whenReady().then(() => {
   updates.setupUpdater();
   setTimeout(() => updates.announceWhatsNew(), 5000);
   usage.start();
+  gameWatch.start();
   const hidden = process.argv.includes('--hidden') || store.settings.openSettingsOnStart === false;
   if (!hidden) openSettings();
 });

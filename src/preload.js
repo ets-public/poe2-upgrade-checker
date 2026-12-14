@@ -139,6 +139,9 @@ contextBridge.exposeInMainWorld('api', {
   updateCheck: () => ipcRenderer.invoke('update:check'),
   updateDownload: () => ipcRenderer.invoke('update:download'),
   updateInstall: () => ipcRenderer.send('update:install'),
+  updateRelease: () => ipcRenderer.send('update:release'),
+  pobRetry: () => ipcRenderer.invoke('pob:retry'),
+  exchangeTable: (opts) => ipcRenderer.invoke('exchange:table', opts),
   onUpdateChanged: (cb) => ipcRenderer.on('update:changed', () => cb()),
   // results window
   onResults: (cb) => ipcRenderer.on('results:data', (_e, d) => cb(d)),

@@ -60,19 +60,23 @@ async function renderUpdate(st) {
     ready: `${v}. Version ${st.version} is ready.`,
     error: `${v}. Couldn't check: ${st.error || 'unknown error'}`,
   }[st.state] || v;
-  $('#updStatus').textContent = msg;
+  const newer = st.state === 'portable' && st.newer ? ` Version ${st.newer.version} is out.` : '';
+  $('#updStatus').textContent = msg + newer;
   const noUpd = ['dev', 'portable', 'unavailable'].includes(st.state);
   $('#updCheck').disabled = noUpd || st.state === 'checking';
   $('#autoUpdate').disabled = noUpd;
   $('#betaUpdates').disabled = noUpd;
   const act = $('#updAction');
-  act.classList.toggle('hidden', !['available', 'ready'].includes(st.state));
-  act.textContent = st.state === 'ready' ? 'Restart & update' : 'Download';
+  act.classList.toggle('hidden', !['available', 'ready'].includes(st.state) && !newer);
+  act.textContent = st.state === 'ready' ? 'Restart & update' : newer ? `Get ${st.newer.version}` : 'Download';
+  $('#autoRestartUpdate').disabled = noUpd;
 }
 $('#updCheck').addEventListener('click', async () => { $('#updStatus').textContent = 'Checking…'; renderUpdate(await window.api.updateCheck()); });
 $('#updAction').addEventListener('click', async () => {
   const st = await window.api.updateStatus();
-  if (st.state === 'ready') window.api.updateInstall(); else renderUpdate(await window.api.updateDownload());
+  if (st.state === 'ready') window.api.updateInstall();
+  else if (st.state === 'portable' && st.newer) window.api.updateRelease();
+  else renderUpdate(await window.api.updateDownload());
 });
 window.api.onUpdateChanged(() => renderUpdate());
 
@@ -114,6 +118,8 @@ renderAccount();
   const s = (await window.api.getState()).settings || {};
   $('#autoUpdate').checked = s.autoUpdate !== false;
   $('#autoUpdate').addEventListener('change', () => window.api.setSetting('autoUpdate', $('#autoUpdate').checked));
+  $('#autoRestartUpdate').checked = s.autoRestartUpdate !== false;
+  $('#autoRestartUpdate').addEventListener('change', () => window.api.setSetting('autoRestartUpdate', $('#autoRestartUpdate').checked));
   $('#betaUpdates').checked = s.betaUpdates === true;
   $('#usageStats').checked = s.usageStats !== false;
   $('#usageStats').addEventListener('change', () => window.api.setSetting('usageStats', $('#usageStats').checked));

@@ -77,6 +77,8 @@ module.exports = function (C) {
     C.refreshAll();
     return C.pobPriorities();
   });
+  // the popup's "Try again" after Path of Building failed: a fresh start now (not after the 10-minute wait)
+  ipcMain.handle('pob:retry', () => { C.pobEngine().resetFailure(); C.pobSync(); C.refreshAll(); return C.pobOn(); });
   ipcMain.handle('pob:enable', (_e, on) => { C.store.setSetting('usePob', !!on); if (on) { C.pobEngine().resetFailure(); C.pobSync(); } C.refreshAll(); return C.pobOn(); });
 
   ipcMain.handle('ignore:set', (_e, rules) => {

@@ -154,7 +154,7 @@
         ${r.notes.filter((n) => !/^Nothing saved/.test(n) || (!emptySlot && it.slot !== 'Flask')).filter((n) => full || /unidentified|two-handed|Two-handed/i.test(n)).map((n) => `<div class="note">${R.esc(n)}</div>`).join('')}
         ${emptySlot ? `<div class="actions">${R.equipButtons(r)}</div>` : ''}
         <div class="actions main-actions">${primary}</div>
-        ${r.league ? `<div class="dim small league-line">League: <b>${R.esc(r.league)}</b> · <button class="link" id="leagueChange" title="Searches and prices use this league (each game has its own)">change</button></div>` : ''}
+        ${r.league ? `<div class="dim small league-line">League: <b>${R.esc(r.league)}</b> · <button class="link" id="leagueChange" title="Searches and prices use this league (each game has its own)">change</button>${!full && r.links && r.links.length ? ` · ${R.linksHtml(r.links)}` : ''}</div>` : !full && r.links && r.links.length ? `<div class="dim small league-line">${R.linksHtml(r.links)}</div>` : ''}
         <div class="price-pick hidden" id="pricePickBox"></div>
         <div class="note" id="findMsg"></div>
         <button class="link more" id="moreBtn">${full ? 'Less ▴' : 'More ▾'}</button>

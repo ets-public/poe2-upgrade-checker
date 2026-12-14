@@ -7,6 +7,7 @@ const trade = require('../core/trade');
 const { SLOTS, SLOT_GROUPS, visibleJewels } = require('../core/slots');
 const ninjaLib = require('../core/ninja');
 const qualityLib = require('../core/quality');
+const pobHelp = require('../core/pobhelp');
 const ROOT = path.join(__dirname, '..'); // src
 
 module.exports = function (C) {
@@ -218,12 +219,16 @@ module.exports = function (C) {
   function shownLeague() {
     try { const d = C.tradeDataBy[C.tg()]; return d ? C.pickLeague(d) : (C.store.settings.league || null); } catch (_) { return C.store.settings.league || null; }
   }
+  // the updater's state for the popup: a downloaded update to restart into, or a newer release
+  const updState = () => { const u = C.updates && C.updates.upd; return u ? { state: u.state, version: u.version, newer: u.newer || null } : null; };
+  const updateLine = () => { try { return C.updates.popupInfo(); } catch (_) { return null; } };
   function serialise(result) {
     return JSON.parse(JSON.stringify({
       ...result, links: (result && result.links) || (result && result.item ? ninjaLib.infoLinks(result.item, C.tg()) : []), pobNudge: !!(result && result.ok && !result.pob && !result.pobPending && !result.pobError && C.pobEngine().available() && !C.pobXml()), slots: SLOTS, slotGroups: { ...SLOT_GROUPS, Jewel: visibleJewels(C.store.equipped) }, budgetLabel: trade.budgetLabel(C.budgetNow(), C.tg()),
       ui: { detail: C.store.settings.popupDetail || 'compact', colorblind: !!C.store.settings.colorblind, divineRate: C.store.settings.divineRate || null },
       worthEx: result && result.item && result.item.id && C.lastWorth.has(result.item.id) ? C.lastWorth.get(result.item.id) : null,
       game: C.tg(), league: shownLeague(), unit: C.G().baseShort, gameBeta: !!C.G().beta, gameShort: C.G().short,
+      update: updateLine(), pobHelp: result && result.pobError ? pobHelp.explain(result.pobError, updState()) : null,
     }));
   }
 

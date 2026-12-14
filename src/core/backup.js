@@ -8,7 +8,7 @@
 const FORMAT = 1;
 const APP = 'poe-upgrade-checker';
 // data keys never exported (per install, or fetched again)
-const SKIP_DATA = ['installId', 'statsDay', 'statsChecked'];
+const SKIP_DATA = ['installId', 'statsDay', 'statsChecked', 'firstCheckNudges'];
 // settings that belong to this PC, not to you
 const SKIP_SETTINGS = ['settingsBounds', 'settingsMaximized', 'popupDragged', 'resultsBounds', 'routeOverlayBounds', 'startWithWindows', 'divineRate', 'divineRateAt', 'divineRateLeague', 'currencyRates', 'seenVersion',
   // folders on this PC: a backup someone shares must not point the app at folders of theirs
