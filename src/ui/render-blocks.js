@@ -145,14 +145,16 @@
       <div class="gear-detail pob-lines${open ? '' : ' hidden'}" data-whybox="${id}">${body}</div>`;
   };
 
+  // a unique's gear score counts its plain stats only
+  window.UNIQUE_STATS_NOTE = "Unique: the score counts its stats only, not its special effects. Load your Path of Building build on My gear for a full verdict.";
+
   // Gear score block: "78 A · for your build · yours 56 (+22)" + why? details
   window.gearBlock = function (g, yours, idSuffix) {
     if (!g) return '';
-    if (g.unique) return '<div class="gear dim">With a build loaded, Path of Building rates this unique against your gear. Without a build, a unique has no gear score.</div>';
     const diff = yours != null ? g.score - yours : null;
     const cmp = diff == null ? '' : ` · yours ${yours} <b class="${diff > 0 ? 'pos' : diff < 0 ? 'neg' : ''}">(${diff > 0 ? '+' : ''}${diff})</b>`;
     const contrib = (g.contributions || []).slice(0, 8).map((c) => `<div class="gc"><span>${R.esc(c.label)}${c.source === 'socket' ? ' (rune)' : ''}</span><span class="dim">${c.quality}% roll</span><b>+${c.points}</b></div>`).join('');
-    const detail = `<div class="dim gs-one">How good this item is for your build in this slot (100 = about the best it can roll). Points per stat:</div>${contrib}${g.missing && g.missing.length ? `<div class="note">Missing: ${R.esc(g.missing.join(', '))}</div>` : ''}${g.wasted && g.wasted.length ? `<div class="dim">Not useful to your build: ${R.esc(g.wasted.join(', '))}</div>` : ''}${g.resNote ? `<div class="dim">${R.esc(g.resNote)}</div>` : ''}`;
+    const detail = `<div class="dim gs-one">How good this item is for your build in this slot (100 = about the best it can roll). Points per stat:</div>${contrib}${g.missing && g.missing.length ? `<div class="note">Missing: ${R.esc(g.missing.join(', '))}</div>` : ''}${g.wasted && g.wasted.length ? `<div class="dim">Not useful to your build: ${R.esc(g.wasted.join(', '))}</div>` : ''}${g.resNote ? `<div class="dim">${R.esc(g.resNote)}</div>` : ''}${g.unique ? `<div class="dim">${window.UNIQUE_STATS_NOTE}</div>` : ''}`;
     return `<div class="gear"><span class="gs g-${R.esc(g.grade)}" title="${R.esc(g.buildName || '')}">${g.score} ${R.esc(g.grade)}</span>
       <span>Gear score${cmp}</span> <button class="link gear-why" data-why="${idSuffix || 'x'}">why?</button></div>
       <div class="gear-detail hidden" data-whybox="${idSuffix || 'x'}">${detail}</div>`;
@@ -216,6 +218,7 @@
       ${g.missing && g.missing.length ? `<div class="note">Missing: ${R.esc(g.missing.join(', '))}</div>` : ''}
       ${g.wasted && g.wasted.length ? `<div class="dim">Not useful to your build: ${R.esc(g.wasted.join(', '))}</div>` : ''}
       ${g.resNote ? `<div class="dim">${R.esc(g.resNote)}</div>` : ''}
+      ${g.unique ? `<div class="dim">${window.UNIQUE_STATS_NOTE}</div>` : ''}
       <button class="link gs-help">What is the gear score?</button>`;
   };
 

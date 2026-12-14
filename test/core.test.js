@@ -298,7 +298,8 @@ Adds 1 to 4 Physical Damage to Attacks
   const boots = parseItem('Item Class: Boots\nRarity: Rare\nX\nY\n--------\nEnergy Shield: 100\n--------\n+30 to maximum Life');
   const b = gearScore(boots, { build: 'djinn-varashta' });
   assert.equal(b.missing[0], 'Movement speed');
-  assert.equal(gearScore(parseItem('Item Class: Belts\nRarity: Unique\nMageblood\nHeavy Belt\n--------\n+50 to maximum Life')).unique, true);
+  const mb = gearScore(parseItem('Item Class: Belts\nRarity: Unique\nMageblood\nHeavy Belt\n--------\n+50 to maximum Life'));
+  assert.ok(mb.unique && mb.score != null); // uniques are scored on their stats (see unique-gearscore.test.js)
 });
 
 test('character profiles keep gear, weights and build apart', () => {

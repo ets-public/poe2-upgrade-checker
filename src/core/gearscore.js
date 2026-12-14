@@ -255,9 +255,9 @@ function gearScore(item, opts) {
   if (item.unidentified) {
     return { score: null, grade: '–', unrated: 'unidentified', slot, build: opts.build || DEFAULT_BUILD, buildName: build.name, contributions: [], penalties: [], wasted: [], missing: [] };
   }
-  if (/unique/i.test(item.rarity || '')) {
-    return { score: null, grade: '–', unique: true, slot, build: opts.build || DEFAULT_BUILD, buildName: build.name, contributions: [], penalties: [], wasted: [], missing: [] };
-  }
+  // uniques are scored on their plain stats (life, resistances, damage...) like any other item; their
+  // special effects ("Grants Skill", unique mechanics) aren't in the score, so the result says so
+  const unique = /unique/i.test(item.rarity || '');
   const ignore = opts.ignore || (() => false);
   const entries = build.stats.filter((e) => pick(e.imp, slot) * ((opts.tweaks && opts.tweaks[e.label] != null) ? Number(opts.tweaks[e.label]) : 1) > 0);
 
@@ -339,13 +339,13 @@ function gearScore(item, opts) {
   contributions.sort((a, b) => b.points - a.points);
   const total = contributions.reduce((a, c) => a + c.points, 0) + penalties.reduce((a, c) => a + c.points, 0);
   const score = Math.max(0, Math.min(100, Math.round((100 * total) / ideal)));
-  const missing = usable
+  const missing = unique ? [] : usable // a unique's mods are fixed: nothing to look for on it
     .filter((e) => !used.has(e))
     .sort((a, b) => impOf(b) - impOf(a))
     .slice(0, 3)
     .filter((e) => impOf(e) >= 5)
     .map((e) => e.label);
-  return { score, grade: grade(score), slot, build: opts.build || DEFAULT_BUILD, buildName: build.name, contributions, penalties, wasted, missing, ideal: Math.round(ideal * 10) / 10, resNote: [...new Set(resNotes)].join(' ') || null };
+  return { score, grade: grade(score), ...(unique ? { unique: true } : {}), slot, build: opts.build || DEFAULT_BUILD, buildName: build.name, contributions, penalties, wasted, missing, ideal: Math.round(ideal * 10) / 10, resNote: [...new Set(resNotes)].join(' ') || null };
 }
 
 // Is this stat something the build wants on this slot? (used to colour the
