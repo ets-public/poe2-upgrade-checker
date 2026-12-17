@@ -157,6 +157,7 @@
         ${r.league ? `<div class="dim small league-line">League: <b>${R.esc(r.league)}</b> · <button class="link" id="leagueChange" title="Searches and prices use this league (each game has its own)">change</button>${!full && r.links && r.links.length ? ` · ${R.linksHtml(r.links)}` : ''}</div>` : !full && r.links && r.links.length ? `<div class="dim small league-line">${R.linksHtml(r.links)}</div>` : ''}
         <div class="price-pick hidden" id="pricePickBox"></div>
         <div class="note" id="findMsg"></div>
+        ${window.weaponDpsHtml(r)}
         <button class="link more" id="moreBtn">${full ? 'Less ▴' : 'More ▾'}</button>
         <div class="more-box ${full ? '' : 'hidden'}" id="moreBox">
           ${r.ignoring && r.ignoring.length ? `<div class="dim">Ignoring: ${R.esc(r.ignoring.join(', '))} <button class="link" id="ignoreChange">change</button></div>` : ''}

@@ -183,6 +183,7 @@
         ${base ? `<div class="meta">${R.esc(base)}</div>` : ''}
         ${opts.closable ? '<button class="x" id="closeBtn" title="Close">×</button>' : ''}
         ${body}
+        ${window.weaponDpsHtml(r)}
       </div>`;
     const c = el.querySelector('#closeBtn');
     if (c) c.addEventListener('click', () => window.api.close());

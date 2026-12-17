@@ -50,6 +50,20 @@
     return `<div class="res-loss-banner">${window.ICON.warn} Loses damage: <b>${d.minion ? 'Minion DPS' : 'DPS'} ${n(d.from)} → ${n(d.to)}</b> <span>(−${Math.abs(d.pct)}%: it doesn't have the damage mods your item gives)</span></div>`;
   };
 
+  // A weapon's own DPS, as the trade site counts it, at the bottom of the popup. Below 20% quality the
+  // trade site shows it at 20%, so that comes first and today's number after it:
+  //   "408.4 DPS at 20% quality · Phys 131.2 · Ele 277.2 · 1.8 APS · 15% crit · now 394.2 at 7%"
+  //   r.weaponDps: core/weapondps.js weaponDps()
+  window.weaponDpsHtml = function (r) {
+    const d = r && r.weaponDps;
+    if (!d) return '';
+    const n = (x) => Number(x).toLocaleString('en-US', { maximumFractionDigits: 1 });
+    const q = d.q20;
+    const phys = q ? q.phys : d.phys;
+    const parts = [phys ? `Phys ${n(phys)}` : '', d.ele ? `Ele ${n(d.ele)}` : '', d.chaos ? `Chaos ${n(d.chaos)}` : '', `${n(d.aps)} APS`, d.crit ? `${n(d.crit)}% crit` : '', q ? `now ${n(d.total)} at ${n(d.quality)}%` : ''].filter(Boolean);
+    return `<div class="weapon-dps small" title="This weapon's own damage per second, the way the trade site counts it: the average of each damage range times attacks per second${q ? ', with physical damage at 20% quality' : ''}. Your build's DPS is in Build impact."><b>${n(q ? q.total : d.total)} DPS</b>${q ? ' <span class="dim">at 20% quality</span>' : ''} <span class="dim">· ${R.esc(parts.join(' · '))}</span></div>`;
+  };
+
   // "At 20% quality: +6.1% (UPGRADE)": the same item judged again by Path of Building with 20% quality
   //   r.atQuality: { quality, from, score, verdict, gain } (core/quality.js summarise)
   window.atQualityHtml = function (r) {
