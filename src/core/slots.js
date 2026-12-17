@@ -60,12 +60,12 @@ const NO_SLOT = ['utility flasks', 'hybrid flasks', 'tinctures'];
 
 const WEAPON_WORDS = [
   'mace', 'sword', 'axe', 'bow', 'crossbow', 'quarterstave', 'staves', 'stave',
-  'wand', 'sceptre', 'spear', 'flail', 'dagger', 'claw', 'talisman', 'warstave',
+  'wand', 'sceptre', 'spear', 'flail', 'dagger', 'claw', 'talisman', 'warstave', 'trap',
 ];
 
 // Bows are two-handed in both games but stay off this list: a bow is used with a quiver in the
 // offhand, so it is compared with your weapon alone.
-const TWO_HANDED_PREFIXES = ['two hand', 'quarterstaves', 'staves', 'crossbows', 'warstaves', 'talismans', 'fishing rods'];
+const TWO_HANDED_PREFIXES = ['two hand', 'quarterstaves', 'staves', 'crossbows', 'warstaves', 'talismans', 'fishing rods', 'traps'];
 
 function slotForClass(itemClass) {
   if (!itemClass) return null;

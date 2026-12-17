@@ -163,7 +163,7 @@ const ATTACK = (ranged) => [
 const OFF = {
   any: { name: 'Any build (weapon damage)', summary: 'Weapon damage per second and attack/cast speed', stats: [WEAPON_DPS, { test: /^#% increased (Attack|Cast) Speed$/, label: 'Speed', imp: { Weapon: 4, Ring: 3, Amulet: 3, Gloves: 3, default: 0 }, cap: 20 }, SPIRIT_BUFFS, MANA(2)] },
   melee: { name: 'Melee attacks', summary: 'Weapon damage, melee skill levels, attack speed, crit, accuracy and added physical damage', stats: ATTACK(false) },
-  ranged: { name: 'Bows, crossbows & spears', summary: 'Weapon damage, projectile skill levels, attack speed, crit and accuracy (quivers too)', stats: ATTACK(true) },
+  ranged: { name: 'Bows, crossbows, spears & traps', summary: 'Weapon damage, projectile skill levels, attack speed, crit and accuracy (quivers too)', stats: ATTACK(true) },
   spell: { name: 'Spells', summary: 'Spell skill levels, spell/elemental damage, cast speed, crit and extra damage on wands and staves', stats: [...BUILDS['es-caster'].stats.slice(0, 5), { test: /^# to Spirit$/, label: 'Spirit', key: '# to Spirit', imp: { 'Body Armour': 5, Amulet: 5, default: 0 }, cap: 60 }, MANA(3), { test: /^#% increased Mana Regeneration Rate$/, label: 'Mana regen', imp: { Ring: 1.5, Amulet: 1.5, Offhand: 1.5, default: 0 }, cap: 69 }] },
   minion: { name: 'Minions', summary: 'Minion skill levels and Spirit first, then ally/minion damage, crit and speed', stats: [...BUILDS['djinn-varashta'].stats.slice(0, 11), MANA(3)] },
 };
@@ -218,7 +218,7 @@ function fitProfile(b) {
   let off;
   if (b.dpsKey === 'MinionDPS' || k.minion) off = 'minion';
   else if (k.spell && !k.attack) off = 'spell';
-  else if (k.attack) off = k.projectile || /^(Bow|Crossbow)$/i.test(w) ? 'ranged' : 'melee';
+  else if (k.attack) off = k.projectile || /^(Bow|Crossbow|Trap)$/i.test(w) ? 'ranged' : 'melee';
   else if (/^(Wand|Staff)$/i.test(w)) off = 'spell';
   else off = 'any';
   const life = Number(b.life) || 0; const es = Number(b.es) || 0; const ar = Number(b.armour) || 0; const ev = Number(b.evasion) || 0;

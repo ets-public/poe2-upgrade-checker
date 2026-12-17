@@ -283,7 +283,7 @@ module.exports = function (C) {
     'One Hand Mace': 'One Hand Maces', 'Two Hand Mace': 'Two Hand Maces', 'One Hand Sword': 'One Hand Swords', 'Two Hand Sword': 'Two Hand Swords',
     'One Hand Axe': 'One Hand Axes', 'Two Hand Axe': 'Two Hand Axes', Sceptre: 'Sceptres', Wand: 'Wands', Staff: 'Staves', Bow: 'Bows',
     Crossbow: 'Crossbows', Spear: 'Spears', Flail: 'Flails', Dagger: 'Daggers', Claw: 'Claws', Talisman: 'Talismans', Focus: 'Foci',
-    Quiver: 'Quivers', Shield: 'Shields', 'Fishing Rod': 'Fishing Rods',
+    Quiver: 'Quivers', Shield: 'Shields', 'Fishing Rod': 'Fishing Rods', Trap: 'Traps',
   };
   // the item class of each imported weapon and offhand, from what Path of Building says it is (the
   // import guesses from the base's name: a PoE2 Smithing Hammer or Morning Star would be a sceptre)
