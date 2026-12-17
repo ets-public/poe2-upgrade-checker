@@ -38,6 +38,7 @@ const CATEGORY_FALLBACK = {
   'staves': 'weapon.staff', 'two hand swords': 'weapon.twosword', 'two hand axes': 'weapon.twoaxe', 'two hand maces': 'weapon.twomace',
   'one hand swords': 'weapon.onesword', 'spears': 'weapon.spear', 'flails': 'weapon.flail', 'one hand axes': 'weapon.oneaxe',
   'one hand maces': 'weapon.onemace', 'sceptres': 'weapon.sceptre', 'wands': 'weapon.wand', 'daggers': 'weapon.dagger', 'claws': 'weapon.claw',
+  'traps': 'weapon.trap', // PoE2 1.0 (Shadow); the filters endpoint's own id wins when it can be read
   // PoE1
   'thrusting one hand swords': 'weapon.onesword', 'rune daggers': 'weapon.runedagger', 'warstaves': 'weapon.warstaff',
   'abyss jewels': 'jewel.abyss', 'hybrid flasks': 'flask', 'utility flasks': 'flask', 'fishing rods': 'weapon.rod',
@@ -135,7 +136,7 @@ function matchStat(key, statIndex, opts) {
 // armour pieces, shields and foci the defence stats (armour, evasion, ES, ward, block) do. On
 // anything else (gloves accuracy/attack speed, quivers, jewellery) the mod is global.
 const ARMOUR_CLASSES = ['helmets', 'body armours', 'gloves', 'boots', 'shields', 'foci', 'bucklers'];
-const WEAPON_CLASS = /\b(mace|sword|axe|bow|crossbow|quarterstaff|quarterstaves|staff|staves|warstaff|warstaves|wand|sceptre|spear|flail|dagger|claw|talisman)s?\b/i;
+const WEAPON_CLASS = /\b(mace|sword|axe|bow|crossbow|quarterstaff|quarterstaves|staff|staves|warstaff|warstaves|wand|sceptre|spear|flail|dagger|claw|talisman|trap)s?\b/i;
 // whole mods, not words: "Critical Hit Chance for Spells", "Global Physical Damage", "#% of Armour also
 // applies to Elemental Damage" or "Chance to Block Spell Damage" are global wherever they are
 const WEAPON_LOCAL = /^(#% increased Attack Speed|# to Accuracy Rating|#% increased Accuracy Rating|#% (to|increased) Critical (Hit|Strike) Chance|Culling Strike|Adds # to # \w+ Damage|#% increased Physical Damage|#% increased Reload Time)$/i;

@@ -46,16 +46,19 @@ const SLOT_CLASS = {
   'Ring 1': 'Rings', 'Ring 2': 'Rings', 'Life Flask': 'Life Flasks', 'Mana Flask': 'Mana Flasks',
   'Charm 1': 'Charms', 'Charm 2': 'Charms', 'Charm 3': 'Charms',
 };
+const { newWeaponClass } = require('./poe2bases');
 const WEAPON_CLASSES = [
   [/sceptre/i, 'Sceptres'], [/wand/i, 'Wands'], [/quarterstaff|warstaff/i, 'Quarterstaves'], [/staff/i, 'Staves'],
   [/crossbow/i, 'Crossbows'], [/bow/i, 'Bows'], [/spear/i, 'Spears'], [/flail/i, 'Flails'], [/dagger/i, 'Daggers'],
-  [/claw/i, 'Claws'], [/talisman/i, 'Talismans'], [/focus/i, 'Foci'], [/buckler/i, 'Bucklers'], [/quiver/i, 'Quivers'],
+  [/claw/i, 'Claws'], [/talisman/i, 'Talismans'], [/\btrap\b/i, 'Traps'], [/focus/i, 'Foci'], [/buckler/i, 'Bucklers'], [/quiver/i, 'Quivers'],
   [/shield|targe/i, 'Shields'], [/maul|great/i, 'Two Hand Maces'], [/mace|club/i, 'One Hand Maces'], [/axe/i, 'One Hand Axes'], [/sword/i, 'One Hand Swords'],
 ];
 
 function itemClassFor(slot, base) {
   if (SLOT_CLASS[slot]) return SLOT_CLASS[slot];
   if (/^Jewel/.test(slot)) return 'Jewels';
+  const known = newWeaponClass(base);
+  if (known) return known;
   for (const [re, cls] of WEAPON_CLASSES) if (re.test(base || '')) return cls;
   return /Offhand/.test(slot) ? 'Foci' : 'Sceptres';
 }
@@ -210,4 +213,4 @@ function pobbinRawUrl(input) {
   return m ? `https://pobb.in/${m[1]}/raw` : null;
 }
 
-module.exports = { decodeCode, parsePob, convertItem, keepCopy, pobbinRawUrl, SLOT_MAP };
+module.exports = { decodeCode, parsePob, convertItem, keepCopy, pobbinRawUrl, SLOT_MAP, itemClassFor };

@@ -1,0 +1,46 @@
+// PoE2 1.0 weapon bases (Duelist swords, Shadow daggers and traps), from Path of Building 2's
+// base data (src/Data/Bases dagger.lua, sword.lua, traptool.lua at the pinned commit in tools/get-pob.js).
+// Many of these names don't say what they are (Cinquedea, Kopis, Montante, Mail Breaker...), so a
+// build imported without Path of Building's own weapon types still gets the right item class.
+'use strict';
+
+const BASES = {
+  'Daggers': [
+    'Bloodletting Dagger', 'Charged Dirk', 'Cinquedea', 'Crescent Dagger', 'Crone Knife', 'Engraved Knife',
+    'Ethereal Blade', 'Glass Shank', 'Hexed Blade', 'Honed Dagger', 'Mail Breaker', 'Midnight Dirk',
+    'Moon Dagger', 'Obsidian Dagger', 'Ornate Knife', 'Parrying Dagger', 'Phantom Kris', 'Plate Piercer',
+    'Ritual Dagger', 'Simple Dagger', 'Skinning Knife', 'Spectral Kris', 'Storm Dagger', 'Winged Dagger',
+  ],
+  'One Hand Swords': [
+    'Broadsword', 'Charred Shortsword', 'Commander Sword', 'Cutlass', 'Dark Blade', 'Energy Blade One Handed',
+    'Falchion', 'Golden Blade', 'Gothic Sword', 'Imperial Sword', 'Kalguuran Shortsword', 'Kopis', 'Machete',
+    'Messer', 'Molten Shortsword', 'Mortuary Sword', 'Runic Shortsword', 'Sabre', 'Sanctuary Sword',
+    'Scimitar', 'Shortsword', 'Sickle Sword', 'Slaughter Blade', 'Temporal Blade', 'Treasured Blade',
+    'Vampiric Sword',
+  ],
+  'Two Hand Swords': [
+    'Ancestral Sword', 'Arced Blade', 'Arming Longsword', 'Balanced Longsword', 'Bastard Sword',
+    'Chieftain Sword', 'Claymore', 'Corroded Longsword', 'Covetous Blade', 'Cursed Blade', 'Dread Longsword',
+    'Energy Blade Two Handed', 'Flamberge', 'Flourished Longsword', 'Greatsword', 'Holy Longsword',
+    'Hungering Longsword', 'Keyblade', 'Khanda', 'Lithe Blade', 'Montante', 'Ornate Longsword',
+    'Primordial Blade', 'Regalia Longsword', 'Rippled Longsword', 'Ritual Sword', 'Runeforged Arced Blade',
+    'Runeforged Bastard Sword', 'Runemastered Vampiric Longsword', 'Saw Blade', 'Twilight Longsword',
+    'Tyrant Blade', 'Vampiric Longsword',
+  ],
+  'Traps': [
+    'Amphora Trap', "Arsonist's Trap", 'Basket Trap', 'Bladed Trap', 'Brazier Trap', 'Clamping Trap',
+    'Clay Trap', 'Clockwork Trap', 'Conduit Trap', 'Heavy Trap', 'Hook Trap', 'Jaw Trap', 'Lead Trap',
+    'Lethal Trap', 'Masterwork Trap', 'Mechanised Trap', 'Medallion Trap', 'Refined Trap', 'Snare Trap',
+    'Spike Trap', 'Urn Trap', 'Voltaic Trap',
+  ],
+};
+
+const CLASS_OF = new Map();
+for (const [cls, names] of Object.entries(BASES)) for (const n of names) CLASS_OF.set(n.toLowerCase(), cls);
+
+// the item class of a PoE2 1.0 weapon base, or null
+function newWeaponClass(base) {
+  return CLASS_OF.get(String(base || '').trim().toLowerCase()) || null;
+}
+
+module.exports = { BASES, newWeaponClass };
