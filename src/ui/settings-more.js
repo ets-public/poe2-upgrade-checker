@@ -139,3 +139,14 @@ $('#backupImport').addEventListener('click', async () => {
   const r = await window.api.backupImport();
   if (r && !r.ok && !r.canceled) $('#backupMsg').textContent = r.error;
 });
+
+// ---------- uninstall ----------
+(async () => {
+  const info = window.api.uninstallInfo ? await window.api.uninstallInfo() : null;
+  if (info && info.text) $('#uninstallMsg').textContent = `Removes the app and everything it keeps on this PC: settings, characters, builds, sign-in, caches and the log. ${info.text} You can save a backup first. Loot filters in the game's folder stay.`;
+})();
+$('#uninstallBtn').addEventListener('click', async () => {
+  const r = await window.api.uninstallRun();
+  if (r && r.ok) $('#uninstallMsg').textContent = 'Uninstalling… the app closes now and finishes removing itself in a few seconds.';
+  else if (r && !r.canceled) $('#uninstallMsg').textContent = r.error;
+});

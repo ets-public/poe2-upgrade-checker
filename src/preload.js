@@ -135,6 +135,8 @@ contextBridge.exposeInMainWorld('api', {
   whatsNew: () => ipcRenderer.invoke('whatsnew:get'),
   backupExport: () => ipcRenderer.invoke('backup:export'),
   backupImport: () => ipcRenderer.invoke('backup:import'),
+  uninstallInfo: () => ipcRenderer.invoke('uninstall:info'),
+  uninstallRun: () => ipcRenderer.invoke('uninstall:run'),
   whatsNewSeen: () => ipcRenderer.invoke('whatsnew:seen'),
   updateCheck: () => ipcRenderer.invoke('update:check'),
   updateDownload: () => ipcRenderer.invoke('update:download'),

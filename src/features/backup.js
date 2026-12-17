@@ -14,6 +14,14 @@ module.exports = function (C) {
     return out;
   }
   const day = () => new Date().toISOString().slice(0, 10);
+  // everything in one file, without asking where (Uninstall's "back up first")
+  function saveTo(file) {
+    C.store.save();
+    const b = backup.pack(C.store.data, readPob(), { version: app.getVersion() });
+    try { fs.writeFileSync(file, JSON.stringify(b)); } catch (err) { return { ok: false, error: err.message }; }
+    C.log(`backup: saved to ${file} (${Object.keys(b.pob).length} build files)`);
+    return { ok: true, file, characters: Object.keys(b.data.profiles || {}).length, builds: Object.keys(b.pob).length };
+  }
 
   ipcMain.handle('backup:export', async () => {
     C.store.save();
@@ -22,10 +30,8 @@ module.exports = function (C) {
       filters: [{ name: 'Backup', extensions: ['json'] }],
     });
     if (r.canceled || !r.filePath) return { ok: false, canceled: true };
-    const b = backup.pack(C.store.data, readPob(), { version: app.getVersion() });
-    try { fs.writeFileSync(r.filePath, JSON.stringify(b)); } catch (err) { return { ok: false, error: `Couldn't save it: ${err.message}` }; }
-    C.log(`backup: saved to ${r.filePath} (${Object.keys(b.pob).length} build files)`);
-    return { ok: true, file: r.filePath, characters: Object.keys(b.data.profiles || {}).length, builds: Object.keys(b.pob).length };
+    const s = saveTo(r.filePath);
+    return s.ok ? s : { ok: false, error: `Couldn't save it: ${s.error}` };
   });
 
   ipcMain.handle('backup:import', async () => {
@@ -59,5 +65,5 @@ module.exports = function (C) {
     return { ok: true };
   });
 
-  return {};
+  return { saveTo };
 };

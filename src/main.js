@@ -95,6 +95,7 @@ const C = {
   get applyLoginItem() { return applyLoginItem; },
   get applyPob() { return M.pob.applyPob; },
   get budgetNow() { return M.budget.budgetNow; },
+  get backupTo() { return M.backup.saveTo; },
   get buildTrayMenu() { return buildTrayMenu; },
   get chaosRate() { return M.worth.chaosRate; },
   get clipRead() { return M.items.clipRead; },
@@ -281,7 +282,8 @@ function ninjaPrice(item) {
 function showPriceCard(item) { return prices.showPriceCard(item); }
 function showMapCard(item) { return mapFeature.showMapCard(item); }
 const updates = require('./features/updates')(C);
-require('./features/backup')(C);
+M.backup = require('./features/backup')(C);
+require('./features/uninstall')(C);
 require('./features/craft')(C);
 M.strings = require('./features/strings')(C);
 M.forsale = require('./features/forsale')(C);
