@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.11 - 2026-12-23
 - **League start is ready for PoE2 1.0 and PoE1 3.30.** The PoE2 route still had the three interludes 1.0 removed. It now has Acts 5 and 6, from Oriath Harbour to the Nexus of Nightmare, with every passive point, Spirit, life and resistance reward (24 passive points and 100 Spirit in all), the skippable bosses marked, and the last ascendancy points and the Expedition bosses' permanent bonuses on the Endgame tab. The PoE1 route was checked against 3.30's patch notes; last league's own quest is gone from it.
 - **Path of Building 2 0.27.0**, with its 1.0 fixes (many trap, minion and new-class skills now show their real damage). That version moved the campaign's permanent rewards from the Configuration tab to the passive tree, so a build saved before it would have been judged up to 100 Spirit and 10% of each elemental resistance short. The app adds the rewards a character of your level has to such a build, and says so on *My gear*. A build that has them on its tree is left exactly as it is.
 - **Tower Shields, Crest Shields and Targes are gear again.** PoE2 1.0 split the Shields item class in three, and F2 on one only gave a price. They're judged for your build, searched and put in loot filters like before, and a shield you saved earlier moves to its new class by itself.
