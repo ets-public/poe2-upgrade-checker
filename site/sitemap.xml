@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://poe2upgrade.com/</loc>
-    <lastmod>2026-11-11</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <image:image><image:loc>https://poe2upgrade.com/img/popup.webp</image:loc></image:image>
     <image:image><image:loc>https://poe2upgrade.com/img/results.webp</image:loc></image:image>
     <image:image><image:loc>https://poe2upgrade.com/img/where-to-spend.webp</image:loc></image:image>
@@ -11,7 +11,7 @@
   </url>
   <url>
     <loc>https://poe2upgrade.com/setup/</loc>
-    <lastmod>2026-11-11</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <image:image><image:loc>https://poe2upgrade.com/img/popup.webp</image:loc></image:image>
     <image:image><image:loc>https://poe2upgrade.com/img/my-gear.webp</image:loc></image:image>
     <image:image><image:loc>https://poe2upgrade.com/img/popup-warnings.webp</image:loc></image:image>
@@ -20,7 +20,7 @@
   </url>
   <url>
     <loc>https://poe2upgrade.com/path-of-building-poe2/</loc>
-    <lastmod>2026-12-01</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <image:image><image:loc>https://poe2upgrade.com/img/popup.webp</image:loc></image:image>
   </url>
   <url>
@@ -30,7 +30,7 @@
   </url>
   <url>
     <loc>https://poe2upgrade.com/linux/</loc>
-    <lastmod>2026-12-01</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <image:image><image:loc>https://poe2upgrade.com/img/popup.webp</image:loc></image:image>
   </url>
 </urlset>

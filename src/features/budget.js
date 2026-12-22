@@ -132,12 +132,17 @@ module.exports = function (C) {
     })();
     if (mode === 'upgrade' && C.pobOn() && pobSlot) mode = 'pob';
     if (mode === 'upgrade') mode = !C.gearScoreOn() || /unique/i.test(item.rarity || '') ? 'similar' : 'gear';
+    // the trade site refused the search for your build ("too complex") even at its smallest: the plain
+    // "same stats or better" search, which it still takes, instead of nothing. Its listings are judged
+    // for your build all the same.
+    let refused = false;
     if (mode === 'pob') {
       try {
         const r = await C.pobSearch(item, pobSlot, league, budget, opts);
-        if (r) return { ...base, ...r };
+        if (r && r.tooComplex) refused = true;
+        else if (r) return { ...base, ...r };
       } catch (err) { C.log('pob search: ' + (err.stack || err)); }
-      mode = !C.gearScoreOn() || /unique/i.test(item.rarity || '') ? 'similar' : 'gear'; // fall back
+      mode = refused || !C.gearScoreOn() || /unique/i.test(item.rarity || '') ? 'similar' : 'gear'; // fall back
     }
     if (mode === 'gear') {
       const go = C.gearOpts();
@@ -152,8 +157,7 @@ module.exports = function (C) {
       const SIZES = trade.GEAR_SEARCH_SIZES;
       // start at the size the trade site accepted last time, so we don't spend searches on ones it rejects
       const sizeKey = (await C.signedIn()) ? 'signed' : 'anon';
-      const learnedSize = (C.store.settings.gearSearchSize || {})[sizeKey] || 0;
-      let size = Math.min(learnedSize, SIZES.length - 1); let shrunk = size > 0;
+      let size = trade.startSize(C.store.settings.gearSearchSize, sizeKey, SIZES.length); let shrunk = size > 0;
       for (; level < LEVELS.length; level++) {
         for (;;) {
           q = trade.buildGearQuery(item, { ...opts, weights, ...LEVELS[level], ...SIZES[size] });
@@ -162,16 +166,16 @@ module.exports = function (C) {
           r = await C.runSearch(league, q.body, `gear L${level}${size ? ` size${size}` : ''}`, { shrinkable: size < SIZES.length - 1 });
           if (!(r && r.tooComplex) || size >= SIZES.length - 1) break;
           size++; shrunk = true;
-          C.setGameSetting('gearSearchSize', { ...(C.store.settings.gearSearchSize || {}), [sizeKey]: Math.max(size, (C.store.settings.gearSearchSize || {})[sizeKey] || 0) });
+          C.setGameSetting('gearSearchSize', trade.rememberSize(C.store.settings.gearSearchSize, sizeKey, size));
         }
-        if (r && r.tooComplex) return { ok: false, error: `The trade site says this search has too many filters even at its smallest.${(await C.signedIn()) ? '' : ' Signing in to pathofexile.com (Settings → Trade site account) raises the limit.'}` };
+        if (r && r.tooComplex) { refused = true; break; }
         if (!r.ok || r.total == null || r.total > 0) break;
         if (q.countOnly) break; // the simplest form doesn't get looser
         if (r.near) break;
         await new Promise((res) => setTimeout(res, 700));
       }
       if (level >= LEVELS.length) level = LEVELS.length - 1;
-      if (r && r.ok) {
+      if (r && r.ok && !refused) {
         await C.openIfAny(r, {
           item, mode: 'gear', body: q.body, searchKey: C.searchKey(q.body),
           title: `Better for your build than ${item.name}${g && g.score != null ? ` (gear score ${g.score})` : ''}`,
@@ -182,7 +186,7 @@ module.exports = function (C) {
             : `Scored with your build's weights (${q.parts.slice(0, 5).join(', ')}${q.parts.length > 5 ? '…' : ''})${q.needCore ? `, with at least ${q.needCore} of: ${q.keyStats.join(', ')}` : ''}. Best for your build first.`,
         });
       }
-      return { ...base, ...r, mode: 'gear', level, levelLabel: LEVELS[level].label, score: g && g.score, filters: q.filters, excluded: q.excluded };
+      if (!refused) return { ...base, ...r, mode: 'gear', level, levelLabel: LEVELS[level].label, score: g && g.score, filters: q.filters, excluded: q.excluded };
     }
 
     if (mode === 'weights') {
@@ -215,7 +219,10 @@ module.exports = function (C) {
       await C.openIfAny(r, {
         item, mode: 'similar', body: q.body, searchKey: C.searchKey(q.body),
         title: `Same stats or better than ${item.name}`,
-        note: q.level > 0 ? `Nothing matched your exact values, so this shows ${q.levelLabel} (${q.need} of ${q.total} stats).` : null,
+        note: [
+          refused ? `The trade site refused the search for your build as too complex, so these are items with the same stats as yours or better, each checked with your build.${(await C.signedIn()) ? '' : ' Signing in to pathofexile.com (Settings → Trade site account) allows bigger searches.'}` : null,
+          q.level > 0 ? `Nothing matched your exact values, so this shows ${q.levelLabel} (${q.need} of ${q.total} stats).` : null,
+        ].filter(Boolean).join(' ') || null,
       });
     }
     return {

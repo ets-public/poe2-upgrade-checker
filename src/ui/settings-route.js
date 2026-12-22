@@ -10,6 +10,7 @@
   let v = null;
   let shownAct = null; // the act whose steps are listed (follows the current step unless you pick one)
   let resetArmed = false;
+  let optsOpen = false; // the log, character and overlay settings, opened
   let timesOpen = false; // the act times table, opened
   let pending = false; // an update came while you were typing: shown when you're done
 
@@ -33,22 +34,23 @@
         <div class="route-now">${cur ? `${cur.o ? '<span class="dim">Optional: </span>' : ''}${esc(cur.t)}${tags(cur)}${cur.l ? ` <span class="dim small">(level ${esc(cur.l)})</span>` : ''}` : 'Campaign done: the endgame steps are below.'}</div>
         ${cur && cur.h ? `<div class="dim small">${esc(cur.h)}</div>` : ''}${cur && rewardLine(cur) ? `<div class="small">${esc(rewardLine(cur))}</div>` : ''}${cur && cur.gems ? `<div class="small route-gems">${esc(cur.gems)}</div>` : ''}
         ${next ? `<div class="dim small route-next">Next: ${esc(next.t)}</div>` : ''}
-        <label class="small route-rush"><input type="checkbox" id="routeRush" ${v.rush ? 'checked' : ''}> <b>Endgame rush</b>: only the fastest way to the endgame. Skips every optional quest and side objective${v.game === 'poe2' ? ', but keeps the optional bosses and quests that give passive points, ascendancy, Spirit, life or resistances (as the speed route does)' : ''}.</label>
+        <label class="small route-rush"><input type="checkbox" id="routeFollow" ${v.follow ? 'checked' : ''}> <b>Follow my zones</b>: move on by itself as I enter each area. Reads only the game's own log file.</label>
+        ${v.follow && !v.found ? '<div class="small warn">The game\'s log wasn\'t found: open the settings below and pick Client.txt.</div>' : ''}
+        <label class="small route-rush"><input type="checkbox" id="routeRush" ${v.rush ? 'checked' : ''}> <b>Endgame rush</b>: skip every optional step${v.game === 'poe2' ? ' that gives no permanent bonus' : ''}.</label>
         <div class="route-sum">${sum}</div>
         ${timerHtml()}
       </div><div class="row">
         <button id="routeBack" title="Back one step">${window.ICON.back}Back</button><button class="primary" id="routeNext" title="This step is done">Step done${window.ICON.next}</button>
       </div></div>`;
-    const follow = `<div class="card-p route-log">
-        <label><input type="checkbox" id="routeFollow" ${v.follow ? 'checked' : ''}> <b>Follow my zones</b>: move on by itself as I enter each area</label>
-        <div class="help">This reads the game's own log file (<b>Client.txt</b>), only the lines saying which area you entered, your level and your quest rewards. Nothing is sent anywhere and nothing is sent to the game. Grinding Gear Games allows tools to read this file as long as you know about it. Off, you move on with <b>Step done</b> or by clicking a step.</div>
+    const follow = `<details class="card-p route-log" id="routeOpts" ${optsOpen ? 'open' : ''}><summary>Log file, characters and overlay <span class="dim small">${v.found ? 'log found' : 'log not found yet'} · overlay ${v.overlay ? 'on' : 'off'}${v.hotkey ? ` (${esc(v.hotkey)})` : ''}</span></summary>
+        <div class="help"><b>Follow my zones</b> reads the game's own log file (<b>Client.txt</b>), only the lines saying which area you entered, your level and your quest rewards. Nothing is sent anywhere and nothing is sent to the game. Grinding Gear Games allows tools to read this file as long as you know about it. Off, you move on with <b>Step done</b> or by clicking a step.</div>
         <div class="small">${v.found ? `Log: <span class="path">${esc(v.found)}</span>` : '<span class="warn">Client.txt not found where the game usually puts it.</span>'} <button class="link" id="routeBrowse">${v.found ? 'Use another file' : 'Find Client.txt'}</button>${v.status ? ` <span class="dim">· ${esc(v.status)}</span>` : ''}</div>
         ${whoHtml()}
         ${linkHtml()}
         <div class="small route-opts">Overlay over the game: <button class="link" id="routeOverlay2">${v.overlay ? 'Hide it' : 'Show it'}</button> · hotkey <input id="routeHotkey" size="14" value="${esc(v.hotkey)}" title="Shows or hides the overlay, e.g. Ctrl+Shift+L (empty: no hotkey)">${v.hotkeyOk ? '' : ' <span class="warn">that hotkey is taken by another app</span>'}
         · <label title="${v.rush ? 'The endgame rush hides them' : ''}"><input type="checkbox" id="routeOptional" ${v.optional && !v.rush ? 'checked' : ''} ${v.rush ? 'disabled' : ''}> show optional steps</label>
         · <button class="link" id="routeReset">${resetArmed ? 'Sure? Start over' : 'Start over (new character)'}</button></div>
-      </div>`;
+      </details>`;
     const acts = `<div class="route-acts">${v.acts.map((a, i) => `<button data-act="${i}" class="${i === shownAct ? 'on' : ''}">${esc(a.name)}${a.levels ? ` <span class="dim small">${esc(a.levels)}</span>` : ''}</button>`).join('')}<button data-act="end" class="${shownAct === 'end' ? 'on' : ''}">Endgame</button></div>`;
     let list = '';
     if (shownAct === 'end') {
@@ -74,7 +76,7 @@
     const t = v.timer || {};
     const c = actClock(v, Date.now());
     const earlier = (t.best || []).some((x) => x != null) || (t.last || []).some((x) => x != null);
-    if (!c.any && !earlier) return `<div class="small dim route-timer">Act timer: starts when you enter a zone of the route${v.follow ? '' : ' (with Follow my zones on)'}.</div>`;
+    if (!c.any && !earlier) return `<div class="small dim route-timer">Act timer: starts when you enter a zone of the route${v.follow ? '' : ', with Follow my zones on'}.</div>`;
     const actName = (i) => (v.acts[i] ? v.acts[i].name : 'Endgame');
     const best = (t.best || [])[c.act];
     const rows = v.acts.map((a, i) => {
@@ -126,6 +128,7 @@
     document.getElementById('routeHotkey').addEventListener('change', (e) => set({ hotkey: e.target.value.trim() }));
     const ra = document.getElementById('routeAuto'); if (ra) ra.addEventListener('change', async (e) => { await window.api.setSetting('autoSwitchChar', e.target.checked); await refresh(); });
     body().querySelectorAll('[data-link]').forEach((inp) => inp.addEventListener('change', async () => { await window.api.linkProfile(inp.dataset.link, inp.value.trim()); await refresh(); }));
+    const ro = document.getElementById('routeOpts'); ro.addEventListener('toggle', () => { optsOpen = ro.open; });
     const rt = document.getElementById('routeTimes'); if (rt) rt.addEventListener('toggle', () => { timesOpen = rt.open; });
     document.getElementById('routeReset').addEventListener('click', async () => {
       if (!resetArmed) { resetArmed = true; render(); setTimeout(() => { if (resetArmed) { resetArmed = false; render(); } }, 4000); return; }

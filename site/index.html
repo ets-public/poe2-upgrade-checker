@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>PoE Upgrade Checker: Free PoE2 &amp; PoE1 Item Upgrade Overlay</title>
-  <meta name="description" content="Free Path of Exile 2 and PoE1 overlay for Windows and Linux: hover an item, press F2 and Path of Building says if it's an upgrade for your build. Price checks with poe.ninja, trade search and what sold.">
+  <title>PoE2 Upgrade Finder &amp; Item Checker: Free PoE Overlay</title>
+  <meta name="description" content="Free upgrade finder for Path of Exile 2 and PoE1: press F2 on an item and Path of Building says if it's an upgrade for your build, then finds better gear on the trade site. Price checks too.">
   <link rel="canonical" href="https://poe2upgrade.com/">
   <meta name="robots" content="index, follow, max-image-preview:large">
   <meta property="og:site_name" content="PoE Upgrade Checker">
@@ -47,7 +47,7 @@
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
         "image": "https://poe2upgrade.com/img/og.png",
         "screenshot": ["https://poe2upgrade.com/img/popup.webp", "https://poe2upgrade.com/img/results.webp", "https://poe2upgrade.com/img/where-to-spend.webp"],
-        "featureList": ["Item upgrade verdicts from Path of Building", "Path of Building's full stat comparison for every item", "Trade search weighted for your build", "Price check with poe.ninja", "Map and waystone check", "PoE1 3.30 rare-only map mods, Delirious maps and Twice Corrupted items", "Where to spend your divines", "Loot filter from your build", "In-game loot filter editor, online filters edited as a local copy", "What an item is worth to your build at 20% quality", "Best mods to add for your build", "Currency prices page", "Currency Exchange helper with whole-number trade rates", "Updates from the popup, installed while the game is closed", "Best uniques for your build", "Main skill picker with DPS per skill", "Save as equipped with one key", "For sale list checked on the trade site", "Search strings hotkey", "Back up and restore", "Uninstall that removes everything, from Settings", "Gem check", "Boss hit check", "Vendor, stash and map search strings", "Search string builder for maps, waystones and any item", "Leveling mode", "Best anoint and instil for your build", "Mod tiers and rolls", "Build sync with pobb.in and Path of Building files", "League start campaign route with an in-game overlay", "XP penalty warning and act timer", "PoE1 quest gem picks for your build", "Switches character with the game", "Saved gear follows your crafting", "What sold after a price check", "Path of Exile 1 and Path of Exile 2"],
+        "featureList": ["Item upgrade verdicts from Path of Building", "Path of Building's full stat comparison for every item", "Trade search weighted for your build", "Price check with poe.ninja", "Map and waystone check", "PoE1 3.30 rare-only map mods, Delirious maps and Twice Corrupted items", "Where to spend your divines", "Loot filter from your build", "In-game loot filter editor, online filters edited as a local copy", "What an item is worth to your build at 20% quality", "Best mods to add for your build", "Currency prices page", "Currency Exchange helper with whole-number trade rates", "Updates from the popup, installed while the game is closed", "Best uniques for your build", "Main skill picker with DPS per skill", "Save as equipped with one key", "For sale list checked on the trade site", "Search strings hotkey", "Back up and restore", "Uninstall that removes everything, from Settings", "Gem check", "Boss hit check", "Vendor, stash and map search strings", "Search string builder for maps, waystones and any item", "Leveling mode", "PoE2 1.0 classes, weapons and shields", "Six-act PoE2 1.0 campaign route", "Best anoint and instil for your build", "Mod tiers and rolls", "Build sync with pobb.in and Path of Building files", "League start campaign route with an in-game overlay", "XP penalty warning and act timer", "PoE1 quest gem picks for your build", "Switches character with the game", "Saved gear follows your crafting", "What sold after a price check", "Path of Exile 1 and Path of Exile 2"],
         "about": [{ "@type": "VideoGame", "name": "Path of Exile 2" }, { "@type": "VideoGame", "name": "Path of Exile" }]
       },
       {
@@ -95,7 +95,7 @@
   <main id="top">
     <section class="hero">
       <div class="hero-text">
-        <p class="kicker">Free item upgrade checker for Path of Exile 2 and Path of Exile 1</p>
+        <p class="kicker">Free upgrade finder and item checker for PoE2 1.0 and PoE1 3.30</p>
         <h1>Is it really an upgrade? <span>Path of Building decides.</span></h1>
         <p class="lead">Hover an item and press <kbd>F2</kbd>. PoE Upgrade Checker swaps it into your Path of Building build and tells you what it really does to your damage, effective HP and resistances. Then it finds a better one on the trade site, inside your budget.</p>
         <div class="cta">
@@ -167,9 +167,9 @@
         <li>Windows and <a href="/linux/">Linux</a></li>
         <li>PoE2 and PoE1</li>
       </ul>
-      <div class="leagues" aria-label="Next leagues">
-        <div class="league" data-launch="2026-11-13" data-name="Path of Exile 1: 3.30"><span class="lg-name">Path of Exile 1: 3.30</span><span class="lg-when">13 November (PST)</span></div>
-        <div class="league" data-launch="2026-12-11" data-name="Path of Exile 2: 1.0"><span class="lg-name">Path of Exile 2: 1.0</span><span class="lg-when">11 December (PST)</span></div>
+      <div class="leagues" aria-label="Up to date with">
+        <div class="league live"><span class="lg-name">Path of Exile 2: Conquerors of Wraeclast</span><span class="lg-when">Ready for 1.0</span></div>
+        <div class="league live"><span class="lg-name">Path of Exile 1: Covens of Umbra</span><span class="lg-when">Ready for 3.30</span></div>
       </div>
     </section>
 
@@ -224,7 +224,7 @@
       <div class="fgroup" id="f-verdicts">
         <div class="fgroup-head"><h3>Is it an upgrade?</h3><p>Every check runs your own build in Path of Building.</p></div>
         <dl class="feat">
-          <div><dt>Judged by Path of Building</dt><dd>The app bundles Path of Building's calculation engine and runs it on your build, so verdicts know your passive tree, gems and configuration. Rings, jewels and flasks are tried in each slot they fit.</dd></div>
+          <div><dt>Judged by Path of Building</dt><dd>The app bundles Path of Building's calculation engine and runs it on your build, so verdicts know your passive tree, gems and configuration. Rings, jewels and flasks are tried in each slot they fit. PoE2 1.0's traps, daggers, swords and its new shield types (tower, crest and targe) are all judged.</dd></div>
           <div><dt>Every line Path of Building shows</dt><dd>Under the verdict, <i>All changes in Path of Building</i> opens the same list you get when you hover the item in Path of Building itself: every stat that goes up or down, for you and your minions, with the same numbers.</dd></div>
           <div><dt>Keep, sell or vendor</dt><dd>A one-line answer under every item, from its verdict and its price. Selling? It suggests a listing price just under poe.ninja and copies the price note for your stash tab.</dd></div>
           <div><dt>At 20% quality, and the best mods to add</dt><dd>Armour and weapons below 20% quality are judged again at 20%, and for an item with open prefixes or suffixes Path of Building tries the mods it can still roll and lists the best for your build.</dd></div>
@@ -238,7 +238,7 @@
       <div class="fgroup" id="f-trade">
         <div class="fgroup-head"><h3>Trade and prices</h3><p>The official trade site and poe.ninja, read for your build.</p></div>
         <dl class="feat">
-          <div><dt>Trade search that knows your build</dt><dd>Find upgrades, same stats or better, craftable bases, or a custom search. Results open in the app, each listing judged, with <i>Travel to hideout</i> and a ready whisper. Skip corrupted items, show one listing per seller, and run your last 30 searches again in one click.</dd></div>
+          <div><dt>Trade search that knows your build</dt><dd>Find upgrades, same stats or better, craftable bases, or a custom search. Results open in the app, each listing judged, with <i>Travel to hideout</i> and a ready whisper. Skip corrupted items, show one listing per seller, and run your last 30 searches again in one click. When the trade site refuses a big search, the app makes it smaller or switches to a plainer one by itself.</dd></div>
           <div><dt>Where to spend your divines</dt><dd>Every slot searched in your price range and ranked by how much better your build gets per divine, plus pairs of items that cap your resistances together. Set an alert for the next good deal.</dd></div>
           <div><dt>Price check, with history</dt><dd>F2 on currency, cards, gems or uniques shows the poe.ninja price and the last 7 days. F3 prices anything on its own, rares, waystones and tablets from the trade site: every listing is compared with your item, so better ones don't push your price up, your own listing is left out, and when nothing listed is close you get a range, not a made-up number. Tell it <i>Too low</i> or <i>Too high</i> and it gets tuned on real checks.</dd></div>
           <div><dt>What sold</dt><dd>About 3 hours after a trade price check, the app searches the same thing again and counts the instant buyout listings that are gone, sold or taken down, with their asking prices. Check the item again and you see what really sold, not just what's listed.</dd></div>
@@ -265,7 +265,7 @@
       <div class="fgroup" id="f-leveling">
         <div class="fgroup-head"><h3>League start and leveling</h3><p>The campaign, step by step, for both games.</p></div>
         <dl class="feat">
-          <div><dt>League start route</dt><dd>The campaign for both games step by step, with every passive point, trial and permanent reward counted, and every optional quest marked. A small overlay over the game shows the step you're on; switch on <i>Follow my zones</i> and it moves on by itself. Or turn on <i>Endgame rush</i> for only the fastest way to maps. It warns when you're losing experience, times each act against your best run, and in PoE1 says which quest gems to take and buy for your build. Switching to your main for maps doesn't touch your leveller's route.</dd></div>
+          <div><dt>League start route</dt><dd>The campaign for both games step by step, with every passive point, trial and permanent reward counted, and every optional quest marked. A small overlay over the game shows the step you're on; switch on <i>Follow my zones</i> and it moves on by itself. All six acts of PoE2 1.0 are in it, and the ten of PoE1 3.30. Or turn on <i>Endgame rush</i> for only the fastest way to maps. It warns when you're losing experience, times each act against your best run, and in PoE1 says which quest gems to take and buy for your build. Switching to your main for maps doesn't touch your leveller's route.</dd></div>
           <div><dt>Search strings and leveling mode</dt><dd>Paste-ready searches for vendors and your stash (movement speed, the resistances you're short of) and for maps without the mods you marked dangerous, plus your own. Pick a key and it puts them on your clipboard in game, one after another. Leveling? Only see gear you can wear.</dd></div>
         </dl>
       </div>
@@ -317,9 +317,9 @@
           <li><b>Act timer:</b> each act timed while you play, against your best and last run.</li>
           <li><b>PoE1 quest gems for your build:</b> which gem to take and which to buy at every hand-in, from your Path of Building build.</li>
         </ul>
-        <p class="fine">New in 0.5.2, with the XP warning, act timer and quest gems in 0.5.3. Routes for PoE1 3.29 and PoE2 0.5.5, from exile-leveling and Splitstone; updated for 3.30 and 1.0 once their campaign changes are known.</p>
+        <p class="fine">Checked for PoE1 3.30 and PoE2 1.0, with Acts 5 and 6 in place of the interludes. Built on exile-leveling's and Splitstone's routes; Acts 5 and 6 are our own.</p>
       </div>
-      <figure class="frame"><img src="img/league-start.webp" alt="League start tab: the PoE2 route in Act 2 with passive points and Spirit counted, following the character the route is for" loading="lazy" width="1200" height="819"></figure>
+      <figure class="frame"><img src="img/league-start.webp" alt="League start tab: the PoE2 1.0 route in Act 5 with passive points and Spirit counted" loading="lazy" width="1200" height="819"></figure>
     </section>
 
     <section id="screens" class="band">
@@ -453,7 +453,6 @@
     </div>
     <p class="legal">PoE Upgrade Checker is a fan project, not affiliated with Grinding Gear Games. Path of Exile is a trademark of Grinding Gear Games. Fonts: Alegreya Sans and Alegreya Sans SC (SIL Open Font License).</p>
   </footer>
-  <script src="/countdown.js" defer></script>
   <script src="/zoom.js" defer></script>
 </body>
 </html>

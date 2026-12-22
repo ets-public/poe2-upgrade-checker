@@ -172,7 +172,7 @@ function createEngine({ log = () => {}, appPath, resourcesPath, packaged, game =
       }
       if (mainPick) {
         const m = await request({ cmd: 'setmain', pick: mainPick }, 60000);
-        if (m.ok) { m.pobGear = r.pobGear; m.pobStats = r.pobStats || r.stats; m.equipped = r.equipped; m.treeConverted = r.treeConverted; m.timelessRemoved = r.timelessRemoved; r = m; }
+        if (m.ok) { m.pobGear = r.pobGear; m.pobStats = r.pobStats || r.stats; m.equipped = r.equipped; m.treeConverted = r.treeConverted; m.timelessRemoved = r.timelessRemoved; m.campaignAdded = r.campaignAdded; r = m; }
       }
       if (myGen === gen) { buildInfo = r; infoGen = myGen; } // a newer build came in meanwhile: that one wins
       return r;

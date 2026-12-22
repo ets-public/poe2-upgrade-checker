@@ -1,8 +1,8 @@
 {
  "game": "poe1",
- "for": "3.29 (Curse of the Allflame)",
- "checked": "2026-10-28",
- "note": "3.30 launches on 13 November 2026; its campaign changes (if any) are announced at ExileCon on 6–7 November. Check this route then.",
+ "for": "3.30 (Covens of Umbra)",
+ "checked": "2026-12-22",
+ "note": "3.30's patch notes change no campaign quest, area or passive point reward, so the route is the same as in 3.29.",
  "sources": [
   {
    "name": "exile-leveling",
@@ -50,11 +50,6 @@
     },
     {
      "t": "Get the waypoint"
-    },
-    {
-     "t": "The Spirit Flame (Curse of the Allflame league, 3.29): find a use for the Allflame on the Coast, take it to Valerie, the Corsair aboard the Sovereign, then beat Captain Fairgraves in The Ship Graveyard",
-     "h": "Unlocks Allflame crafting with Vesper. Rewards include Dead Man's Sulphur, a Coral, Iron or Paua Ring, an Orb of Alchemy or Orb of Transmutation.",
-     "o": true
     },
     {
      "t": "➞ The Mud Flats",

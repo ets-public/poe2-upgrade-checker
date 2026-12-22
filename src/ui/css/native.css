@@ -84,7 +84,6 @@ body.results { background: var(--void); }
 .char-big .tile b { font: 700 23px/1.1 var(--f-carved); color: #fff; }
 .gs { font-family: var(--f-carved); letter-spacing: 0; box-shadow: none; }
 .g-S { background: #e0a84a; } .g-A { background: #8f8fff; } .g-B { background: #a9b8e8; } .g-C { background: #c8b48a; } .g-D { background: #c97a6a; }
-.progress span { background: #8a6a3c; }
 .resbar .track { background: #15120f; box-shadow: none; }
 .resbar .track::after { background: var(--gold); box-shadow: none; }
 .resbar.fire .fill { background: #b8432a; } .resbar.cold .fill { background: #4a7fb5; } .resbar.lightning .fill { background: #cfb13a; } .resbar.chaos .fill { background: #a0449a; }

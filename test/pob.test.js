@@ -110,6 +110,7 @@ test('a unique with variants keeps only the selected variant', () => {
   assert.match(t, /\+500 to maximum Life/);
   assert.doesNotMatch(t, /Fire Resistance|900/);
   // no "Selected Variant": PoB uses the last one
+  assert.match(convertItem('Rarity: RARE\n^xEECCFFEndgame Helm^8\nVile Robe\nItem Level: 80\nImplicits: 0\n+10 to maximum Life', 'Body Armour').text, /\nEndgame Helm\nVile Robe\n/);
   assert.doesNotMatch(convertItem(raw.replace('Selected Variant: 2\n', ''), 'Body Armour').text, /Fire Resistance/);
 });
 

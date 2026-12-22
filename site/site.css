@@ -146,7 +146,7 @@ dialog.zoom img { max-width: 100%; max-height: 100%; width: auto; height: auto; 
 .tip-btns .b-alt { color: #d8cfbd; background: var(--btn); border: 1px solid var(--btn-line); }
 @media (prefers-reduced-motion: no-preference) {
   .scene .tip { animation: tip-in .5s var(--ease) .35s backwards; }
-  @keyframes tip-in { from { opacity: 0; transform: translateY(10px); } }
+  @keyframes tip-in { from { transform: translateY(10px); } }
 }
 
 /* the strip under the hero: what it runs on, and the next leagues */

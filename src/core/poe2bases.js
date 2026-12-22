@@ -43,4 +43,15 @@ function newWeaponClass(base) {
   return CLASS_OF.get(String(base || '').trim().toLowerCase()) || null;
 }
 
-module.exports = { BASES, newWeaponClass };
+// PoE2 1.0 split the item class "Shields" into Tower Shields (armour), Crest Shields (armour and
+// energy shield) and Targes (armour and evasion); Path of Building still calls all of them "Shield".
+// Two bases don't say which they are. Null when the base isn't one of the three.
+function shieldClass(base) {
+  const b = String(base || '');
+  if (/\btower shield\b/i.test(b) || /\bglacial fortress\b/i.test(b)) return 'Tower Shields';
+  if (/\bcrest shield\b/i.test(b)) return 'Crest Shields';
+  if (/\btarge\b/i.test(b) || /\bvenerable defender\b/i.test(b)) return 'Targes';
+  return null;
+}
+
+module.exports = { BASES, newWeaponClass, shieldClass };

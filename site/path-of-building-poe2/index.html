@@ -36,7 +36,7 @@
         "description": "What Path of Building 2 is, how to get your Path of Exile 2 build into it, how to check gear and trade with it, and how to get its verdict on any item in game with one key.",
         "inLanguage": "en",
         "datePublished": "2026-10-30",
-        "dateModified": "2026-12-01",
+        "dateModified": "2026-12-22",
         "mainEntityOfPage": "https://poe2upgrade.com/path-of-building-poe2/",
         "image": "https://poe2upgrade.com/img/og.png",
         "author": { "@type": "Organization", "name": "PoE Upgrade Checker", "url": "https://poe2upgrade.com/" },
@@ -56,6 +56,7 @@
           { "@type": "Question", "name": "Is there a Path of Building for Path of Exile 2?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Path of Building Community makes a separate version for Path of Exile 2, often called Path of Building 2 or PoB2. It's free and open source, and you download it from the project's GitHub page (PathOfBuildingCommunity/PathOfBuilding-PoE2). The Path of Exile 1 version is a different program." } },
           { "@type": "Question", "name": "Where do I download PoB2?", "acceptedAnswer": { "@type": "Answer", "text": "From the official Path of Building Community releases page on GitHub: github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases/latest. Pick the Setup .exe to install it, or the Portable .zip to run it from any folder. It's free and updates itself after that. Don't download it from other sites." } },
           { "@type": "Question", "name": "How do I get my PoE2 character into Path of Building?", "acceptedAnswer": { "@type": "Answer", "text": "In Path of Building 2, open Import/Export Build. Pick your realm and import your character from your account, or paste a build code or a pobb.in link someone shared." } },
+          { "@type": "Question", "name": "Why is my Spirit 100 lower after updating Path of Building 2?", "acceptedAnswer": { "@type": "Answer", "text": "Since version 0.27.0, the campaign's permanent rewards (Spirit, resistances and life) are nodes on the passive tree instead of ticks in the Configuration tab. A build saved before that opens without them. Import your character again, or allocate the reward nodes and save." } },
           { "@type": "Question", "name": "Is PoE Upgrade Checker the same as Path of Building?", "acceptedAnswer": { "@type": "Answer", "text": "No. PoE Upgrade Checker is a separate free overlay that runs Path of Building's calculation engine (MIT licence) on your build, so you can get its verdict on an item in game without alt-tabbing. You still plan your build in Path of Building. It isn't made by or affiliated with the Path of Building Community team." } },
           { "@type": "Question", "name": "Do I need Path of Building installed to use the overlay?", "acceptedAnswer": { "@type": "Answer", "text": "No. The overlay brings its own copy of Path of Building's engine. You give it your build once: a pobb.in link, a Path of Building export code, or your saved build file, which it follows every time you save." } }
         ]
@@ -114,6 +115,24 @@
         <li><b>Save it.</b> Saved builds are plain files you can open again, share as a code, or upload to pobb.in.</li>
       </ol>
 
+      <h2 id="1-0">Path of Building and PoE2 1.0</h2>
+      <p>PoE2 1.0 (Conquerors of Wraeclast, 11 December 2026) changed the passive tree and replaced the interludes with Acts 5 and 6. Path of Building 2 has the 1.0 tree since its update for the patch, and version 0.27.0 changed one thing that catches many people out:</p>
+      <ul class="ticks">
+        <li><b>Quest rewards are on the passive tree now.</b> The permanent Spirit, resistances and life you get from the campaign used to be ticked for you in the <i>Configuration</i> tab. Since 0.27.0 they are nodes on the tree that you allocate yourself.</li>
+        <li><b>An older build can look weaker than it is.</b> One saved before 0.27.0 opens without those nodes: up to 100 Spirit, 10% fire, cold and lightning resistance, 20 life and 5% maximum life are missing. If your Spirit suddenly reads 100 too low, that's why.</li>
+        <li><b>The fix:</b> import your character again, or allocate the reward nodes on the tree and save.</li>
+        <li><b>Your elemental resistance penalty</b> at the end of the campaign is −60%, set in the Configuration tab. Check it matches how far you are, or your resistances will look better or worse than in game.</li>
+      </ul>
+      <p>The overlay on this site looks for it: when your build has no quest rewards, it adds the ones a character of your level has, and tells you so.</p>
+
+      <h2>When Path of Building and the game don't agree</h2>
+      <ul class="ticks">
+        <li><b>Damage reads 0 or far too low:</b> the wrong main skill is picked. Choose your damage skill at the top left, or tick <i>Include in Full DPS</i> on it in the Skills tab.</li>
+        <li><b>Resistances are higher than on your character sheet:</b> a charm or flask is switched on in PoB that isn't running when you look in game.</li>
+        <li><b>Minions do no damage:</b> pick the minion's own attack next to the skill, not only the summoning gem.</li>
+        <li><b>Your weapon swap isn't used:</b> passive points can belong to one weapon set. Check which set is active in the Items tab.</li>
+      </ul>
+
       <h2>Checking gear with Path of Building</h2>
       <p>To see if an item is better than what you wear, copy it in game (hover it and press <kbd>Ctrl</kbd>+<kbd>C</kbd>), then in PoB's <i>Items</i> tab click <i>Create custom…</i> and paste it. Hovering the new item shows what it would change in each slot it fits. It works, but every item means an alt-tab, a paste and a hover, which gets slow when you have several items to check.</p>
       <p>Path of Building 2 also has a <i>Trader</i> (<i>Trade for these items</i> in the Items tab). It weighs each stat by what it does to your build and builds a weighted trade search for a slot. Logged in to pathofexile.com, it can search and compare listings without leaving Path of Building.</p>
@@ -145,6 +164,10 @@
         <details>
           <summary>How do I get my PoE2 character into Path of Building?</summary>
           <p>In Path of Building 2, open <i>Import/Export Build</i>. Pick your realm and import your character from your account, or paste a build code or a pobb.in link someone shared.</p>
+        </details>
+        <details>
+          <summary>Why is my Spirit 100 lower after updating Path of Building 2?</summary>
+          <p>Since version 0.27.0, the campaign's permanent rewards (Spirit, resistances and life) are nodes on the passive tree instead of ticks in the <i>Configuration</i> tab. A build saved before that opens without them. Import your character again, or allocate the reward nodes and save.</p>
         </details>
         <details>
           <summary>Is PoE Upgrade Checker the same as Path of Building?</summary>

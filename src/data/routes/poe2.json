@@ -1,20 +1,27 @@
 {
  "game": "poe2",
- "for": "0.5.5 (Forbidden Rites)",
- "checked": "2026-10-28",
- "note": "Interludes in number order (1, 2, 3), as most guides play them (Splitstone itself uses a speedrun order). Path of Exile 2 1.0 (11 December 2026) removes the interludes and adds the final acts: this route will be updated after its patch notes.",
+ "for": "1.0 (Conquerors of Wraeclast)",
+ "checked": "2026-12-22",
+ "note": "Acts 1–4 follow Splitstone's route, with 1.0's changes. Acts 5 and 6 are new in 1.0 (they replaced the interludes): this route is the app's own, in story order, with every zone that gives passive points, Spirit, life or resistance.",
  "sources": [
   {
    "name": "Splitstone",
    "by": "Splitstone contributors",
    "url": "https://github.com/noman-omen/poe2-splitstone",
    "licence": "MIT",
-   "what": "the campaign route, area ids, level targets and permanent rewards (patch 0.5.5, Forbidden Rites)"
+   "what": "the route, area ids, level targets and permanent rewards of Acts 1–4"
+  },
+  {
+   "name": "Path of Building 2",
+   "by": "Path of Building Community",
+   "url": "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2",
+   "licence": "MIT",
+   "what": "area ids and levels of Acts 5 and 6"
   }
  ],
  "totals": {
   "passives": 24,
-  "note": "from books and quests in Acts 1–4 and the interludes"
+  "note": "from books and quests in the six acts"
  },
  "acts": [
   {
@@ -73,11 +80,11 @@
      "in": "g1_town"
     },
     {
-     "t": "Break the 3 Runic Seals at the Tree of Souls, portal to town, talk to Una there, then WP to The Grim Tangle",
+     "t": "Break the 3 Runic Seals at the Tree of Souls to free the Hooded One, then WP to The Grim Tangle",
      "in": "g1_4"
     },
     {
-     "t": "Summon Una at the roots, continue to Cemetery of the Eternals",
+     "t": "Summon Una at the roots (you no longer have to fetch her in town), continue to Cemetery of the Eternals",
      "l": "5-6",
      "in": "g1_6"
     },
@@ -220,7 +227,7 @@
      "o": true
     },
     {
-     "t": "Balbala (most speedrunners): a Lv28 Barya is available in Deshar for the late ascendancy",
+     "t": "Balbala (Traitor's Passage): drops the Barya for your 1st ascendancy; the Watchful Twins in Deshar drop a Lv28 one if you skip her",
      "h": "Side content most routes skip: small rewards.",
      "o": true
     },
@@ -464,7 +471,7 @@
      "o": true
     },
     {
-     "t": "Kill Mektul, the Forgemaster → Hammer of Kamasa to Oswald: Reforging Bench",
+     "t": "Kill Mektul, the Forgemaster → Hammer of Kamasa to Oswald: Forgemaster's Bench (combine three alike items into one)",
      "l": "36-37",
      "o": 1,
      "in": "g3_9"
@@ -656,188 +663,208 @@
      "o": true
     },
     {
-     "t": "Talk to the Hooded One → Interludes unlocked; Kaimana: Shark Fin → permanent Lesson",
+     "t": "Kaimana: Shark Fin → permanent Lesson. Then talk to the Hooded One and sail to Oriath (Act 5)",
      "r": "Kaimana's Lesson (PERMANENT, needs Shark Fin): Kaom's or Rakiata's",
      "in": "g4_town"
     }
    ]
   },
   {
-   "name": "Interlude 1",
-   "levels": "mid 50s",
+   "name": "Act 5",
+   "levels": "50 → 60",
    "steps": [
     {
-     "t": "Kill Isolde & Heldra → Stones of Serle",
-     "in": "p1_1"
+     "t": "Oriath Harbour: free Brother Cedrus, kill Odyg, the Watch Sergeant, then follow Cedrus to The Hideaway",
+     "l": "50-52",
+     "in": "g5_1"
     },
     {
-     "t": "Uncut Skill Gem on a corpse by the road (checkpoint)",
+     "t": "Talk to Cedrus and the Hooded One; Elwynian gives Restoring the Supply. Head out to the Slums of Theopolis",
+     "in": "g5_town"
+    },
+    {
+     "t": "Run through to The Cisterns (this zone has no waypoint)",
+     "l": "51-53",
+     "in": "g5_2"
+    },
+    {
+     "t": "Ursea: skippable boss",
      "o": true
     },
     {
-     "t": "Activate the 6 megaliths, kill Siora, talk to Una",
-     "in": "p1_2"
+     "t": "Kill the Vermin Lord, go on to the Plaza of Patrons",
+     "l": "52-53",
+     "in": "g5_3_1"
     },
     {
-     "t": "Checkpoint to the darkness, through The Blackwood to Holten",
-     "in": "p1_3"
-    },
-    {
-     "t": "Omen altars in the Blackwood (Omens / Dark Omens)",
-     "h": "Side content most routes skip: small rewards.",
-     "o": true
-    },
-    {
-     "t": "Optional: buy Greater Runes from the Soul of the Ferryman (~2000 gold each)",
+     "t": "Waterwheel: clear the Roach Nests, then see Elwynian in town → Mysterious Vial (+5% maximum life)",
      "o": 1,
-     "in": "p1_4"
+     "r": "+5% Maximum Life (Mysterious Vial, Restoring the Supply)",
+     "f": 1
     },
     {
-     "t": "Sigbert & Godwin (Psalm of Blood) unless doing the Ritual cluster",
-     "h": "Side content most routes skip: small rewards.",
+     "t": "Summon Cedrus and read Dear Veronica. The Grand Arena and the Eternal Pantheon both start here",
+     "l": "53-54",
+     "in": "g5_5"
+    },
+    {
+     "t": "Profane Colossus: skippable boss",
      "o": true
     },
     {
-     "t": "Kill Oswin, the Dread Warden → Warden's Ledger (+2 passive points); checkpoint back to Holten",
+     "t": "The Grand Arena: kill Thrax, bring Veronica back to town → Book of Specialisation (+2 passive points)",
+     "l": "53-55",
      "o": 1,
-     "r": "+2 Passive Points: Warden's Ledger (Oswin)",
+     "r": "+2 Passive Points: Book of Specialisation (Veronica, the Grand Arena)",
      "p": 2,
-     "in": "p1_5",
+     "in": "g5_6",
      "f": 1
     },
     {
-     "t": "Kill Thane Wulfric & Lady Elswyth; portal out",
-     "in": "p1_6"
+     "t": "From the Plaza of Patrons to the Eternal Pantheon: in the Temple of Innocence summon Cedrus and the Hooded One, solve the Ring of Statues",
+     "l": "54-55",
+     "h": "Eight statues in a ring: turning one also turns the statue on each side of it. All of them have to face the right way.",
+     "in": "g5_7"
     },
     {
-     "t": "Talk to Renly, WP to Kingsmarch, Hooded One → Interlude 2 (Vastiri)",
-     "in": "p1_town"
-    }
-   ]
-  },
-  {
-   "name": "Interlude 2",
-   "levels": "upper 50s",
-   "steps": [
-    {
-     "t": "Talk to Asala and Zarka, take the NE exit",
-     "in": "p2_town"
+     "t": "Phanos: skippable boss",
+     "o": true
     },
     {
-     "t": "Take Molten One's Gift (+5% max life)",
+     "t": "Go through The Hallowed Tombs to the Gardens of Cecilia",
+     "l": "54-56",
+     "in": "g5_8_1"
+    },
+    {
+     "t": "Caelus: skippable boss",
+     "o": true
+    },
+    {
+     "t": "Blighted Crypt: kill the Heart of the Blight → Gemcrust Skull (+40 Spirit) and a Lv14 gem",
+     "l": "56-57",
      "o": 1,
-     "r": "+5% Maximum Life (Molten One's Gift)",
-     "in": "p2_1",
-     "f": 1
-    },
-    {
-     "t": "Just grab the waypoint, go back to the Khari Crossing",
-     "o": 1,
-     "in": "p2_5",
-     "f": 1
-    },
-    {
-     "t": "Kill Akthi & Anundr (scorpion + sandworm), portal to the Bazaar → Risu: +2 passive points",
-     "o": 1,
-     "r": "+2 Passive Points: Book of Specialisation (Risu, Clearing the Way)",
-     "p": 2,
-     "in": "p2_1",
-     "f": 1
-    },
-    {
-     "t": "Torbik (vendor in a wagon with a checkpoint, NE): kill his attackers first. Sells caster weapons, sceptres, jewellery",
-     "o": true
-    },
-    {
-     "t": "Activate the waypoint and carry on through the desert",
-     "in": "p2_2"
-    },
-    {
-     "t": "Kill Elzarah, the Cobra Lord, talk to Asala",
-     "in": "p2_3"
-    },
-    {
-     "t": "Put Yoon's and Rangeen's Barya (found on the way) into the two pedestals at the edges → 2 wishes: rare ring, amulet or jewel",
-     "o": true
-    },
-    {
-     "t": "Kill Vornas → Qimah",
-     "in": "p2_5"
-    },
-    {
-     "t": "Pick a Boon at the Seven Pillars; summon Jado (opens Qimah Reservoir)",
-     "r": "Qimah Boon (swappable): e.g. Tabana +5% all ele res / Orbala 3% MS",
-     "k": [
-      "res"
-     ],
-     "in": "p2_6"
-    },
-    {
-     "t": "Kill Azmadi, the Faridun Prince, use the Grand Barya, talk to Jado; portal to the Bazaar → Hooded One → Interlude 3 (Mount Kriar)",
-     "in": "p2_7"
-    },
-    {
-     "t": "2 Vials of Sacred Water (monster drops) into the Sacred Wells → 1 random currency each. Also a rare: Bloodbilge (giant vase)",
-     "o": true
-    }
-   ]
-  },
-  {
-   "name": "Interlude 3",
-   "levels": "low 60s",
-   "steps": [
-    {
-     "t": "Through the Ashen Forest to Kriar Village",
-     "in": "p3_1"
-    },
-    {
-     "t": "Ancient Monument (checkpoint): Lv14 Uncut Skill Gem (level scales with interlude order)",
-     "o": true
-    },
-    {
-     "t": "Kill Lythara, the Wayward Spear → Gemcrust Skull (+40 Spirit)",
-     "r": "+40 Spirit (Gemcrust Skull, Lythara)",
+     "r": "+40 Spirit (Gemcrust Skull, Heart of the Blight)",
      "k": [
       "spirit"
      ],
-     "in": "p3_2"
-    },
-    {
-     "t": "Kill the Abominable Yeti → Icy Tusks; portal to The Glade, give to Hilda: +2 passive points; WP back",
-     "o": 1,
-     "r": "+2 Passive Points: Book of Specialisation (Hilda, Icy Tusks)",
-     "p": 2,
-     "in": "p3_4",
+     "in": "g5_8_2",
      "f": 1
     },
     {
-     "t": "Kill Rakkar, the Frozen Talon → entrance to Kriar Peaks",
-     "in": "p3_3"
+     "t": "Run through the Gardens of Cecilia to the Fallen Estates",
+     "l": "55-56",
+     "in": "g5_9"
     },
     {
-     "t": "Talk to Elder Madox → 1 Unique of your choice; take the platform down into the Etched Ravine",
-     "in": "p3_5"
+     "t": "At the gate summon Cedrus and Elwynian, then go on to the Estate of the High Templar",
+     "l": "55-57",
+     "in": "g5_10"
     },
     {
-     "t": "Kill Stormgore, the Guardian → The Cuachic Vault",
-     "in": "p3_6"
+     "t": "Den of Pleasure (side exit of the Fallen Estates): kill Armando, the Showman → Book of Specialisation (+2 passive points) and 5 Rogue's Markers",
+     "l": "56-57",
+     "o": 1,
+     "r": "+2 Passive Points: Book of Specialisation (Armando, Den of Pleasure)",
+     "p": 2,
+     "in": "g5_4",
+     "f": 1
     },
     {
-     "t": "Kill Zolin & Zelina, then summon and talk to Doryani; WP to Kingsmarch",
-     "in": "p3_7"
+     "t": "Put the four Busts on the plinths in the Dining Room, kill Siro, the Tortured Beast, take the way down",
+     "l": "56-58",
+     "in": "g5_11"
     },
     {
-     "t": "Sealed Vaults at Stone Altars using Small Soul Cores (currency)",
+     "t": "Read the book in the library: +5% chaos resistance",
+     "o": 1,
+     "r": "+5% Chaos Resistance (Estate library)",
+     "k": [
+      "res"
+     ],
+     "f": 1
+    },
+    {
+     "t": "Go through The Undercroft to the Cradle of the Nine",
+     "l": "57-58",
+     "in": "g5_12"
+    },
+    {
+     "t": "The Rat Eater: kill Deranged Man Rafe",
      "o": true
     },
     {
-     "t": "Hooded One: Book of Specialisation (+2 passive points) → Travel to Oriath",
-     "r": "+2 Passive Points: Book of Specialisation (Hooded One, Siege of Oriath)",
-     "p": 2,
-     "in": "g4_town"
+     "t": "Watch the Choosing Ceremony, open the sarcophagus, kill Paulius, then talk to Innocence and the Hooded One",
+     "l": "57-59",
+     "in": "g5_13"
     },
     {
-     "t": "Talk to the Hooded One and Doryani, use the Map Device. Campaign complete.",
+     "t": "Kill Nero in The Procession Hall",
+     "l": "58-59",
+     "in": "g5_14"
+    },
+    {
+     "t": "Noble Terraces: kill Magnus, pull the lever to open the Sea Gate",
+     "l": "58-60",
+     "in": "g5_15"
+    },
+    {
+     "t": "Kill Lumerius (act boss) in the Square of the Saviour",
+     "l": "59-60",
+     "in": "g5_16"
+    }
+   ]
+  },
+  {
+   "name": "Act 6",
+   "levels": "60 → 65",
+   "steps": [
+    {
+     "t": "Talk to everyone in All That Remains, then go out to the Corrupted Expanse",
+     "l": "60",
+     "in": "g6_town"
+    },
+    {
+     "t": "The Corrupted Expanse leads to three dreams: Asala's, Doryani's and Tavakai's, in any order",
+     "l": "60-61",
+     "in": "g6_1"
+    },
+    {
+     "t": "Asala's Dream: kill the boss, open the Cocoon",
+     "l": "60-62",
+     "in": "g6_2"
+    },
+    {
+     "t": "Doryani's Dream: kill the boss, open the Cocoon",
+     "l": "61-62",
+     "in": "g6_3"
+    },
+    {
+     "t": "Tavakai's Dream: kill the boss, open the Cocoon",
+     "l": "61-62",
+     "in": "g6_4"
+    },
+    {
+     "t": "Oriana's Dream (opens after the other three): finish it for +2 passive points",
+     "l": "62-63",
+     "r": "+2 Passive Points (Oriana's Dream)",
+     "p": 2,
+     "in": "g6_5"
+    },
+    {
+     "t": "Go through the Domain of the Beast",
+     "l": "63",
+     "in": "g6_6_1"
+    },
+    {
+     "t": "Kill the Beast in the Nexus of Nightmare (last boss of the campaign)",
+     "l": "63-64",
+     "in": "g6_6_2"
+    },
+    {
+     "t": "World Map → The Ziggurat Refuge. Doryani: Book of Specialisation (+2 passive points)",
+     "l": "64-65",
+     "r": "+2 Passive Points: Book of Specialisation (Doryani, after the campaign)",
+     "p": 2,
      "in": "g_endgame_town"
     }
    ]
@@ -847,9 +874,17 @@
   {
    "title": "Before maps",
    "items": [
-    "Maps unlock after the last interlude, usually around level 60–65.",
+    "Maps start at The Ziggurat Refuge once the campaign's last boss is dead, usually around level 64–65.",
     "Cap your resistances (75%) before mapping seriously.",
-    "Ascendancy points 5–8: the Trial of the Sekhemas with a level 60+ Barya (points 5–6) and a level 75+ Barya (points 7–8), or the Trial of Chaos with higher-level Ultimatums."
+    "Ascendancy points 5–6: the Trial of the Sekhemas with a level 60+ Djinn Barya (3 floors), or the Trial of Chaos with a level 65+ Inscribed Ultimatum (10 rounds).",
+    "Ascendancy points 7–8: the Sekhemas with a level 75+ Barya (4 floors, beat Zarokh), or the Trial of Chaos with the three Fates (beat the Trialmaster).",
+    "Missed a permanent reward in Acts 1–6? Go back for it with a waypoint: the reward doesn't change with your level."
+   ]
+  },
+  {
+   "title": "Permanent bonuses after the campaign",
+   "items": [
+    "Expedition's bosses each give one, once: Olroth +1 passive point, Vorana +5% to all elemental resistances, Uhtred +10 Spirit, Medved +5% maximum life and mana."
    ]
   },
   {

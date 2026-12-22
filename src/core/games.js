@@ -47,7 +47,7 @@ function gameFromTitle(title) {
 // From the item text, for copies where the window can't tell (you pressed Ctrl+C yourself).
 // Only things that exist in one game count; anything unclear says nothing.
 const POE1_CLASSES = /^(claws|rune daggers|warstaves|thrusting one hand swords|fishing rods|abyss jewels|hybrid flasks|utility flasks|tinctures|trinkets|contracts|blueprints|heist (?:cloaks|brooches|gear|tools)|sentinels|memory lines|divination cards|incubators|leaguestones)$/i;
-const POE2_CLASSES = /^(charms|quarterstaves|crossbows|foci|bucklers|traps|soul cores|waystones|precursor tablets)$/i;
+const POE2_CLASSES = /^(charms|quarterstaves|crossbows|foci|bucklers|tower shields|crest shields|targes|traps|soul cores|waystones|precursor tablets)$/i;
 function gameFromItemText(text) {
   const t = String(text || '');
   let p1 = 0; let p2 = 0;

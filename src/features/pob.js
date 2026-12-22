@@ -9,6 +9,7 @@ const trade = require('../core/trade');
 const gamesLib = require('../core/games');
 const { SLOT_GROUPS } = require('../core/slots');
 const resLib = require('../core/resists');
+const { shieldClass } = require('../core/poe2bases');
 const ROOT = path.join(__dirname, '..'); // src
 
 module.exports = function (C) {
@@ -388,11 +389,7 @@ module.exports = function (C) {
     // the site's complexity limit is lower when you're not signed in: start at the size it took last time
     const SIZES = [30, 15, 10, 7, 5, 3];
     const sizeKey = (await C.signedIn()) ? 'signed' : 'anon';
-    // what size the site took last time, for a day (it was kept for good, so one refused search left
-    // every later one at 3 stats)
-    const kept = (C.store.settings.pobSearchSize || {})[sizeKey];
-    const fresh = kept && typeof kept === 'object' && Date.now() - (kept.at || 0) < 24 * 3600 * 1000;
-    let size = Math.min(fresh ? kept.size || 0 : 0, SIZES.length - 1);
+    let size = trade.startSize(C.store.settings.pobSearchSize, sizeKey, SIZES.length);
     let r = null; let body = null;
     for (;;) {
       body = JSON.parse(JSON.stringify(all));
@@ -404,9 +401,9 @@ module.exports = function (C) {
       r = await C.runSearch(league, body, `pob ${slot}${size ? ` size${size}` : ''}`, { shrinkable: size < SIZES.length - 1 });
       if (!(r && r.tooComplex) || size >= SIZES.length - 1) break;
       size++;
-      setGameSetting('pobSearchSize', { ...(C.store.settings.pobSearchSize || {}), [sizeKey]: { size, at: Date.now() } });
+      setGameSetting('pobSearchSize', trade.rememberSize(C.store.settings.pobSearchSize, sizeKey, size));
     }
-    if (r && r.tooComplex) return { ok: false, error: `The trade site says this search has too many filters.${(await C.signedIn()) ? '' : ' Signing in to pathofexile.com (Settings → Trade site account) raises the limit.'}` };
+    if (r && r.tooComplex) return { ok: false, tooComplex: true, error: `The trade site says this search has too many filters.${(await C.signedIn()) ? '' : ' Signing in to pathofexile.com (Settings → Trade site account) raises the limit.'}` };
     if (!r || !r.ok) return r;
     // Path of Building's own way past the trade site's 10,000 cap: the site stops counting there and
     // its "best first" order only covers what it counted, so the best listings can be missing.
@@ -493,7 +490,7 @@ module.exports = function (C) {
     const list = judged.slice(0, 20);
     // poe.ninja's price for the ones shown (a unique not on poe.ninja shows none)
     await Promise.all(list.map(async (u) => {
-      try { const p = await C.ninjaPrice({ name: u.name, baseType: u.base, rarity: 'Unique', itemClass: UNIQUE_CLASS[slot] }); if (p) { u.price = p.each; u.priceDiv = p.eachDiv; } } catch (_) { /* no price */ }
+      try { const p = await C.ninjaPrice({ name: u.name, baseType: u.base, rarity: 'Unique', itemClass: (slot === 'Offhand' && tg() !== 'poe1' && shieldClass(u.base)) || UNIQUE_CLASS[slot] }); if (p) { u.price = p.each; u.priceDiv = p.eachDiv; } } catch (_) { /* no price */ }
     }));
     uniqueCache.set(key, { at: Date.now(), list, tried: (r.list || []).length });
     return { ok: true, slot, maxLevel, list, tried: (r.list || []).length };

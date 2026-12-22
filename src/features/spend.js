@@ -195,7 +195,8 @@ module.exports = function (C) {
         if (mode === 'gear' && !item) { row.error = 'Nothing saved for this slot: copy what you wear (F2) so it has something to beat.'; continue; }
         try {
           const opts = { statIndex: d.index, filtersData: d.filters, preferLocal: !['Amulet', 'Ring', 'Belt'].includes(target), status: C.store.settings.status, ignoreRules: C.ignoreRules(), game, noOpen: true };
-          const sr = mode === 'pob' ? await C.pobSearch(item || { slot: target, itemClass: target === 'Jewel' ? 'Jewels' : null }, pobSlot, league, budget, opts) : await spendGearSearch(item, pobSlot, league, budget, opts);
+          let sr = mode === 'pob' ? await C.pobSearch(item || { slot: target, itemClass: target === 'Jewel' ? 'Jewels' : null }, pobSlot, league, budget, opts) : await spendGearSearch(item, pobSlot, league, budget, opts);
+          if (sr && sr.tooComplex && item) sr = await spendSimilarSearch(item, pobSlot, league, budget, opts);
           if (!sr) { row.soft = true; row.error = mode === 'pob' ? 'No stat in this slot changes your build in Path of Building (check your main skill is set there, then import again).' : 'Your build profile has no stats to search for in this slot.'; continue; }
           if (!sr.ok) { row.error = sr.error || 'The search failed.'; if (sr && (sr.rateLimited || sr.switched)) { stopped = sr.error; break; } continue; }
           const r = sr.r;
@@ -255,18 +256,30 @@ module.exports = function (C) {
     if (!weights.length) return null;
     const sizeKey = (await C.signedIn()) ? 'signed' : 'anon';
     const SIZES = C.trade.GEAR_SEARCH_SIZES;
-    let size = Math.min((C.store.settings.gearSearchSize || {})[sizeKey] || 0, SIZES.length - 1);
+    let size = C.trade.startSize(C.store.settings.gearSearchSize, sizeKey, SIZES.length);
     for (;;) {
       const q = C.trade.buildGearQuery(item, { ...opts, weights, share: 1.06, baseShare: 0.9, ...SIZES[size] });
       if (!q.filters) return null;
       C.trade.applyBudget(q.body, budget, C.tg());
       const r = await C.runSearch(league, q.body, `spend gear ${slot}${size ? ` size${size}` : ''}`, { shrinkable: size < SIZES.length - 1 });
       if (!(r && r.tooComplex) || size >= SIZES.length - 1) {
+        if (r && r.tooComplex) return spendSimilarSearch(item, slot, league, budget, opts);
         if (!r || !r.ok) return r;
         return { ok: true, r, body: q.body, ctx: { item, mode: 'gear', body: q.body, searchKey: C.searchKey(q.body), title: `Better for your build than ${item.name}`, note: 'Listings your gear score rates above what you wear, best for your build first.' } };
       }
       size++;
+      C.setGameSetting('gearSearchSize', C.trade.rememberSize(C.store.settings.gearSearchSize, sizeKey, size));
     }
+  }
+  // the trade site refused the search for your build as too complex: "same stats or better", which it
+  // still takes; its listings are judged like any other
+  async function spendSimilarSearch(item, slot, league, budget, opts) {
+    const q = C.trade.buildSimilarQuery(item, { ...opts, level: 0 });
+    if (!q.body.query.stats.length && !q.body.query.filters.equipment_filters && !q.body.query.name) return null;
+    C.trade.applyBudget(q.body, budget, C.tg());
+    const r = await C.runSearch(league, q.body, `similar spend ${slot}`);
+    if (!r || !r.ok) return r;
+    return { ok: true, r, body: q.body, ctx: { item, mode: 'similar', body: q.body, searchKey: C.searchKey(q.body), title: `Same stats or better than ${item.name}`, note: 'The trade site refused the search for your build as too complex, so these are items with the same stats as yours or better.' } };
   }
 
   // pairs of listings from two slots that together cap the resistances you're short of

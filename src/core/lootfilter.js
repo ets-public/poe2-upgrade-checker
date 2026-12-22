@@ -90,7 +90,7 @@ function tagsFor(slot, item) {
   const cls = String((item && item.itemClass) || '').toLowerCase();
   if (/^Ring/.test(slot)) return ['ring'];
   return ({ Amulet: ['amulet'], Belt: ['belt'], Helmet: ['helmet'], 'Body Armour': ['body_armour'], Gloves: ['gloves'], Boots: ['boots'] })[slot]
-    || (slot === 'Offhand' && /shield/.test(cls) ? ['shield'] : slot === 'Offhand' && /quiver/.test(cls) ? ['quiver'] : slot === 'Offhand' && /foc/.test(cls) ? ['focus'] : null);
+    || (slot === 'Offhand' && /shield|targe/.test(cls) ? ['shield'] : slot === 'Offhand' && /quiver/.test(cls) ? ['quiver'] : slot === 'Offhand' && /foc/.test(cls) ? ['focus'] : null);
 }
 
 module.exports = { build, merge, tagsFor, signature };

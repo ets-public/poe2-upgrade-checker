@@ -315,8 +315,9 @@ function applyLinuxAutostart() {
     const file = path.join(dir, 'poe2-upgrade-checker.desktop');
     if (!store.settings.startWithWindows) { if (fs.existsSync(file)) fs.unlinkSync(file); return; }
     const exe = process.env.APPIMAGE || process.execPath;
+    const X11 = require('./core/waylandfix').FLAG;
     const q = (s) => `"${String(s).replace(/(["\\`$])/g, '\\$1')}"`;
-    const exec = app.isPackaged ? `${q(exe)} --hidden` : `${q(exe)} ${q(app.getAppPath())} --hidden`;
+    const exec = app.isPackaged ? `${q(exe)} --hidden ${X11}` : `${q(exe)} ${q(app.getAppPath())} --hidden ${X11}`;
     fs.mkdirSync(dir, { recursive: true });
     // .desktop Exec: quoted args escape " ` $ \ with a backslash, then the value's own escaping doubles backslashes; % is %%
     const execLine = exec.replace(/\\/g, '\\\\').replace(/%/g, '%%');

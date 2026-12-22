@@ -126,3 +126,21 @@ button.link.spend-pick.b { font-weight: 700; color: var(--stone); }
 .pb-spread { margin: 2px 0 4px; }
 .res-empty { grid-column: 1 / -1; padding: 40px 16px; text-align: center; color: var(--ash); }
 .res-empty b { color: var(--stone); }
+
+/* longer help, folded under its first line */
+details.more { margin: 2px 0 8px; }
+details.more > summary { color: var(--ash); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+details.more > summary:hover { color: var(--bone); }
+details.more p { margin: 6px 0; color: var(--stone); line-height: 1.5; }
+
+/* My gear: three steps to the first answer */
+.setup-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.setup-steps { list-style: none; margin: 8px 0 0; padding: 0; }
+.setup-steps li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 10px 0; border-top: 1px solid var(--iron-lo); }
+.setup-steps .help { margin: 2px 0 0; }
+.setup-steps .slotchips { margin-top: 8px; }
+.setup-steps li.done { color: var(--ash); }
+.setup-mark { color: var(--stone); text-align: center; }
+.setup-steps li.now .setup-mark { color: var(--gold); font-weight: 600; }
+.setup-steps li.done .setup-mark { color: var(--up); }
+.setup-act { align-self: center; }
