@@ -93,6 +93,7 @@ module.exports = function (C) {
     game: C.store.activeGame(), lastGame: C.store.data.lastGame || null,
     defaultBuild: gearLib.DEFAULT_BUILD,
     pobOn: C.pobOn(),
+    checkedOnce: !!C.store.data.statsChecked, // an item was checked in game at least once
     resultsHotkeyOk: !!C.resultsHotkey,
     priorities: C.pobPriorities(),
     profiles: C.store.listProfiles(),

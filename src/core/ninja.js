@@ -40,7 +40,7 @@ const exchangeUrls = (league, type, game) => urls(game, 'exchange/current/overvi
 const itemUrls = (league, type, game) => urls(game, 'stash/current/item/overview', { league, type });
 
 const WEAPON = /^(claws|daggers|rune daggers|wands|one hand swords|thrusting one hand swords|one hand axes|one hand maces|sceptres|spears|flails|bows|staves|warstaves|quarterstaves|two hand swords|two hand axes|two hand maces|crossbows|fishing rods|talismans|traps)$/i;
-const ARMOUR = /^(helmets|body armours|gloves|boots|shields|quivers|foci|bucklers)$/i;
+const ARMOUR = /^(helmets|body armours|gloves|boots|shields|tower shields|crest shields|targes|quivers|foci|bucklers)$/i;
 const ACCESSORY = /^(rings|amulets|belts|trinkets)$/i;
 
 // what to look up for an item: { exchange: true } and/or item overview types

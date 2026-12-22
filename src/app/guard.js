@@ -99,7 +99,16 @@ module.exports = function (C) {
 
   // Linux: run through X11 (XWayland on Wayland desktops). Global hotkeys, putting the popup at the
   // mouse and sending Ctrl+C to the game (an X11 window under Proton) all need it.
-  if (process.platform === 'linux') app.commandLine.appendSwitch('ozone-platform', 'x11');
+  if (process.platform === 'linux') {
+    const { x11Args, MARK } = require('../core/waylandfix');
+    const args = x11Args(process.platform, process.argv, process.env);
+    if (args) {
+      process.env[MARK] = String(Date.now());
+      app.relaunch({ execPath: process.env.APPIMAGE || process.execPath, args });
+      app.exit(0);
+    }
+    app.commandLine.appendSwitch('ozone-platform', 'x11');
+  }
 
   // The app was called "PoE2 Upgrade Checker" before PoE1 support. Its settings, builds and log stay in that
   // folder (%APPDATA%\PoE2 Upgrade Checker, ~/.config/PoE2 Upgrade Checker), so nothing is lost by the rename.

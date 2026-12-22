@@ -260,6 +260,11 @@ $('#testBtn').addEventListener('click', async () => {
   window.renderComparison($('#testResult'), r, { itemText: text, onChange: () => { load(); $('#testBtn').click(); } });
 });
 
+// an example for a first look, before you're in game (works in both games)
+const EXAMPLE_RING = 'Item Class: Rings\nRarity: Rare\nExample Circle\nRuby Ring\n--------\nRequires: Level 60\n--------\nItem Level: 80\n--------\n+25% to Fire Resistance (implicit)\n--------\n+85 to maximum Life\n+38% to Cold Resistance\n+35% to Lightning Resistance\n+30 to Dexterity\n';
+function checkExample() { $('#testText').value = EXAMPLE_RING; $('#testBtn').click(); }
+$('#testExample').addEventListener('click', checkExample);
+
 $('#autoHide').addEventListener('change', () => window.api.setSetting('autoHideSeconds', Math.max(2, Number($('#autoHide').value) || 12)));
 $('#paused').addEventListener('change', () => window.api.setSetting('paused', $('#paused').checked));
 

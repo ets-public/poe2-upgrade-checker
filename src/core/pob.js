@@ -46,7 +46,7 @@ const SLOT_CLASS = {
   'Ring 1': 'Rings', 'Ring 2': 'Rings', 'Life Flask': 'Life Flasks', 'Mana Flask': 'Mana Flasks',
   'Charm 1': 'Charms', 'Charm 2': 'Charms', 'Charm 3': 'Charms',
 };
-const { newWeaponClass } = require('./poe2bases');
+const { newWeaponClass, shieldClass } = require('./poe2bases');
 const WEAPON_CLASSES = [
   [/sceptre/i, 'Sceptres'], [/wand/i, 'Wands'], [/quarterstaff|warstaff/i, 'Quarterstaves'], [/staff/i, 'Staves'],
   [/crossbow/i, 'Crossbows'], [/bow/i, 'Bows'], [/spear/i, 'Spears'], [/flail/i, 'Flails'], [/dagger/i, 'Daggers'],
@@ -54,10 +54,11 @@ const WEAPON_CLASSES = [
   [/shield|targe/i, 'Shields'], [/maul|great/i, 'Two Hand Maces'], [/mace|club/i, 'One Hand Maces'], [/axe/i, 'One Hand Axes'], [/sword/i, 'One Hand Swords'],
 ];
 
-function itemClassFor(slot, base) {
+// game: PoE1 has one class of shield, PoE2 four
+function itemClassFor(slot, base, game) {
   if (SLOT_CLASS[slot]) return SLOT_CLASS[slot];
   if (/^Jewel/.test(slot)) return 'Jewels';
-  const known = newWeaponClass(base);
+  const known = newWeaponClass(base) || (game === 'poe1' ? null : shieldClass(base));
   if (known) return known;
   for (const [re, cls] of WEAPON_CLASSES) if (re.test(base || '')) return cls;
   return /Offhand/.test(slot) ? 'Foci' : 'Sceptres';
@@ -66,9 +67,12 @@ function itemClassFor(slot, base) {
 const META = /^(Unique ID|Item Level|Quality|Sockets|LevelReq|Level Req|Implicits|Radius|Limited to|Crafted|Prefix|Suffix|Selected Variant|Has Alt Variant|Variant|League|Catalyst|CatalystQuality|Rune|Source|Talisman Tier|Requires|Evasion ?Rating ?Base ?Percentile|\w+BasePercentile|Cluster Jewel|Influence|Item Class|Spirit Base|Armour Base|Energy Shield Base|Evasion Base)\b/i;
 const TAGS = { crafted: 'crafted', fractured: 'fractured', desecrated: 'desecrated', enchant: 'enchant', rune: 'rune', implicit: 'implicit', mutated: 'mutated' };
 
+// Path of Building's colour codes in a name someone coloured ("^xEECCFFEndgame Helm^8")
+const noColours = (s) => String(s || '').replace(/\^(?:x[0-9A-Fa-f]{6}|\d)/g, '');
+
 // One PoB item -> game-style item text
-function convertItem(raw, slot) {
-  const lines = unescapeXml(raw).replace(/<[^>]+>/g, '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+function convertItem(raw, slot, game) {
+  const lines = noColours(unescapeXml(raw)).replace(/<[^>]+>/g, '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
   let i = 0;
   let rarity = 'Rare';
   if (/^Rarity:/i.test(lines[0] || '')) { rarity = lines[0].split(':')[1].trim(); i = 1; }
@@ -123,7 +127,7 @@ function convertItem(raw, slot) {
     }
     mods.push(tag && tag !== 'implicit' ? `${text} (${tag})` : text);
   }
-  const itemClass = itemClassFor(slot, base);
+  const itemClass = itemClassFor(slot, base, game);
   const blocks = [[`Item Class: ${itemClass}`, `Rarity: ${rarity}`, name, ...(base && base !== name ? [base] : [])].join('\n')];
   if (props.length) blocks.push(props.join('\n'));
   if (ilvl) blocks.push(`Item Level: ${ilvl}`);
@@ -190,7 +194,7 @@ function parsePob(xml) {
   const converted = {};
   let missingBase = 0;
   for (const [slot, raw] of Object.entries(slots)) {
-    const c = convertItem(raw, slot);
+    const c = convertItem(raw, slot, root === 'PathOfBuilding' ? 'poe1' : 'poe2');
     converted[slot] = c.text;
     if (!c.hasBase && ['Helmet', 'Body Armour', 'Gloves', 'Boots', 'Offhand', 'Weapon'].includes(slot)) missingBase++;
   }
@@ -204,7 +208,9 @@ function parsePob(xml) {
 //   cur: your saved item; before / now: { slot: item text } of the last import and of this one
 function keepCopy(cur, before, now, slot) {
   if (!cur || cur.fromPob || cur.fromGuide || !before || !now) return false;
-  return !!before[slot] && before[slot] === now[slot];
+  // the item class is the app's own reading of the base (it changes when the game's classes do)
+  const same = (t) => String(t || '').replace(/^Item Class:.*\n/, '');
+  return !!before[slot] && same(before[slot]) === same(now[slot]);
 }
 
 // pobb.in links -> the raw code URL
@@ -213,4 +219,4 @@ function pobbinRawUrl(input) {
   return m ? `https://pobb.in/${m[1]}/raw` : null;
 }
 
-module.exports = { decodeCode, parsePob, convertItem, keepCopy, pobbinRawUrl, SLOT_MAP, itemClassFor };
+module.exports = { decodeCode, parsePob, convertItem, keepCopy, noColours, pobbinRawUrl, SLOT_MAP, itemClassFor };

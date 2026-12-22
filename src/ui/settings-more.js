@@ -86,7 +86,7 @@ async function renderWhatsNew(force) {
   if (!bar) return;
   let w; try { w = await window.api.whatsNew(); } catch (_) { return; }
   if (!w || !w.sections.length || !(w.pending || force)) { if (!force) bar.classList.add('hidden'); return; }
-  const list = w.sections.map((s) => `${w.sections.length > 1 ? `<div class="dim small">${esc(s.version)}${s.date ? ` · ${esc(s.date)}` : ''}</div>` : ''}<ul>${s.entries.map((e) => `<li>${e.title ? `<b>${esc(e.title)}:</b> ` : ''}${esc(e.text.length > 320 ? e.text.slice(0, 317) + '…' : e.text)}</li>`).join('')}</ul>`).join('');
+  const list = w.sections.map((s) => `${w.sections.length > 1 ? `<div class="dim small">${esc(s.version)}${s.date ? ` · ${esc(s.date)}` : ''}</div>` : ''}<ul>${s.entries.map((e) => `<li>${e.title && e.text ? `<details><summary>${esc(e.title.replace(/[.:]$/, ''))}</summary><p>${esc(e.text)}</p></details>` : esc(e.title || e.text)}</li>`).join('')}</ul>`).join('');
   bar.innerHTML = `<div class="wn-head"><b>${w.pending ? `Updated to ${esc(w.current)}` : `What's new in ${esc(w.current)}`}</b><span class="grow"></span><button class="link" id="wnClose">${w.pending ? 'Got it' : 'Close'}</button></div>${list}`;
   bar.classList.remove('hidden');
   bar.querySelector('#wnClose').addEventListener('click', () => { bar.classList.add('hidden'); window.api.whatsNewSeen(); });

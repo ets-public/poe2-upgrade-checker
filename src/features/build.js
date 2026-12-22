@@ -292,10 +292,12 @@ module.exports = function (C) {
     const poe1 = C.tg() === 'poe1';
     const ours = { 'Weapon 1': 'Weapon', 'Weapon 2': 'Offhand', 'Weapon 1 Swap': 'Weapon 2', 'Weapon 2 Swap': 'Offhand 2' };
     const { isTwoHanded } = require('../core/slots');
+    const { shieldClass } = require('../core/poe2bases');
+    const { noColours } = require('../core/pob');
     const swapped = { 'Weapon 1': 'Weapon 2', 'Weapon 2': 'Offhand 2', 'Weapon 1 Swap': 'Weapon', 'Weapon 2 Swap': 'Offhand' }; // a build on weapon set II
     for (const [ps, t] of Object.entries(info.gearTypes)) {
       let slot = ours[ps];
-      const named = (sl) => { const x = C.store.equipped[sl]; return x && t && t.name && x.name === t.name; };
+      const named = (sl) => { const x = C.store.equipped[sl]; return x && t && t.name && x.name === noColours(t.name); };
       if (!named(slot) && named(swapped[ps])) slot = swapped[ps];
       const it = C.store.equipped[slot];
       if (!it || !it.fromPob || !t || !t.type) continue;
@@ -303,7 +305,8 @@ module.exports = function (C) {
       if (poe1 && t.type === 'One Handed Sword' && /thrust/i.test(t.subType || '')) cls = 'Thrusting One Hand Swords';
       if (poe1 && t.type === 'Dagger' && /rune/i.test(t.subType || '')) cls = 'Rune Daggers';
       if (t.type === 'Staff' && /warstaff/i.test(t.subType || '')) cls = poe1 ? 'Warstaves' : 'Quarterstaves';
-      if (!poe1 && cls === 'Shields' && it.itemClass === 'Bucklers') continue; // PoB calls bucklers shields
+      // PoB calls every PoE2 shield "Shield"; the game has four classes, which the base's name says
+      if (!poe1 && cls === 'Shields') { if (it.itemClass === 'Bucklers') continue; cls = shieldClass(it.baseType) || cls; }
       if (!cls || cls === it.itemClass) continue;
       it.itemClass = cls; it.twoHanded = isTwoHanded(cls);
       if (it.raw) it.raw = it.raw.replace(/^Item Class:.*$/m, `Item Class: ${cls}`);
@@ -349,6 +352,7 @@ module.exports = function (C) {
     if (info.treeConverted && info.treeConverted.newer) mismatch.push(`your build was made with a newer Path of Building (passive tree ${tv(info.treeConverted.from)}) than the one in this app (${tv(info.treeConverted.to)}), so new passives may be missing from the verdicts – the app's Path of Building is updated with the app`);
     else if (info.treeConverted) mismatch.push(`your build is on an old passive tree (${tv(info.treeConverted.from)}); it was moved to ${tv(info.treeConverted.to)}, which can drop passives – update the build in Path of Building and import it again`);
     if (info.timelessRemoved) mismatch.push(`${info.timelessRemoved === 1 ? 'your timeless jewel was' : `your ${info.timelessRemoved} timeless jewels were`} left out of the calculations (its lookup table doesn't come with the app), so verdicts don't include ${info.timelessRemoved === 1 ? 'its' : 'their'} passive changes`);
+    if (info.campaignAdded) mismatch.push(`the campaign's permanent rewards (Spirit, resistances, life) for level ${info.level} were added, because your build doesn't have them – Path of Building 0.27 moved them to the passive tree, so tick yours there and import again to be exact`);
     if (!(pobVerdict.dpsOf(st, dk) > 0)) mismatch.push(`your main skill in Path of Building${info.mainSkill ? ` (${info.mainSkill})` : ''} deals no damage, so damage changes can't be judged – pick your damage skill as the main skill on the Character page (or in PoB, or tick "Include in Full DPS" on your damage skills there and import again)`);
     return {
       ok: true, className: info.className, ascendancy: info.ascendancy, level: info.level, mainSkill: info.mainSkill,

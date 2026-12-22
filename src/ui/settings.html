@@ -66,7 +66,10 @@
         <div class="col side-col">
           <div class="card-p">
             <h3>Your build in Path of Building</h3>
-          <div class="help">Paste your Path of Building export code (Import/Export Build → Generate: <b>Path of Building 2</b> for PoE2, <b>Path of Building Community</b> for PoE1) or a <b>pobb.in</b> link. Following a guide without a PoB link? Link its Build Planner file (<b>.build</b>) below. The app then judges every item with <b>Path of Building's own calculations</b>: what it does to your damage (or your minions'), effective HP, resistances and <span class="p2">Spirit</span><span class="p1">mana and life reservation</span>. Make sure PoB's gear, tree, skills and Configuration match how you really play. Items you copy in game (F2) replace PoB's, so it always uses what you're wearing.</div>
+          <div class="help">Paste your Path of Building export code or a <b>pobb.in</b> link. Every item is then judged by <b>Path of Building's own calculations</b> for your build.</div>
+          <details class="more"><summary>Where to get it, and what it changes</summary>
+            <p>In Path of Building (<b>Path of Building 2</b> for PoE2, <b>Path of Building Community</b> for PoE1): Import/Export Build → Generate → Copy. Following a guide without a PoB link? Link its Build Planner file (<b>.build</b>) below.</p>
+            <p>The app looks at what an item does to your damage (or your minions'), effective HP, resistances and <span class="p2">Spirit</span><span class="p1">mana and life reservation</span>. Make sure PoB's gear, tree, skills and Configuration match how you really play. Items you copy in game replace PoB's, so it always uses what you're wearing.</p></details>
           <div class="row">
             <input id="pobInput" class="grow" placeholder="https://pobb.in/abc123  or  eNrtXd…">
             <button id="pobImport" class="primary">Import</button>
@@ -82,7 +85,10 @@
           </div>
           <div class="card-p" id="filterCard">
             <h3>Loot filter for this build</h3>
-            <div class="help">Highlights drops worth a look: the uniques your guide uses that you don't have yet, the best runes for your sockets (after a check on the Character page), better bases of the kinds you wear, your own bases, and identified magic and rare items with the mods your build values most (weapons and offhands too). While levelling, bases show from your level. Pick your current filter and the app saves a copy with this section in front (your filter itself isn't changed). Then choose the new file in the game's options.</div>
+            <div class="help">Highlights drops worth a look for your build, on top of the filter you already use.</div>
+            <details class="more"><summary>What it highlights, and how to use it</summary>
+              <p>The uniques your guide uses that you don't have yet, the best runes for your sockets (after a check on the Character page), better bases of the kinds you wear, your own bases, and identified magic and rare items with the mods your build values most. While levelling, bases show from your level.</p>
+              <p>Pick your current filter and the app saves a copy with this section in front (your filter itself isn't changed). Then choose the new file in the game's options.</p></details>
             <div class="row"><button id="filterMake">Make loot filter…</button><button id="filterEdit" title="Change how items look in any of your filters, in game: hide, show, tiers, colours, sounds, beams. Online filters are edited as a local copy.">Edit a filter…</button><button id="filterRemake" class="hidden" title="Write the same file again from your gear and build now, with your filter read again">Remake</button></div>
             <div class="small" id="filterStatus"></div>
             <div class="note" id="filterMsg"></div>
@@ -344,7 +350,8 @@
         <div class="card-p sold-card">
           <h3>What sold</h3>
           <div class="row"><label><input type="checkbox" id="soldOn"> Search my price checks again a few hours later to see what sold</label></div>
-          <div class="help">After a trade site price check, the app searches the same thing again about 3 hours later (when you haven't searched for a minute, inside the trade site's limit) and compares. Only instant buyout listings count, because they stay up while their seller is offline: a gone one was bought, or taken down. Checking the item again shows it.</div>
+          <div class="help">Shows which of the listings you compared with were bought, so you know which prices were real.</div>
+          <details class="more"><summary>How it works</summary><p>After a trade site price check, the app searches the same thing again about 3 hours later (when you haven't searched for a minute, inside the trade site's limit) and compares. Only instant buyout listings count, because they stay up while their seller is offline: a gone one was bought, or taken down. Checking the item again shows it.</p></details>
           <div id="soldList"></div>
         </div>
         <div class="card-p sold-card">
@@ -352,7 +359,7 @@
           <div class="help">Items you copied a price note for (<b>Copy price note</b> after a price check). <b>Check</b> searches the trade site again: is your listing still up, and is it still the cheapest like it, or is it gone (sold, or taken down)?</div>
           <div id="forSaleList"></div>
         </div></div>
-        <div class="col"><div id="testResult"></div></div>
+        <div class="col"><div id="testResult"><div class="card-p"><h3>The answer shows here</h3><div class="help">The same card as the popup in game: is it an upgrade for your build, what it changes, and what it's worth.</div><div class="row"><button id="testExample">Try it on an example ring</button></div></div></div></div><div class="col"><div id="testResult"></div></div>
       </div>
     </section>
 

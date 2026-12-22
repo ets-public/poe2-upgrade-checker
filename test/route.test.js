@@ -281,3 +281,20 @@ test('sold: listings gone a few hours later', () => {
   assert.match(S.text(S.compare(f, ['a', 'b', 'c', 'd'], 4, 1800000), fmt), /^30 min later, all 4 listings were still up/);
   assert.match(S.text({ ...r, goneEx: [100, 120, 150] }, fmt), /middle 120 ex/);
 });
+
+test('route: PoE2 1.0 has Acts 5 and 6 and no interludes', () => {
+  const route = R.load('poe2'); const steps = R.flatten(route);
+  assert.deepStrictEqual(route.acts.map((a) => a.name), ['Act 1', 'Act 2', 'Act 3', 'Act 4', 'Act 5', 'Act 6']);
+  assert.ok(!/interlude/i.test(JSON.stringify(route.acts)));
+  assert.strictEqual(R.totals(steps, steps.length).spirit, 100);
+  // Act 4's end leads to Oriath, and a trip back to the Hideaway doesn't skip the side zone
+  const kaimana = steps.findIndex((s) => /sail to Oriath/.test(s.t));
+  assert.strictEqual(R.advance(route, steps, kaimana, 'G5_1'), kaimana + 1);
+  const den = steps.findIndex((s) => s.in === 'g5_4');
+  assert.strictEqual(R.advance(route, steps, den, 'G5_town', 'G5_4'), den);
+  assert.strictEqual(R.advance(route, steps, den, 'G5_11', 'G5_10'), den + 1);
+  // the three dreams can be done in any order
+  const hub = steps.findIndex((s) => s.in === 'g6_1');
+  const tav = R.advance(route, steps, hub, 'G6_4', 'G6_1');
+  assert.strictEqual(steps[tav].in, 'g6_4');
+});

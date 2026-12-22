@@ -31,6 +31,7 @@ const EQUIPMENT_FILTERS = {
 const CATEGORY_FALLBACK = {
   'helmets': 'armour.helmet', 'body armours': 'armour.chest', 'gloves': 'armour.gloves',
   'boots': 'armour.boots', 'shields': 'armour.shield', 'foci': 'armour.focus',
+  'tower shields': 'armour.shield', 'crest shields': 'armour.shield', 'targes': 'armour.shield', // PoE2 1.0
   'bucklers': 'armour.buckler', 'quivers': 'armour.quiver', 'rings': 'accessory.ring',
   'amulets': 'accessory.amulet', 'belts': 'accessory.belt',
   'jewels': 'jewel', 'charms': 'flask.charm', 'life flasks': 'flask.life', 'mana flasks': 'flask.mana',
@@ -135,7 +136,7 @@ function matchStat(key, statIndex, opts) {
 // (accuracy, attack speed, crit, added damage, culling strike) apply to the weapon itself; on
 // armour pieces, shields and foci the defence stats (armour, evasion, ES, ward, block) do. On
 // anything else (gloves accuracy/attack speed, quivers, jewellery) the mod is global.
-const ARMOUR_CLASSES = ['helmets', 'body armours', 'gloves', 'boots', 'shields', 'foci', 'bucklers'];
+const ARMOUR_CLASSES = ['helmets', 'body armours', 'gloves', 'boots', 'shields', 'tower shields', 'crest shields', 'targes', 'foci', 'bucklers'];
 const WEAPON_CLASS = /\b(mace|sword|axe|bow|crossbow|quarterstaff|quarterstaves|staff|staves|warstaff|warstaves|wand|sceptre|spear|flail|dagger|claw|talisman|trap)s?\b/i;
 // whole mods, not words: "Critical Hit Chance for Spells", "Global Physical Damage", "#% of Armour also
 // applies to Elemental Damage" or "Chance to Block Spell Damage" are global wherever they are
@@ -187,11 +188,13 @@ function categoryFor(itemClass, filtersData) {
   const want = singular(itemClass);
   const cls = String(itemClass || '').toLowerCase();
   // PoE1 classes with no category of their own: abyss jewels have one, hybrid/utility flasks don't
+  let live = null; // the category ids the trade site really has
   const special = { 'abyss jewels': 'jewel.abyss', 'rune daggers': 'weapon.runedagger', 'warstaves': 'weapon.warstaff' }[cls];
   for (const group of (filtersData && filtersData.result) || []) {
     for (const f of group.filters || []) {
       if (f.id !== 'category') continue;
       const opts = (f.option && f.option.options) || [];
+      if (opts.length) live = new Set(opts.map((o) => o.id).filter(Boolean));
       if (special && opts.some((o) => o.id === special)) return special;
       const hit = opts.find((o) => o.id && String(o.text || '').toLowerCase() === want)
         || opts.find((o) => o.id && catText(o.text) === catText(want));
@@ -199,7 +202,12 @@ function categoryFor(itemClass, filtersData) {
       if (/flasks$/.test(cls) && opts.some((o) => o.id === 'flask')) return 'flask';
     }
   }
-  return CATEGORY_FALLBACK[cls] || null;
+  const id = CATEGORY_FALLBACK[cls] || null;
+  // the site refuses a whole search over a category it doesn't have: then the group it's in
+  // ("weapon" for "weapon.trap"), or no category
+  if (!id || !live || live.has(id)) return id;
+  const group = id.split('.')[0];
+  return live.has(group) ? group : null;
 }
 
 module.exports = { BASE, STATUSES, statusOpt, EQUIPMENT_FILTERS, COND, buildStatIndex, matchStat, localFor, LOWER_BETTER, addExcludeGroup, categoryFor };

@@ -7,6 +7,7 @@ const DEFAULT_BUILD = 'life-res'; // same as gearscore.DEFAULT_BUILD
 const fs = require('fs');
 const path = require('path');
 const games = require('./games');
+const { shieldClass } = require('./poe2bases');
 
 const DEFAULT_WEIGHTS = {
   '# to maximum Life': 1,
@@ -93,6 +94,16 @@ class Store {
     for (const p of Object.values(this.data.profiles)) {
       if (!games.isGame(p.game)) p.game = games.DEFAULT_GAME;
       if (typeof p.name !== 'string' || !p.name.trim()) p.name = p.game === 'poe1' ? 'My PoE1 character' : 'My character';
+    }
+    // PoE2 1.0 split "Shields" into three classes: a shield saved before gets its new one
+    for (const [id, p] of Object.entries(this.data.profiles)) {
+      if (p.game !== 'poe2') continue;
+      for (const it of Object.values((id === this.data.activeProfile ? this.data.equipped : p.equipped) || {})) {
+        const cls = it && it.itemClass === 'Shields' && shieldClass(it.baseType);
+        if (!cls) continue;
+        it.itemClass = cls;
+        if (typeof it.raw === 'string') it.raw = it.raw.replace(/^Item Class:.*$/m, `Item Class: ${cls}`);
+      }
     }
     // the character you last used in each game, so the app can switch when you change game
     const by = this.data.activeByGame = this.data.activeByGame || {};

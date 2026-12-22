@@ -70,3 +70,6 @@ body.route-overlay { background: transparent; overflow: hidden; margin: 0; font-
 .rov-gems { margin-top: 3px; color: #8fd18f; font-size: 13px; }
 .rov-foot { flex-wrap: wrap; row-gap: 2px; }
 .rov-foot .rov-ok { color: var(--bronze-text); }
+
+details.route-log > summary { font-size: 14px; color: var(--gold); cursor: pointer; }
+details.route-log[open] > summary { margin-bottom: 8px; }

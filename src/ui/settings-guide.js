@@ -4,18 +4,28 @@
 
 // ---------- setup checklist + guide ----------
 const SETUP_SLOTS = ['Weapon', 'Offhand', 'Helmet', 'Body Armour', 'Gloves', 'Boots', 'Belt', 'Amulet', 'Ring 1', 'Ring 2'];
+// Three steps to the first answer in game: your build, your gear, one item checked. Goes away once an
+// item was checked and all your gear is saved (or when you hide it).
 function renderSetup() {
   const have = SETUP_SLOTS.filter((s) => state.equipped[s]);
   const box = $('#setupBox');
-  if (have.length >= SETUP_SLOTS.length || state.settings.setupHidden) { box.innerHTML = ''; return; }
-  const hk = (state.hotkeyStatus && state.hotkeyStatus.accelerator) || state.settings.hotkey || 'F2';
-  box.innerHTML = `<div class="setup-head"><b>Set up your gear: ${have.length} of ${SETUP_SLOTS.length} slots saved</b>
-      <div class="progress"><span id="setupBar"></span></div></div>
-    <div class="help">In game, open your character screen (C), hover each item and press <b>${esc(hk)}</b>, then click <b>Set as …</b> in the popup. Or import everything from Path of Building below. After crafting on one of them, just check it again: it's saved as it is now by itself. Tip: pick a <b>Save as equipped</b> key in Settings, then hover each item you wear and press it: saved, no clicks.</div>
-    <div class="slotchips">${SETUP_SLOTS.map((s) => `<span class="chip ${state.equipped[s] ? 'done' : ''}">${state.equipped[s] ? window.ICON.check : window.ICON.circle} ${esc(s)}</span>`).join('')}</div>
-    <div class="row"><button class="link" id="setupHide">Hide this</button></div>`;
-  $('#setupBar').style.width = `${Math.round((have.length / SETUP_SLOTS.length) * 100)}%`; // CSSOM is fine under the CSP
+  const gearDone = have.length >= SETUP_SLOTS.length;
+  if ((gearDone && state.checkedOnce) || state.settings.setupHidden) { box.innerHTML = ''; return; }
+  const hk = esc((state.hotkeyStatus && state.hotkeyStatus.accelerator) || state.settings.hotkey || 'F2');
+  const hkBad = state.hotkeyStatus && state.hotkeyStatus.ok === false;
+  const steps = [
+    { done: state.pobOn, title: 'Load your build', text: state.pobOn ? 'Items are judged by Path of Building.' : 'Paste your Path of Building code or pobb.in link, so items are judged for your build. It brings your gear too.', act: state.pobOn ? '' : '<button class="primary" id="setupBuild">Paste my build</button>' },
+    { done: gearDone, title: `Save what you wear <span class="dim small">${have.length} of ${SETUP_SLOTS.length}</span>`, text: gearDone ? 'Every slot is saved.' : `Open your character screen (C), hover each item, press <b>${hk}</b> and click <b>Set as …</b>.`,
+      more: gearDone ? '' : `<div class="slotchips">${SETUP_SLOTS.map((s) => `<span class="chip ${state.equipped[s] ? 'done' : ''}">${state.equipped[s] ? window.ICON.check : window.ICON.circle} ${esc(s)}</span>`).join('')}</div>` },
+    { done: state.checkedOnce, title: 'Check your first item', text: state.checkedOnce ? 'It works. Do the same with anything that drops.' : hkBad ? `<b>${hk}</b> isn't working: another program uses it. Pick another key in Settings.` : `In game, hover any item and press <b>${hk}</b>. The game has to be in Windowed Fullscreen for the popup to show.`,
+      act: state.checkedOnce ? '' : '<button id="setupExample">See an example first</button>' },
+  ];
+  const now = steps.findIndex((x) => !x.done);
+  box.innerHTML = `<div class="setup-head"><b>${state.checkedOnce ? 'Finish setting up' : 'Get your first answer'}</b> <button class="link" id="setupHide">Hide this</button></div>
+    <ol class="setup-steps">${steps.map((x, i) => `<li class="${x.done ? 'done' : i === now ? 'now' : ''}"><span class="setup-mark">${x.done ? window.ICON.check : i + 1}</span><div><b>${x.title}</b><div class="help">${x.text}</div>${x.more || ''}</div>${x.act ? `<div class="setup-act">${x.act}</div>` : ''}</li>`).join('')}</ol>`;
   $('#setupHide').addEventListener('click', async () => { await window.api.setSetting('setupHidden', true); load(); });
+  const b = $('#setupBuild'); if (b) b.addEventListener('click', () => { const inp = $('#pobInput'); inp.scrollIntoView({ block: 'center' }); inp.focus(); });
+  const x = $('#setupExample'); if (x) x.addEventListener('click', () => { document.querySelector('[data-tab="test"]').click(); checkExample(); });
 }
 
 let wizStep = 0;

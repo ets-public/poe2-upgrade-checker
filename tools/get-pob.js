@@ -20,9 +20,10 @@ const ROOT = path.join(__dirname, '..');
 // update the commit together with a test run against a real build (npm test runs PoB's own test builds)
 const TARGETS = [
   {
-    // dev, not a release: v0.25.0 was tagged before PoB's "1.0 Export" commit (d6633d6424), so its
-    // Gems.lua has no 1.0 skills (trap gems among them). Pin the tested commit and move it on.
-    name: 'Path of Building (PoE2)', repo: 'https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2.git', tag: 'dev', commit: '868135ae474ee4014a32e3bd6a4a1d7a6e1ad4e9', since: 'v0.25.0',
+    // the first release with Path of Exile 2 1.0 in full (its skills, items, quest rewards and passive tree).
+    // If a new league needs PoB's dev branch before a release has it, pin a tested commit of it: tag 'dev',
+    // its commit, and since: the newest release at the time (check-pob.js says when to move back).
+    name: 'Path of Building (PoE2)', repo: 'https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2.git', tag: 'v0.27.0', commit: 'fe64d19f40608af7595d4a737441c7651aa33e2f',
     dest: path.join(ROOT, 'vendor', 'pob'),
     paths: ['/src/**/*.lua', '/src/**/*.json', '!/src/Export/',
       '/runtime/lua/', '/runtime/lua51.dll', '/runtime/lua-utf8.dll', '/runtime/zlib1.dll', '/runtime/vcruntime140.dll', '/LICENSE.md', '/manifest.xml'],
@@ -45,7 +46,7 @@ const DEST = TARGETS[0].dest; // the host and LuaJIT live with PoE2's copy
 
 // Linux: the same LuaJIT 2.1 Path of Building ships for Windows, and lua-utf8 (its one native module)
 const LUAJIT_REPO = 'https://github.com/LuaJIT/LuaJIT.git';
-const LUAJIT_COMMIT = '95f931cb1ee7ab14f249d61fb3734803429025f8'; // v2.1 branch, tested with PoB 0.23.1 and the 1.0 dev copy
+const LUAJIT_COMMIT = '95f931cb1ee7ab14f249d61fb3734803429025f8'; // v2.1 branch, tested with PoB 0.27.0
 const LUAUTF8_REPO = 'https://github.com/starwing/luautf8.git';
 const LUAUTF8_COMMIT = '1bb70d45208d4033dcc75efee968be70534dd3ab'; // tag 0.1.6 (a commit: a tag can be moved)
 const run = (cmd, args, opts = {}) => execFileSync(cmd, args, { stdio: 'inherit', ...opts });

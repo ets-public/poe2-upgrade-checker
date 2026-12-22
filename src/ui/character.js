@@ -108,7 +108,8 @@
         : isNum(p.ManaUnreservedPercent) ? ['Mana unreserved', `${n0(p.ManaUnreservedPercent)}%`] : null,
       isNum(p.MovementSpeedMod) ? ['Movement speed', `${p.MovementSpeedMod >= 1 ? '+' : ''}${n0((p.MovementSpeedMod - 1) * 100)}%`] : null,
     ].filter(Boolean).map(([k, v]) => `<div class="tile"><b>${v}</b><span>${esc(k)}</span></div>`).join('');
-    const hero = `<div class="card-p"><div class="char-hero"><div class="who">${esc(s.ascendancy || s.className || 'Your character')}<small>${esc(s.ascendancy && s.className ? s.className + ' · ' : '')}Level ${esc(s.level || '?')}${s.tree && s.tree.points ? ` · ${s.tree.points} passive points` : ''}</small></div><div class="char-tags">${tags}</div></div><div class="char-big">${tiles}</div></div>`;
+    const asc = s.ascendancy && s.ascendancy !== 'None' ? s.ascendancy : ''; // PoB says "None" before the first trial
+    const hero = `<div class="card-p"><div class="char-hero"><div class="who">${esc(asc || s.className || 'Your character')}<small>${esc(asc && s.className ? s.className + ' · ' : '')}Level ${esc(s.level || '?')}${s.tree && s.tree.points ? ` · ${s.tree.points} passive points` : ''}</small></div><div class="char-tags">${tags}</div></div><div class="char-big">${tiles}</div></div>`;
 
     const mres = m ? ['Fire', 'Cold', 'Lightning', 'Chaos'].map((el) => (isNum(m[`${el}Resist`]) ? `${n0(m[`${el}Resist`])}%` : '–')).join(' / ') : null;
     const minionCard = m ? card(m.name ? `Minions – ${m.name}` : 'Minions', table([
