@@ -18,6 +18,7 @@ const path = require('path');
 const { app, ipcMain, BrowserWindow, globalShortcut, screen, shell, dialog } = require('electron');
 const F = require('../core/filterfile');
 const { onScreen } = require('../core/windowbounds');
+const { safeWrite } = require('../core/safewrite');
 const folders = require('../core/gamefolders');
 
 module.exports = function (C) {
@@ -82,7 +83,7 @@ module.exports = function (C) {
     const base = `${onlineName(text, id)} (local copy)`;
     let file = path.join(gameFolder(), `${base}.filter`);
     for (let n = 2; fs.existsSync(file) && n < 50; n++) file = path.join(gameFolder(), `${base} ${n}.filter`);
-    fs.writeFileSync(file, text);
+    safeWrite(file, text);
     rememberSource(file, id);
     C.log(`filter editor: copied online filter ${id} to ${path.basename(file)}`);
     return { ok: true, file, name: path.basename(file, '.filter') };
@@ -117,8 +118,8 @@ module.exports = function (C) {
       const bak = f.replace(/\.filter$/i, '.before-edits.bak');
       if (fs.existsSync(bak)) { text = fs.readFileSync(bak, 'utf8'); from = 'backup'; } else { text = F.withoutEdits(now); from = 'edits'; }
     }
-    try { fs.writeFileSync(f.replace(/\.filter$/i, '.before-reset.bak'), now); } catch (err) { C.log('filter editor: reset backup failed: ' + err.message); }
-    fs.writeFileSync(f, text);
+    try { safeWrite(f.replace(/\.filter$/i, '.before-reset.bak'), now); } catch (err) { C.log('filter editor: reset backup failed: ' + err.message); }
+    safeWrite(f, text);
     cache.delete(f);
     C.log(`filter editor: ${path.basename(f)} reset (${from}${id ? ` ${id}` : ''})`);
     return { ok: true, from, online: id ? (list().online.find((o) => o.id === id) || {}).name || id : null };
@@ -165,8 +166,8 @@ module.exports = function (C) {
     const r = read(f);
     // the first edit of a file: a copy of it as it was, next to it
     const backup = f.replace(/\.filter$/i, '.before-edits.bak');
-    if (!F.readEdits(r.text).length && !fs.existsSync(backup)) { try { fs.writeFileSync(backup, r.text); } catch (err) { C.log('filter editor: backup failed: ' + err.message); } }
-    fs.writeFileSync(f, F.apply(r.text, edits));
+    if (!F.readEdits(r.text).length && !fs.existsSync(backup)) { try { safeWrite(backup, r.text); } catch (err) { C.log('filter editor: backup failed: ' + err.message); } }
+    safeWrite(f, F.apply(r.text, edits));
     cache.delete(f);
   }
   function setEdit(file, baseType, edit) {

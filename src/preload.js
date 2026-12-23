@@ -144,6 +144,7 @@ contextBridge.exposeInMainWorld('api', {
   updateRelease: () => ipcRenderer.send('update:release'),
   pobRetry: () => ipcRenderer.invoke('pob:retry'),
   exchangeTable: (opts) => ipcRenderer.invoke('exchange:table', opts),
+  exchangeLeague: () => ipcRenderer.invoke('exchange:league'),
   onUpdateChanged: (cb) => ipcRenderer.on('update:changed', () => cb()),
   // results window
   onResults: (cb) => ipcRenderer.on('results:data', (_e, d) => cb(d)),

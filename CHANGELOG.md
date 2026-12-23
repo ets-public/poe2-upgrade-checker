@@ -14,6 +14,12 @@ A review of the whole app, looking for what breaks. Nothing new to learn; these 
 - **Prices while poe.ninja is down:** the app keeps using the prices it has until poe.ninja is back, the website no longer remembers a short outage as *no prices for that league*, and the *Currency* page says what's wrong instead of being empty.
 - **Loot filter editor and search string builder** open on a screen you have, also after you unplug the monitor they were on. In the editor, picking another item while an edit is saved no longer puts that edit's look on it.
 - **Smaller fixes:** *1,500 ex* typed as a price is fifteen hundred, not one and a half; marking a map mod no longer brings an old map back over another item's popup; a pasted guide follows your level like a linked one; making the loot filter again from a file with Windows line ends no longer stacks a second copy; a broken trade site isn't asked again on every item; betas after beta.9 show what's new.
+- **Alerts on busy searches** no longer announce old listings as new. The trade site shows 100 listings at most, so when one sold, an old one from further down took its place. The app now checks the date each was listed.
+- **Your loot filter is safe from a crash in the middle of saving.** The filter editor and the filter from your build are written in full before they replace the old file.
+- **Starting a character again keeps its in-game name**, so *switch by itself* still finds it.
+- **An import you left halfway is finished when you're back.** If you changed character while Path of Building was reading a build, its weapon types and gear score profile are now set when you return to that character.
+- **Currency exchange** shows the new league's prices as soon as you change league.
+- **A smaller settings file:** the items you've looked at are kept as short fingerprints, not their whole text, so every save is quicker.
 
 ## 0.5.11 - 2026-12-23
 - **League start is ready for PoE2 1.0 and PoE1 3.30.** The PoE2 route still had the three interludes 1.0 removed. It now has Acts 5 and 6, from Oriath Harbour to the Nexus of Nightmare, with every passive point, Spirit, life and resistance reward (24 passive points and 100 Spirit in all), the skippable bosses marked, and the last ascendancy points and the Expedition bosses' permanent bonuses on the Endgame tab. The PoE1 route was checked against 3.30's patch notes; last league's own quest is gone from it.

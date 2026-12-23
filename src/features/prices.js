@@ -118,5 +118,7 @@ module.exports = function (C) {
       return { ok: false, error: /ENOTFOUND|ECONN|offline|timed? ?out|net::/i.test(err.message) ? "Can't reach poe.ninja right now. Check your internet connection." : err.message };
     }
   });
+  // the league the page's prices should be for (it keeps them for a few minutes)
+  require('electron').ipcMain.handle('exchange:league', () => C.ninjaLeague());
   return { ninjaPrice, showPriceCard, ninjaGet };
 };

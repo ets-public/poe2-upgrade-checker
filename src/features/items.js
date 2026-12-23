@@ -71,7 +71,7 @@ module.exports = function (C) {
     // the League start tab and overlay: the character's build (its PoE1 quest gems), its linked name
     try { if (C.routePush) setTimeout(() => C.routePush(), 0); } catch (_) { /* not started yet */ }
     C.watchBuildFile();
-    if (game === shownGame) { C.pobSync(); C.refreshAll(); C.buildTrayMenu(); return; }
+    if (game === shownGame) { C.pobSync(); C.refreshAll(); C.buildTrayMenu(); C.finishImport(); return; }
     const from = shownGame; shownGame = game;
     C.store.data.lastGame = game;
     C.stopOtherEngines(game);
@@ -80,6 +80,7 @@ module.exports = function (C) {
     if (C.resultsState && C.resultsState.r.game && C.resultsState.r.game !== game && C.resultsWin && !C.resultsWin.isDestroyed()) C.resultsWin.hide();
     C.notifySettings('game:changed', { game, from });
     C.refreshAll(); C.buildTrayMenu();
+    C.finishImport();
     // this game's divine rate, so prices are right on the first search
     if (C.store.settings.autoRate !== false) C.refreshDivineRate(false).catch(() => {});
     C.log(`now on ${C.G(game).short}${from ? ` (was ${C.G(from).short})` : ''}`);

@@ -109,6 +109,22 @@ Say 'Checking GitHub for changes...'
 Run-Git -Soft fetch origin --tags --quiet | Out-Null
 Run-Git -Soft rev-parse --verify --quiet origin/main | Out-Null; $remoteMain = ($script:GitCode -eq 0)
 Run-Git -Soft rev-parse --verify --quiet HEAD | Out-Null; $hasHead = ($script:GitCode -eq 0)
+# ---------- files that aren't part of the project ----------
+# everything in this folder goes on GitHub with the release, where anyone can read it. A file git has
+# never seen may be a private note or a download: nothing is added before you've said yes to the list.
+if ($hasHead) {
+  $newFiles = @(Run-Git -c core.quotepath=off ls-files --others --exclude-standard | Where-Object { $_ })
+  if ($newFiles.Count) {
+    Say ''
+    Say ("{0} file(s) here aren't on GitHub yet. A release would publish them for everyone:" -f $newFiles.Count) 'Yellow'
+    foreach ($f in $newFiles | Select-Object -First 40) { Say "  $f" 'Yellow' }
+    if ($newFiles.Count -gt 40) { Say "  ... and $($newFiles.Count - 40) more" 'Yellow' }
+    if ($Yes) { Fail 'Stopped: move these files out of this folder or commit them yourself, then run this again. Nothing was published.' }
+    $go = Read-Host 'Publish them too? (y/N)'
+    if ($go -notmatch '^(y|yes)$') { Fail 'Stopped. Move those files out of this folder, then run this again. Nothing was published.' }
+  }
+}
+
 if ($remoteMain) {
   if ($hasHead) {
     # commit local edits first so the rebase is clean, then pick up anything changed on GitHub

@@ -249,6 +249,7 @@ const C = {
   get updates() { return updates; },
   get usage() { return usage; },
   get watchBuildFile() { return M.build.watchBuildFile; },
+  get finishImport() { return M.build.finishImport; },
   get watchCursor() { return M.popup.watchCursor; },
   get withTimeout() { return M.guard.withTimeout; },
 };
@@ -407,7 +408,7 @@ app.whenReady().then(() => {
   C.watchBuildFile();
   // start Path of Building for the game you're on a little after launch, so the first F2 doesn't
   // wait for it to load (it still stops by itself after a while unused)
-  if (store.settings.warmPob !== false) setTimeout(() => { if (C.pobOn()) C.pobEngine().ensureLoaded().then(() => log('pob: ready before the first F2')).catch((err) => log('pob warm-up: ' + err.message)); }, 6000);
+  if (store.settings.warmPob !== false) setTimeout(() => { if (C.pobOn()) C.pobEngine().ensureLoaded().then(() => { log('pob: ready before the first F2'); return C.finishImport(); }).catch((err) => log('pob warm-up: ' + err.message)); }, 6000);
   process.on('uncaughtException', (err) => log('error: ' + (err && err.stack || err)));
   process.on('unhandledRejection', (err) => log('error (promise): ' + (err && err.stack || err)));
   C.registerHotkey();
