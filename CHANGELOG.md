@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.12 - 2026-12-23
 A review of the whole app, looking for what breaks. Nothing new to learn; these are fixes.
 - **A crash or power cut can't cost you your gear and settings.** The settings file is now written to the disk in full before it replaces the old one, and the last good copy is kept next to it. A damaged file goes back to that copy by itself (and says so), instead of starting the app empty.
 - **A build never lands on the wrong character.** Importing takes a few seconds, and switching character in that time put the build, its gear or its link on the character you switched to. The import now stops and says so, or finishes on the character it was for. *Undo* after *Save as equipped* and *Where to spend* had the same mix-up.
