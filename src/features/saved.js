@@ -167,7 +167,7 @@ module.exports = function (C) {
     if (!h) return { ok: false };
     if (savedList().find((x) => x.searchKey === h.searchKey)) return { ok: true, already: true };
     savedList().unshift({ id: 's' + Date.now().toString(36), name: h.title, league: h.league, game: h.game, body: h.body, searchKey: h.searchKey,
-      mode: h.mode, itemClass: h.itemClass, itemName: h.itemName, lastTotal: h.total, lastRun: h.at, created: Date.now(), lastIds: [], alert: false });
+      mode: h.mode, itemClass: h.itemClass, itemName: h.itemName, lastTotal: h.total, lastRun: h.at, created: Date.now(), lastIds: null, alert: false }); // null: the first alert check only learns what's listed
     C.store.save();
     C.notifySettings('saved:changed');
     return { ok: true };

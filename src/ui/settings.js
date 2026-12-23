@@ -84,7 +84,10 @@ async function load() {
     if (fix) fix.addEventListener('click', () => showTab('options'));
   }
   const le = $('#loadError');
-  if (le) { le.classList.toggle('hidden', !state.loadError); if (state.loadError) le.textContent = `Your settings file couldn't be read (${state.loadError}), so the app started with defaults. The old file was kept next to it as poe2-upgrade-checker.json.unreadable-…`; }
+  if (le) {
+    le.classList.toggle('hidden', !state.loadError && !state.settingsRecovered);
+    if (state.settingsRecovered) le.textContent = 'Your settings file was damaged (a crash or power cut while it was saved), so the app went back to its last good copy. Check your gear and builds: the newest changes may be missing.';
+    if (state.loadError) le.textContent = `Your settings file couldn't be read (${state.loadError}), so the app started with defaults. The old file was kept next to it as poe2-upgrade-checker.json.unreadable-…`; }
 }
 
 function summary(item) {

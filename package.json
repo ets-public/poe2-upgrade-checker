@@ -52,7 +52,8 @@
       ]
     },
     "portable": {
-      "artifactName": "PoE-Upgrade-Checker-Portable-${version}.exe"
+      "artifactName": "PoE-Upgrade-Checker-Portable-${version}.exe",
+      "unpackDirName": true
     },
     "extraResources": [
       {

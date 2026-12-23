@@ -35,6 +35,7 @@ module.exports = function (C) {
     tradeLoads[key] = p;
     return p;
   }
+  const tradeFailedAt = {}; // game -> when the last download failed: not tried on every F2 while the site is down
   async function loadTradeDataNow(force) {
     const game = C.tg();
     let tradeData = tradeDataBy[game];
@@ -50,7 +51,9 @@ module.exports = function (C) {
         if (leagues && Array.isArray(leagues.result) && leagues.result.length) { tradeData.leagues = leagues; tradeData.leaguesAt = Date.now(); try { fs.writeFileSync(cacheFile, JSON.stringify({ ...tradeData, index: undefined, indexOf: undefined })); } catch (_) { /* ignore */ } }
       } catch (_) { tradeData.leaguesAt = Date.now(); /* offline: try again in an hour */ }
     }
-    if (force || !tradeData || Date.now() - tradeData.fetchedAt > DAY) {
+    const old = !(tradeData && tradeData.stats) || !(Date.now() - tradeData.fetchedAt <= DAY); // also a cache without a date
+    const waiting = tradeData && tradeData.stats && Date.now() - (tradeFailedAt[game] || 0) < 10 * 60000;
+    if (force || (old && !waiting)) {
       try {
         const [stats, filters, leagues] = await Promise.all([
           getJson(trade.apiUrl(game, 'data/stats')),
@@ -62,8 +65,10 @@ module.exports = function (C) {
         if (m.keptFilters) C.log('trade data: the filters did not load, keeping the earlier ones');
         if (m.keptLeagues) C.log('trade data: the leagues did not load, keeping the earlier ones');
         tradeData = m.data;
+        delete tradeFailedAt[game];
         try { fs.writeFileSync(cacheFile, JSON.stringify(tradeData)); } catch (_) { /* ignore */ }
       } catch (err) {
+        tradeFailedAt[game] = Date.now();
         // Offline or the site is down: keep using an older cache if we have one.
         if (!tradeData || !tradeData.stats) throw err;
       }

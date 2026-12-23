@@ -98,4 +98,19 @@ function currencyRatesInExalts(data, base = 'exalted') {
   return out;
 }
 
-module.exports = { ninjaUrls, divineInExalts, currencyRatesInExalts };
+// A price you typed ("3 div", "1,500 ex", "2,5 div") in the game's base currency (PoE2: exalts, PoE1:
+// chaos), or null. rates: { currencyId: base each }; divine: base per divine.
+// A comma followed by three digits separates thousands; any other comma is a decimal one.
+function parsePrice(text, { rates, divine, poe1 } = {}) {
+  const t = String(text || '').trim().toLowerCase().replace(/(\d),(?=\d{3}(?!\d))/g, '$1').replace(',', '.');
+  const m = t.match(/^(\d+(?:\.\d+)?)\s*([a-z]*)/);
+  if (!m) return null;
+  const v = Number(m[1]); const u = m[2]; const r = rates || {};
+  if (!u) return v; // no currency: the game's own unit
+  if (/^(d|div|divs|divine|divines)$/.test(u)) return divine ? v * divine : null;
+  if (/^(e|ex|exa|exalt|exalts|exalted)$/.test(u)) return poe1 ? (r.exalted ? v * r.exalted : null) : v;
+  if (/^(c|ch|chaos)$/.test(u)) return poe1 ? v : r.chaos ? v * r.chaos : null;
+  return null;
+}
+
+module.exports = { parsePrice, ninjaUrls, divineInExalts, currencyRatesInExalts };

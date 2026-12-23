@@ -12,7 +12,13 @@
     if (!box() || !window.api.soldList) return;
     let d;
     try { d = await window.api.soldList(); } catch (err) { box().innerHTML = `<div class="note">${esc(err.message)}</div>`; return; }
-    // For sale: items you copied a price note for, checked on the trade site when you ask (features/forsale.js)
+    const on = document.getElementById('soldOn'); if (on) on.checked = !!d.on;
+    if (!d.list.length) { box().innerHTML = `<div class="small dim">${d.on ? 'Nothing yet: price check an item (the price hotkey, or Price check in the popup).' : 'Off.'}</div>`; return; }
+    box().innerHTML = `<ul class="sold-items">${d.list.map((f) => `<li><div><span class="${esc((f.item.rarity || '').toLowerCase())}">${esc(f.item.name || f.item.baseType || 'Item')}</span> <span class="dim small">${esc(f.game === 'poe1' ? 'PoE1' : 'PoE2')}, ${esc(f.league)}, checked ${esc(when(f.at))}</span></div>
+      <div class="small ${f.state === 'done' ? '' : 'dim'}">${f.state === 'done' ? esc(f.text) : f.state === 'failed' ? 'Could not search it again.' : d.on ? `Searching again ${esc(inT(f.dueAt))} (${esc(f.count)} instant buyout listings).` : 'Waiting (turned off).'}</div></li>`).join('')}</ul>`;
+  }
+
+  // For sale: items you copied a price note for, checked on the trade site when you ask (features/forsale.js)
   const fbox = () => document.getElementById('forSaleList');
   async function renderForSale() {
     if (!fbox() || !window.api.forSaleList) return;
@@ -33,11 +39,7 @@
   if (window.api.onForSaleUpdate) window.api.onForSaleUpdate(renderForSale);
   document.querySelectorAll('[data-tab="test"]').forEach((b) => b.addEventListener('click', renderForSale));
   renderForSale();
-  const cb = document.getElementById('soldOn'); if (cb) cb.checked = !!d.on;
-    if (!d.list.length) { box().innerHTML = `<div class="small dim">${d.on ? 'Nothing yet: price check an item (the price hotkey, or Price check in the popup).' : 'Off.'}</div>`; return; }
-    box().innerHTML = `<ul class="sold-items">${d.list.map((f) => `<li><div><span class="${esc((f.item.rarity || '').toLowerCase())}">${esc(f.item.name || f.item.baseType || 'Item')}</span> <span class="dim small">${esc(f.game === 'poe1' ? 'PoE1' : 'PoE2')}, ${esc(f.league)}, checked ${esc(when(f.at))}</span></div>
-      <div class="small ${f.state === 'done' ? '' : 'dim'}">${f.state === 'done' ? esc(f.text) : f.state === 'failed' ? 'Could not search it again.' : d.on ? `Searching again ${esc(inT(f.dueAt))} (${esc(f.count)} instant buyout listings).` : 'Waiting (turned off).'}</div></li>`).join('')}</ul>`;
-  }
+
   const cb = document.getElementById('soldOn');
   if (cb) cb.addEventListener('change', async () => { await window.api.setSetting('soldCheck', cb.checked); render(); });
   if (window.api.onSoldUpdate) window.api.onSoldUpdate(render);

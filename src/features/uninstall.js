@@ -15,6 +15,7 @@ module.exports = function (C) {
       platform: process.platform,
       packaged: app.isPackaged,
       execPath: process.execPath,
+      resources: app.isPackaged ? process.resourcesPath : null,
       portableFile: process.env.PORTABLE_EXECUTABLE_FILE || null,
       appImage: process.env.APPIMAGE || null,
       userData: app.getPath('userData'),
@@ -66,6 +67,7 @@ module.exports = function (C) {
       return { ok: false, error: `Couldn't start the uninstall: ${err.message}` };
     }
     C.log(`uninstall: ${p.mode}, removing ${p.data.length} folder(s) after quitting`);
+    if (C.updates && C.updates.cancelInstallOnQuit) C.updates.cancelInstallOnQuit();
     // no more saving into folders that are about to go
     if (C.store) C.store.save = () => {};
     setTimeout(() => app.quit(), 300);

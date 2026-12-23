@@ -89,7 +89,7 @@ module.exports = function (C) {
   });
 
   ipcMain.handle('state:get', () => JSON.parse(JSON.stringify({
-    platform: process.platform, dataDir: app.getPath('userData'), loadError: C.store.loadError || null,
+    platform: process.platform, dataDir: app.getPath('userData'), loadError: C.store.loadError || null, settingsRecovered: !!C.store.recovered,
     game: C.store.activeGame(), lastGame: C.store.data.lastGame || null,
     defaultBuild: gearLib.DEFAULT_BUILD,
     pobOn: C.pobOn(),

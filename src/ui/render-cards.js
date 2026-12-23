@@ -41,7 +41,7 @@
     if (av) av.addEventListener('click', async () => {
       const res = await window.api.mapAvoid(c.rows.filter((m) => m.level === 'danger').map((m) => m.key));
       const out = el.querySelector('#avoidOut');
-      out.textContent = res.text ? `Copied ${res.text}${res.left.length ? ` (${res.left.length} more didn't fit in the game's 50 letters)` : ''}. Paste it in the search box and check it highlights what you expect.` : 'Mark a mod as dangerous first (click it).';
+      out.textContent = res.text ? `Copied ${res.text}${res.left.length ? ` (${res.left.length} more didn't fit in the game's search box)` : ''}. Paste it in the search box and check it highlights what you expect.` : 'Mark a mod as dangerous first (click it).';
       if (opts.onResize) opts.onResize();
     });
     const x = el.querySelector('#closeBtn');

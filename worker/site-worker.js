@@ -39,10 +39,12 @@ async function cachedJson(game, what, q, ctx) {
   const hit = await caches.default.match(key);
   if (hit) return hit.json();
   const res = await fetch(`https://poe.ninja/${game}/api/economy/${what}?${q}`, { headers: { 'User-Agent': UA, Accept: 'application/json' }, cf: { cacheTtl: TTL[game], cacheEverything: true } });
-  if (!res.ok) return null;
+  // 4xx: poe.ninja doesn't know it. Busy or down (429, 5xx) is not an answer
+  if (!res.ok) { if (res.status >= 400 && res.status < 500 && res.status !== 429) return null; throw new Error(`poe.ninja ${res.status}`); }
   const body = await res.text();
+  const data = JSON.parse(body); // before it's kept: an error page must not be
   ctx.waitUntil(caches.default.put(key, new Response(body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${TTL[game]}` } })));
-  try { return JSON.parse(body); } catch (_) { return null; }
+  return data;
 }
 async function exchangeAll(game, league, ctx) {
   if (!league) return new Response(JSON.stringify({ error: 'league missing' }), { status: 400, headers: { 'Content-Type': 'application/json' } });
@@ -50,13 +52,16 @@ async function exchangeAll(game, league, ctx) {
   const hit = await caches.default.match(key);
   if (hit) return hit;
   const types = {};
+  // false: poe.ninja didn't answer (that list is missing this time)
   const one = async (t) => {
-    try { const d = await cachedJson(game, 'exchange/current/overview', `league=${encodeURIComponent(league)}&type=${encodeURIComponent(t)}`, ctx); if (d && Array.isArray(d.lines)) types[t] = d; } catch (_) { /* that list is missing this time */ }
+    try { const d = await cachedJson(game, 'exchange/current/overview', `league=${encodeURIComponent(league)}&type=${encodeURIComponent(t)}`, ctx); if (d && Array.isArray(d.lines)) types[t] = d; return true; } catch (_) { return false; }
   };
   const list = EXCHANGE_TYPES[game];
   // the first list first: a league poe.ninja doesn't know (anyone can type one) costs it one call,
   // not one per list, and the "no such league" answer is remembered for a while
-  await one(list[0]);
+  // poe.ninja down isn't "no such league": said as an error and never kept, so the app goes on with the
+  // prices it has instead of showing none for ten minutes
+  if (!await one(list[0])) return new Response(JSON.stringify({ league, types: {}, error: 'poe.ninja unreachable' }), { status: 502, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
   if (!types[list[0]] || !types[list[0]].lines.length) {
     const none = new Response(JSON.stringify({ league, types: {}, error: 'poe.ninja has no prices for that league' }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=600' } });
     ctx.waitUntil(caches.default.put(key, none.clone()));

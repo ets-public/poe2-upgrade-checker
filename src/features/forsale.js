@@ -68,13 +68,15 @@ module.exports = function (C) {
     if (!league) { const d = await C.loadTradeData(false); league = C.pickLeague(d); }
     const r = await C.runSearch(league, body, 'for sale check', { game: e.game, anyGame: true });
     if (!r || !r.ok) return { ok: false, error: (r && r.error) || 'The trade site search failed.' };
-    const rates = { ...(C.store.settings.currencyRates || {}), ...(C.store.settings.divineRate ? { divine: C.store.settings.divineRate } : {}) };
+    // the rates of the item's own game, which may not be the one you're playing now
+    const gs = e.game === C.store.activeGame() ? C.store.settings : ((C.store.data.gameSettings || {})[e.game] || {});
+    const rates = { ...(gs.currencyRates || {}), ...(gs.divineRate ? { divine: gs.divineRate } : {}) };
     const raw = r.ids && r.ids.length ? await C.fetchListings(league, r.searchId, r.ids.slice(0, 40), e.game) : [];
     const listings = raw.map((x) => listingLib.summarise(x, e.item.itemClass, rates, C.G(e.game).base));
-    const st = forsale.status(e.item, listings);
+    const st = forsale.status(e.item, listings, Math.max(Number(r.total) || 0, (r.ids || []).length) > raw.length);
     const wasFound = !!(e.check && e.check.found) || !!e.everFound;
     if (st.found) e.everFound = true;
-    e.check = { ...st, at: Date.now(), total: r.total, text: forsale.text(st, wasFound), gone: !st.found && wasFound };
+    e.check = { ...st, at: Date.now(), total: r.total, text: forsale.text(st, wasFound), gone: !st.found && !st.more && wasFound };
     save();
     C.log(`for sale: "${e.item.name}": ${e.check.text}`);
     return { ok: true, check: e.check };

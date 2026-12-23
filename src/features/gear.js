@@ -89,7 +89,7 @@ module.exports = function (C) {
   let lastEquip = null;
   function equipNow(slot, item) {
     if (!SLOTS.includes(slot)) return false;
-    lastEquip = { slot, was: C.store.equipped[slot] || null, item };
+    lastEquip = { slot, was: C.store.equipped[slot] || null, name: item.name, profile: C.store.data.activeProfile };
     C.log(`equip ${slot}: "${item.name}" (save as equipped key)`);
     saveEquipped(slot, item);
     if (C.settingsWin && !C.settingsWin.isDestroyed()) C.settingsWin.webContents.send('settings:changed');
@@ -99,7 +99,10 @@ module.exports = function (C) {
   }
   ipcMain.handle('equip:undo', () => {
     if (!lastEquip) return false;
-    const { slot, was } = lastEquip; lastEquip = null;
+    const { slot, was, name, profile } = lastEquip; lastEquip = null;
+    // another character now, or the slot has something else since: putting the old item back would be wrong
+    const cur = C.store.equipped[slot];
+    if (profile !== C.store.data.activeProfile || !cur || cur.name !== name) return false;
     if (was) saveEquipped(slot, was); else { C.store.setEquipped(slot, null); C.pobSync(); }
     C.log(`equip ${slot}: undone${was ? ` (back to "${was.name}")` : ' (empty again)'}`);
     refreshAll();
@@ -146,7 +149,7 @@ module.exports = function (C) {
     // a guide build that follows your levelling level: its stage moves with it (a moment later, once typing stops)
     if (key === 'leveling') {
       const src = C.store.buildSource();
-      if (src && src.planner && src.type === 'file' && (src.stage === 'level' || src.stage == null)) {
+      if (src && src.planner && (src.type === 'file' || src.type === 'build') && (src.stage === 'level' || src.stage == null)) {
         clearTimeout(C.levelSyncTimer);
         C.levelSyncTimer = setTimeout(() => C.syncBuild('stage').catch((err) => C.log('build sync: ' + err.message)), 1500);
       }
