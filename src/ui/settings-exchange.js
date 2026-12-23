@@ -14,7 +14,12 @@
 
   async function load(force) {
     if (loading) return loading;
-    if (!force && data && data.ok && Date.now() - data.at < 10 * 60000) return data;
+    if (!force && data && data.ok && Date.now() - data.at < 10 * 60000) {
+      const had = data;
+      const league = await window.api.exchangeLeague().catch(() => had.league);
+      if (data === had && league === had.league) return had; // still the league you play
+      if (loading) return loading;
+    }
     $('#exBody').innerHTML = '<div class="dim"><span class="spinner"></span> Getting prices from poe.ninja…</div>';
     const g = gen;
     loading = window.api.exchangeTable({}).then((d) => { if (g === gen) { data = d; loadedFor = d && d.game; } return d; }).finally(() => { if (g === gen) loading = null; });

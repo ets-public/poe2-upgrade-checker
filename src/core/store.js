@@ -6,6 +6,7 @@ const DEFAULT_BUILD = 'life-res'; // same as gearscore.DEFAULT_BUILD
 
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const games = require('./games');
 const { shieldClass } = require('./poe2bases');
 
@@ -33,6 +34,10 @@ const DEFAULT_WEIGHTS = {
 // priorities too: chaos resistance matters in PoE1 by default, not in PoE2
 const GAME_KEYS = ['league', 'budget', 'leveling', 'noCorrupted', 'usePob', 'divineRate', 'divineRateAt', 'divineRateLeague', 'currencyRates', 'autoRate', 'priorities', 'pobSearchSize', 'gearSearchSize'];
 const isObj = (o) => !!o && typeof o === 'object' && !Array.isArray(o);
+
+// an item you've seen, as a short fingerprint: the settings file is written often, so it stays small
+const seenSig = (text) => 'x' + crypto.createHash('sha1').update(text).digest('hex').slice(0, 14);
+const SEEN_SIG = /^x[0-9a-f]{14}$/;
 
 class Store {
   constructor(dir) {
@@ -62,7 +67,7 @@ class Store {
         if (!isObj(loaded)) loaded = {};
         this.data = { ...this.data, ...loaded, settings: { ...this.data.settings, ...(isObj(loaded.settings) ? loaded.settings : {}) } };
         // a damaged or hand-edited file must never stop the app from starting
-        for (const k of ['weights', 'equipped', 'seenStats', 'profiles', 'activeByGame', 'gameSettings']) if (k in this.data && !isObj(this.data[k])) delete this.data[k];
+        for (const k of ['weights', 'equipped', 'seenStats', 'profiles', 'activeByGame', 'gameSettings', 'seenItems']) if (k in this.data && !isObj(this.data[k])) delete this.data[k];
         if (!isObj(this.data.weights)) this.data.weights = { ...DEFAULT_WEIGHTS };
         if (!isObj(this.data.equipped)) this.data.equipped = {};
         if (!isObj(this.data.seenStats)) this.data.seenStats = {};
@@ -80,6 +85,8 @@ class Store {
       if (it.stats) it.stats = Object.fromEntries(Object.entries(it.stats).map(([k, v]) => [fixKey(k), v]));
       (it.lines || []).forEach((l) => { l.key = fixKey(l.key); });
     }
+    // items seen before were kept with their whole text
+    if (this.data.seenItems) this.data.seenItems = Object.fromEntries(Object.keys(this.data.seenItems).map((k) => [SEEN_SIG.test(k) ? k : seenSig(k), 1]));
     this.initProfiles();
     if (!this.data.seenByClass) {
       this.data.seenByClass = {};
@@ -213,6 +220,16 @@ class Store {
     this.save();
   }
 
+  // a build was imported, but you changed character before Path of Building had read it: what it says
+  // about the weapons and the gear score profile is still to be saved, when you're back on this one
+  buildUnread(id = this.data.activeProfile) { const p = this.profileOf(id); return !!(p && p.buildUnread); }
+  setBuildUnread(id, on) {
+    const p = this.profileOf(id);
+    if (!p || !!p.buildUnread === !!on) return;
+    if (on) p.buildUnread = true; else delete p.buildUnread;
+    this.save();
+  }
+
   // the skill you picked as this character's main one on the Character page ({ name, slot }), or null:
   // Path of Building's own main skill
   pobMain() { const p = this.profileOf(this.data.activeProfile); return (p && p.pobMain) || null; }
@@ -273,7 +290,7 @@ class Store {
     return id;
   }
 
-  // Start a character again from nothing, keeping its name, game and place in the list. It gets a new
+  // Start a character again from nothing, keeping its name, in-game name, game and place in the list. It gets a new
   // id, so nothing kept for the old one (its Path of Building build, results, caches) carries over.
   // Returns { id, old } (the caller removes the old id's build files), or null.
   resetProfile(id) {
@@ -281,6 +298,7 @@ class Store {
     if (!p) return null;
     const before = this.data.activeProfile;
     const fresh = this.createProfile(p.name, false, p.game);
+    if (p.gameChar) this.data.profiles[fresh].gameChar = p.gameChar;
     // the new one where the old one was in the list
     const order = {};
     for (const [k, v] of Object.entries(this.data.profiles)) {
@@ -401,7 +419,7 @@ class Store {
     }
     const cls = item.itemClass;
     if (cls) {
-      const sig = `${cls}|${item.name}|${(item.lines || []).map((l) => l.text).join('|')}`;
+      const sig = seenSig(`${cls}|${item.name}|${(item.lines || []).map((l) => l.text).join('|')}`);
       this.data.seenItems = this.data.seenItems || {};
       if (!this.data.seenItems[sig]) {
         this.data.seenItems[sig] = 1;

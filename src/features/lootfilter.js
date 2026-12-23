@@ -10,6 +10,7 @@
 const fs = require('fs');
 const path = require('path');
 const { app, ipcMain } = require('electron');
+const { safeWrite } = require('../core/safewrite');
 
 module.exports = function (C) {
   const filterLib = require('../core/lootfilter');
@@ -86,7 +87,7 @@ module.exports = function (C) {
     let out = existing ? filterLib.merge(section, existing) : section.text;
     // edits made in the loot filter editor on this file stay on top when it's made again
     try { const was = fs.existsSync(file) ? require('../core/filterfile').readEdits(fs.readFileSync(file, 'utf8')) : []; if (was.length) out = require('../core/filterfile').apply(out, was); } catch (_) { /* no edits */ }
-    try { fs.writeFileSync(file, out); } catch (err) { return { ok: false, error: `Couldn't save it: ${err.message}` }; }
+    try { safeWrite(file, out); } catch (err) { return { ok: false, error: `Couldn't save it: ${err.message}` }; }
     C.store.setLootFilter({ file, source: source || null, at: Date.now(), sig: sigOf(made), game: made.opts.game });
     C.log(`filter: saved ${file} (${section.blocks} blocks)`);
     return { ok: true, file, section };

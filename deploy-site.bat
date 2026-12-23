@@ -7,7 +7,8 @@ set NODEMAJOR=
 for /f "tokens=1 delims=v." %%a in ('node -v 2^>NUL') do set NODEMAJOR=%%a
 if not defined NODEMAJOR goto nonode
 if %NODEMAJOR% LSS 22 goto oldnode
-set W=npx --yes wrangler@4
+rem the exact version, so a bad new one can't break a deploy; raise it now and then
+set W=npx --yes wrangler@4.177.0
 call %W% whoami 2>&1 | findstr /i /c:"not authenticated" >NUL && call %W% login
 call %W% deploy --config wrangler.site.jsonc
 if errorlevel 1 goto failed

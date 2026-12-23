@@ -136,15 +136,9 @@ module.exports = function (C) {
       if (C.pobOn()) {
         try {
           const info = await C.pobEngine().ensureLoaded();
-          // on another character now: this build and its gear are saved; what follows would change the other one
-          if (C.store.data.activeProfile !== owner) return { ok: true, message, slots, engine: null, newCharacter: newChar };
-          fixPobWeapons(info);
-          engine = pobSummary(info);
-          // the gear score (used when PoB can't judge something) gets a profile that fits this build
-          if (!C.store.settings.buildPicked && engine && C.tg() === 'poe2') {
-            const fit = fitOf(info, engine);
-            if (fit !== C.store.settings.build) { C.store.setSetting('build', fit); C.log(`gear score profile set to ${fit} from the PoB build`); }
-          }
+          // on another character now: this build and its gear are saved; the rest is done when you're back on it
+          if (C.store.data.activeProfile !== owner) { C.store.setBuildUnread(owner, true); return { ok: true, message, slots, engine: null, newCharacter: newChar }; }
+          engine = useBuildInfo(info);
           if (engine.mismatch.length) message += ` Note: ${engine.mismatch.join('; ')}.`;
         } catch (err) { engine = { ok: false, error: err.message }; C.log('pob: ' + err.message); }
       }
@@ -327,6 +321,31 @@ module.exports = function (C) {
     const w = info.gearTypes && info.gearTypes['Weapon 1'];
     return gearLib.fitProfile({ dpsKey: engine ? engine.dpsKey : pobVerdict.dpsKey(st), kind: info.kind, weapon: w && w.type, life: st.Life, es: st.EnergyShield, armour: st.Armour, evasion: st.Evasion });
   }
+  // after an import: weapon classes only the engine knows, and the gear score (used when PoB can't judge
+  // something) gets a profile that fits this build
+  function useBuildInfo(info) {
+    fixPobWeapons(info);
+    const engine = pobSummary(info);
+    if (!C.store.settings.buildPicked && engine && C.tg() === 'poe2') {
+      const fit = fitOf(info, engine);
+      if (fit !== C.store.settings.build) { C.store.setSetting('build', fit); C.log(`gear score profile set to ${fit} from the PoB build`); }
+    }
+    C.store.setBuildUnread(C.store.data.activeProfile, false);
+    return engine;
+  }
+  // back on a character whose import was cut short by a character switch: do the rest now
+  async function finishImport() {
+    const id = C.store.data.activeProfile;
+    if (!C.store.buildUnread(id) || !C.pobOn()) return;
+    try {
+      const info = await C.pobEngine().ensureLoaded();
+      if (!info || C.store.data.activeProfile !== id || !C.store.buildUnread(id)) return;
+      useBuildInfo(info);
+      C.log('pob import: finished now that you\'re back on this character');
+      C.refreshAll();
+      C.notifySettings('settings:changed');
+    } catch (err) { C.log('pob: ' + err.message); }
+  }
   // "Match my Path of Building build" on Build & stats: picks it again, and PoB imports keep it matched
   ipcMain.handle('gear:fitProfile', async () => {
     if (!C.pobOn() || C.tg() !== 'poe2') return { ok: false, error: 'Load your Path of Building build first (My gear).' };
@@ -423,6 +442,7 @@ module.exports = function (C) {
   return {
     get levelSyncTimer() { return levelSyncTimer; }, set levelSyncTimer(v) { levelSyncTimer = v; },
     watchBuildFile,
+    finishImport,
     syncBuild,
     pobSummary,
     pobLastSummary,

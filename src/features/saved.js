@@ -3,6 +3,7 @@
 // Saved searches and their new-listing alerts (both games; the other game's with its own rates).
 // Moved out of main.js: it reaches the app's shared state and helpers through C (see main.js).
 const { ipcMain, shell, Notification } = require('electron');
+const { cutOff, listedSince } = require('../core/newlistings');
 
 module.exports = function (C) {
   function savedList() { return C.store.data.savedSearches || (C.store.data.savedSearches = []); }
@@ -36,7 +37,7 @@ module.exports = function (C) {
     const r = await C.runSearch(s.league, body, `saved ${s.name}`, { game: s.game || 'poe2' });
     if (!r.ok) return r;
     const prev = s.lastTotal;
-    s.lastTotal = r.total; s.lastRun = Date.now(); s.lastIds = (r.ids || []).slice(0, 100); C.store.save();
+    s.lastTotal = r.total; s.lastRun = Date.now(); s.lastIds = (r.ids || []).slice(0, 100); s.idsAt = s.lastRun; C.store.save();
     const item = { itemClass: s.itemClass, name: s.itemName, slot: require('../core/slots').slotForClass(s.itemClass) };
     await C.openIfAny(r, { item, mode: s.mode, title: s.name, body, searchKey: s.searchKey,
       note: prev != null && r.total != null ? `${r.total} listings now (${r.total - prev >= 0 ? '+' : ''}${r.total - prev} since last time).` : null });
@@ -58,7 +59,7 @@ module.exports = function (C) {
     liveNotes.add(n);
     const done = () => liveNotes.delete(n);
     n.on('close', done); n.on('click', () => setTimeout(done, 1000));
-    setTimeout(done, 10 * 60000);
+    setTimeout(done, 10 * 60000).unref();
   }
   async function runAlerts(force) {
     const every = Number(C.store.settings.alertEvery) || 0;
@@ -80,9 +81,26 @@ module.exports = function (C) {
         if (!r.ok) { C.log(`alert ${s.name}: ${r.error}`); if (r.rateLimited) break; continue; }
         if (!Array.isArray(r.ids)) { C.log(`alert ${s.name}: the trade site search couldn't be read in the app`); continue; }
         const prev = Array.isArray(s.lastIds) ? s.lastIds : null;
-        const fresh = prev ? r.ids.filter((x) => !prev.includes(x)) : [];
-        s.lastIds = r.ids.slice(0, 100); s.lastTotal = r.total; s.lastRun = Date.now();
+        const prevAt = s.idsAt || s.lastRun; // when prev was read
+        let fresh = prev ? r.ids.filter((x) => !prev.includes(x)) : [];
+        s.lastIds = r.ids.slice(0, 100); s.lastTotal = r.total; s.lastRun = s.idsAt = Date.now();
+        // not judged now: the new listings are kept for the next round
+        const later = () => { s.lastIds = prev; s.idsAt = prevAt; C.store.save(); };
         C.store.save();
+        // more listings than the trade site hands over: an old one can move up into them, so check the dates
+        if (fresh.length && cutOff(prev)) {
+          try {
+            const raw = await C.fetchListings(s.league, r.searchId, fresh.slice(0, 20), sg);
+            const ids = listedSince(raw, prevAt).map((x) => x.id);
+            C.log(`alert ${s.name}: ${ids.length} of ${raw.length} listings not seen before are new`);
+            fresh = ids;
+          } catch (err) {
+            C.log(`alert ${s.name}: ${fresh.length} not seen before, dates checked next time (${err.message})`);
+            later();
+            if (err.rateLimited) break;
+            continue;
+          }
+        }
         // a build-value alert: only new listings that clear your +X% under Y div (checked with this
         // game's build, so only while you play that game)
         let worth = null;
@@ -93,7 +111,7 @@ module.exports = function (C) {
             try { worth = await C.gameCtx.run({ game: sg }, () => valueHits(s, r, fresh, gs)); } catch (err) { worth = null; C.log(`alert ${s.name}: ${err.message}`); }
             if (sg !== C.store.activeGame()) worth = null; // you changed game meanwhile
           }
-          if (!worth) { C.log(`alert ${s.name}: ${fresh.length} new, checked when they can be judged with your ${C.G(sg).short} build`); s.lastIds = prev; C.store.save(); worth = []; }
+          if (!worth) { C.log(`alert ${s.name}: ${fresh.length} new, checked when they can be judged with your ${C.G(sg).short} build`); later(); worth = []; }
           else if (!worth.length) C.log(`alert ${s.name}: ${fresh.length} new, none clear it`);
         }
         if (fresh.length && (!worth || worth.length)) {
