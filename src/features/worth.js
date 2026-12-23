@@ -9,6 +9,7 @@ const listingLib = require('../core/listing');
 const priceLib = require('../core/price');
 const priceQuery = require('../core/pricequery');
 const ninjaLib = require('../core/ninja');
+const ratesLib = require('../core/rates');
 const comparables = require('../core/comparables');
 const priceSteps = require('../core/pricesteps');
 
@@ -184,24 +185,11 @@ module.exports = function (C) {
   // ---------- your verdict on a price ("too low / about right / too high", and what it's worth) ----------
   // Saved with the check it's about, so the pricing can be measured against what you know
   // (tools/replay-prices.js). actual: what you typed ("3 div", "250 ex", "40 chaos", "3.5d").
-  function parseActual(text) {
-    const m = String(text || '').trim().toLowerCase().replace(',', '.').match(/^(\d+(?:\.\d+)?)\s*([a-z]*)/);
-    if (!m) return null;
-    const v = Number(m[1]); const u = m[2];
-    const rates = C.store.settings.currencyRates || {};
-    const div = C.store.settings.divineRate;
-    const poe1 = C.tg() === 'poe1'; // prices are counted in exalts (PoE2) or chaos (PoE1)
-    if (!u) return v; // no currency: the game's own unit
-    if (/^(d|div|divs|divine|divines)$/.test(u)) return div ? v * div : null;
-    if (/^(e|ex|exa|exalt|exalts|exalted)$/.test(u)) return poe1 ? (rates.exalted ? v * rates.exalted : null) : v;
-    if (/^(c|ch|chaos)$/.test(u)) return poe1 ? v : rates.chaos ? v * rates.chaos : null;
-    return null;
-  }
   ipcMain.handle('price:feedback', (_e, caseId, rating, actual) => {
     if (typeof caseId !== 'string' || !/^[a-z0-9-]{4,40}$/.test(caseId)) return { ok: false };
     const r = ['low', 'right', 'high'].includes(rating) ? rating : null;
     const text = typeof actual === 'string' ? actual.slice(0, 40) : '';
-    const actualEx = text ? parseActual(text) : null;
+    const actualEx = text ? ratesLib.parsePrice(text, { rates: C.store.settings.currencyRates, divine: C.store.settings.divineRate, poe1: C.tg() === 'poe1' }) : null;
     if (text && actualEx == null) return { ok: false, error: 'Write it like "3 div", "250 ex" or "40 chaos".' };
     try { appendCase({ feedback: caseId, at: new Date().toISOString(), rating: r, actual: text || null, actualEx }); } catch (err) { return { ok: false, error: err.message }; }
     C.log(`price check ${caseId}: you said ${r || '-'}${text ? `, worth ${text}` : ''}`);

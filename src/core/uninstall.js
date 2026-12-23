@@ -28,7 +28,7 @@ function safeTarget(p, { program, platform = process.platform } = {}) {
   return DATA_NAMES.includes(base) || base === UPDATER_CACHE || base === AUTOSTART_FILE;
 }
 
-// What to remove. env: { platform, packaged, execPath, portableFile, appImage, userData, appData,
+// What to remove. env: { platform, packaged, execPath, resources (the app's own resources folder), portableFile, appImage, userData, appData,
 // localAppData, home, xdgConfig, xdgCache, exists(p) }
 function plan(env) {
   const P = env.platform === 'win32' ? path.win32 : path.posix;
@@ -51,7 +51,7 @@ function plan(env) {
     if (env.appImage) { mode = 'appimage'; program = env.appImage; } else if (env.packaged) mode = 'unknown';
   } else if (env.packaged) mode = 'unknown';
   if (program && !safeTarget(program, { program: true, platform: env.platform })) { program = null; mode = 'unknown'; }
-  return { mode, program, data };
+  return { mode, program, data, resources: env.resources || null };
 }
 
 // What the confirm box says about the program part
@@ -81,7 +81,10 @@ function script(p, { platform, pid }) {
       "$ErrorActionPreference = 'SilentlyContinue'",
       `Wait-Process -Id ${n} -Timeout 60`,
       'Start-Sleep -Seconds 1',
-      "Get-Process -Name 'pobhost','poekeys' | Where-Object { $_.Path -like '*PoE Upgrade Checker*' } | Stop-Process -Force",
+      // the app's own helpers, if one is still running from the app's folder (their .exe files can't be
+      // deleted while they run). The folder's name isn't the product's: the installed app is in
+      // Programs/poe2-upgrade-checker, the portable one unpacks into a temporary folder.
+      ...(p.resources ? [`Get-Process -Name 'pobhost','poekeys' | Where-Object { $_.Path -and $_.Path.StartsWith(${psq(path.win32.join(p.resources, path.win32.sep))}, 'OrdinalIgnoreCase') } | Stop-Process -Force`] : []),
     ];
     if (p.mode === 'installed') lines.push(`Start-Process -FilePath ${psq(p.program)} -ArgumentList '/S' -Wait`);
     const del = [...(p.mode === 'portable' ? [p.program] : []), ...p.data];

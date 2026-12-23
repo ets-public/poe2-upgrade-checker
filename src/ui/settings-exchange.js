@@ -9,13 +9,15 @@
   const num = (v) => (v == null ? '–' : v >= 100 ? Math.round(v).toLocaleString('en') : String(v));
   let data = null; // the last answer (all rows, unfiltered)
   let loading = null;
+  let gen = 0; // goes up when you change game: an answer for the game you left is dropped
   let loadedFor = null; // the game it was loaded for
 
   async function load(force) {
     if (loading) return loading;
     if (!force && data && data.ok && Date.now() - data.at < 10 * 60000) return data;
     $('#exBody').innerHTML = '<div class="dim"><span class="spinner"></span> Getting prices from poe.ninja…</div>';
-    loading = window.api.exchangeTable({}).then((d) => { data = d; loadedFor = d && d.game; return d; }).finally(() => { loading = null; });
+    const g = gen;
+    loading = window.api.exchangeTable({}).then((d) => { if (g === gen) { data = d; loadedFor = d && d.game; } return d; }).finally(() => { if (g === gen) loading = null; });
     return loading;
   }
 
@@ -66,7 +68,7 @@
   // load when the page is opened (and again for the other game)
   const tabBtn = document.querySelector('.tabs button[data-tab="exchange"]');
   if (tabBtn) tabBtn.addEventListener('click', () => show(false));
-  if (window.api.onGameChanged) window.api.onGameChanged(() => { data = null; if ($('#tab-exchange').classList.contains('active')) show(true); });
+  if (window.api.onGameChanged) window.api.onGameChanged(() => { gen++; loading = null; data = null; if ($('#tab-exchange').classList.contains('active')) show(true); });
   $('#exRefresh').addEventListener('click', () => show(true));
   let ft = null;
   $('#exFilter').addEventListener('input', () => { clearTimeout(ft); ft = setTimeout(render, 120); });

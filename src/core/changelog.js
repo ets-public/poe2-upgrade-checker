@@ -45,7 +45,8 @@ function cmp(a, b) {
   if (x.pre === y.pre) return 0;
   if (!x.pre) return 1;
   if (!y.pre) return -1;
-  return x.pre < y.pre ? -1 : 1;
+  // beta.10 is newer than beta.9: numbers in it compare as numbers
+  return x.pre.localeCompare(y.pre, 'en', { numeric: true });
 }
 
 // the notes to show after an update: every version newer than the one you last saw, up to this one

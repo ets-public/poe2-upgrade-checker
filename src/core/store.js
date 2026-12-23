@@ -50,7 +50,14 @@ class Store {
           const until = Date.now() + 200; while (Date.now() < until) { /* short wait before retrying */ }
         }
       }
-      if (!loaded && fs.existsSync(this.file + '.tmp')) { try { loaded = JSON.parse(fs.readFileSync(this.file + '.tmp', 'utf8')); } catch (_) { /* no */ } }
+      if (loaded) this.keepBackup();
+      else {
+        // a crash or power cut in the middle of saving: the copy being written, else the last good one
+        for (const ext of ['.tmp', '.bak']) {
+          try { const j = JSON.parse(fs.readFileSync(this.file + ext, 'utf8')); if (isObj(j)) { loaded = j; this.recovered = ext; break; } } catch (_) { /* not there, or damaged too */ }
+        }
+        if (loaded) { try { fs.copyFileSync(this.file, `${this.file}.unreadable-${Date.now()}`); } catch (_) { /* ignore */ } }
+      }
       if (loaded) {
         if (!isObj(loaded)) loaded = {};
         this.data = { ...this.data, ...loaded, settings: { ...this.data.settings, ...(isObj(loaded.settings) ? loaded.settings : {}) } };
@@ -329,6 +336,11 @@ class Store {
     if (this.soonTimer.unref) this.soonTimer.unref();
   }
 
+  // the last good settings file, kept next to it: made at start and then once a day
+  keepBackup() {
+    try { fs.copyFileSync(this.file, this.file + '.bak'); this.backupAt = Date.now(); } catch (_) { /* tried again next time */ }
+  }
+
   save() {
     if (this.soonTimer) { clearTimeout(this.soonTimer); this.soonTimer = null; }
     // keep the active character's stored copy in step (cheap: same objects)
@@ -337,7 +349,10 @@ class Store {
     }
     const tmp = this.file + '.tmp';
     try {
-      fs.writeFileSync(tmp, JSON.stringify(this.data, null, 2));
+      // on the disk before it takes the old file's place: without this a power cut can leave an empty file
+      const fd = fs.openSync(tmp, 'w');
+      try { fs.writeFileSync(fd, JSON.stringify(this.data)); fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
+      if (this.backupAt && Date.now() - this.backupAt > 24 * 3600 * 1000) this.keepBackup();
       // Windows: the indexer or antivirus can hold the file for a moment
       for (let i = 0; ; i++) {
         try { fs.renameSync(tmp, this.file); break; } catch (err) {

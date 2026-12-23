@@ -20,14 +20,20 @@ module.exports = function (C) {
   async function importBuild(input, opts = {}) {
     try {
       let code = String(input || '').trim();
+      // the character this build is for: reading a pobb.in link and loading Path of Building take a few
+      // seconds, and switching character meanwhile must not put this build's gear on the other one
+      let owner = C.store.data.activeProfile;
+      const MOVED = { ok: false, switched: true, error: 'You switched character while the build was loading, so nothing was changed. Import it again on the character it is for.' };
       if (!code) return { ok: false, error: 'Paste a PoB code or a pobb.in link first.' };
       const raw = pobLib.pobbinRawUrl(code);
       let source = opts.source || null;
       if (raw) {
         if (!source) source = { type: 'pobbin', url: code };
         const res = await net.fetch(raw, { headers: { 'User-Agent': C.UA } });
+        if (C.store.data.activeProfile !== owner) return MOVED;
         if (!res.ok) return { ok: false, error: `pobb.in said ${res.status} – check the link.` };
         code = (await res.text()).trim();
+        if (C.store.data.activeProfile !== owner) return MOVED;
         if (code.length > 10 * 1024 * 1024) return { ok: false, error: "That pobb.in page is too big to be a build." };
       } else if (/^https?:/i.test(code)) {
         return { ok: false, error: 'Only pobb.in links can be read directly – for other sites, copy the export code instead.' };
@@ -68,6 +74,7 @@ module.exports = function (C) {
         if (empty) C.store.setProfileGame(C.store.data.activeProfile, bg);
         else { C.store.createProfile(who0 || `${C.G(bg).short} character`, false, bg); newChar = C.store.listProfiles().find((p) => p.active).name; }
         if (bg === 'poe1') C.store.setSetting('build', 'off'); // the gear score profiles are for PoE2: PoE1 is judged by Path of Building
+        owner = C.store.data.activeProfile;
         C.store.data.lastGame = bg;
         C.stopOtherEngines(bg);
         C.gameChanged();
@@ -122,10 +129,15 @@ module.exports = function (C) {
       }
       if (r.missingBase && C.tg() === 'poe2') message += ` PoB doesn't store base Armour/Energy Shield, so ${r.missingBase} armour piece${r.missingBase === 1 ? '' : 's'} score a bit low until you copy them in game once.`;
       C.log('pob import: ' + message);
+      // an update of a linked build that you unlinked while it ran: stays unlinked
+      if (!(opts.sync && !C.store.buildSource())) C.store.setBuildSource(source ? { ...source, ...(opts.sum ? { sum: opts.sum } : {}), at: Date.now() } : null);
+      watchBuildFile();
       let engine = null;
       if (C.pobOn()) {
         try {
           const info = await C.pobEngine().ensureLoaded();
+          // on another character now: this build and its gear are saved; what follows would change the other one
+          if (C.store.data.activeProfile !== owner) return { ok: true, message, slots, engine: null, newCharacter: newChar };
           fixPobWeapons(info);
           engine = pobSummary(info);
           // the gear score (used when PoB can't judge something) gets a profile that fits this build
@@ -137,9 +149,6 @@ module.exports = function (C) {
         } catch (err) { engine = { ok: false, error: err.message }; C.log('pob: ' + err.message); }
       }
       if (newChar) { C.notifySettings('settings:changed'); C.buildTrayMenu(); }
-      // an update of a linked build that you unlinked while it ran: stays unlinked
-      if (!(opts.sync && !C.store.buildSource())) C.store.setBuildSource(source ? { ...source, at: Date.now() } : null);
-      watchBuildFile();
       return { ok: true, message, slots, engine, newCharacter: newChar };
     } catch (err) {
       C.log('pob import failed: ' + (err.stack || err));
@@ -181,19 +190,18 @@ module.exports = function (C) {
     const src = C.store.buildSource();
     if (!src) return { ok: false, error: 'This character has no linked build.' };
     const profile = C.store.data.activeProfile;
-    let input;
+    let input; let sum = null;
     if (src.type === 'file') {
       let xml;
       try { xml = readBuildFile(src.path); } catch (err) { return { ok: false, error: `Couldn't read ${path.basename(src.path)}: ${err.code === 'ENOENT' ? 'the file is gone' : err.message}` }; }
-      const sum = require('crypto').createHash('sha1').update(xml).digest('hex');
+      sum = require('crypto').createHash('sha1').update(xml).digest('hex');
       if (planner.isBuildFile(xml) ? sum === src.sum && why !== 'stage' && why !== 'skills' : xml.trim() === (C.pobXml() || '').trim()) return { ok: true, same: true, message: 'Your build is already up to date.' };
       input = xml;
     } else if (src.type === 'pobbin') input = src.url;
     else if (src.type === 'build' && src.planner) {
       try { input = fs.readFileSync(C.guideFile(), 'utf8'); } catch (_) { return { ok: false, error: 'Import the .build file again to change it (this one was imported before the app kept a copy).' }; }
     } else return { ok: false, error: 'This character has no linked build.' };
-    const r = await importBuild(input, { source: src, sync: true });
-    if (r.ok && src.type === 'file') { const cur = C.store.buildSource(); if (cur) C.store.setBuildSource({ ...cur, sum: require('crypto').createHash('sha1').update(input).digest('hex') }); }
+    const r = await importBuild(input, { source: src, sync: true, sum });
     if (C.store.data.activeProfile !== profile) return r;
     C.log(`build sync (${why}): ${r.ok ? r.message : r.error}`);
     if (r.ok) C.notifySettings('settings:changed');
@@ -267,9 +275,7 @@ module.exports = function (C) {
     const file = pick.filePaths[0];
     let xml;
     try { xml = readBuildFile(file); } catch (err) { return { ok: false, error: err.message }; }
-    const r = await importBuild(xml, { source: { type: 'file', path: file } });
-    if (r.ok) { const cur = C.store.buildSource(); if (cur) C.store.setBuildSource({ ...cur, sum: require('crypto').createHash('sha1').update(xml).digest('hex') }); }
-    return r;
+    return importBuild(xml, { source: { type: 'file', path: file }, sum: require('crypto').createHash('sha1').update(xml).digest('hex') });
   });
 
   // PoE1: a PoB export doesn't say what kind of weapon an item is; PoB itself knows

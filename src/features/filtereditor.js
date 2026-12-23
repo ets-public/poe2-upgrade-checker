@@ -17,6 +17,7 @@ const fs = require('fs');
 const path = require('path');
 const { app, ipcMain, BrowserWindow, globalShortcut, screen, shell, dialog } = require('electron');
 const F = require('../core/filterfile');
+const { onScreen } = require('../core/windowbounds');
 const folders = require('../core/gamefolders');
 
 module.exports = function (C) {
@@ -226,7 +227,8 @@ module.exports = function (C) {
   function openWindow() {
     if (win && !win.isDestroyed()) { win.show(); win.focus(); return; }
     const area = screen.getPrimaryDisplay().workArea;
-    const b = C.store.settings.filterEditorBounds || { width: 900, height: 720, x: area.x + Math.round((area.width - 900) / 2), y: area.y + 60 };
+    const saved = C.store.settings.filterEditorBounds;
+    const b = onScreen(saved, screen.getAllDisplays()) ? saved : { width: 900, height: 720, x: area.x + Math.round((area.width - 900) / 2), y: area.y + 60 };
     win = new BrowserWindow({
       ...b, minWidth: 640, minHeight: 420, show: false, frame: false, alwaysOnTop: true, skipTaskbar: false, title: 'Loot filter editor', backgroundColor: '#0e0c0a', icon: C.ICON,
       webPreferences: { preload: C.preload, contextIsolation: true, nodeIntegration: false, sandbox: true },

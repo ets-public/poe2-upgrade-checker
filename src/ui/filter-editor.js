@@ -96,6 +96,7 @@
     if (!st.file) { msg('Pick a filter first.'); return; }
     st.item = item;
     const info = await window.api.lfItem(st.file, item);
+    if (st.item !== item) return; // you've picked another one meanwhile
     if (!info.ok) { msg(info.error); return; }
     st.info = info;
     renderItem();
@@ -110,12 +111,15 @@
     return { show: !now || now.action !== 'Hide', style: now ? JSON.parse(JSON.stringify(now.styles || {})) : {} };
   }
   async function save(edit, note) {
-    const r = await window.api.lfSetEdit(st.file, st.item.baseType, edit ? { ...edit, note: note || `${st.item.baseType}: your edit` } : null);
+    const item = st.item;
+    const r = await window.api.lfSetEdit(st.file, item.baseType, edit ? { ...edit, note: note || `${item.baseType}: your edit` } : null);
     if (!r.ok) { msg(r.error); return; }
-    st.info = r;
+    // another item picked while this one was saved: this one's look must not land on it
+    const still = () => st.item === item;
+    if (still()) st.info = r;
     const d = await window.api.lfOpen(st.file);
     if (d.ok) { st.data = d; renderTierView(); renderList(); }
-    renderItem();
+    if (still()) renderItem();
     msg('Saved. Reload the filter in game to see it (Copy reload command, then Enter, Ctrl+V, Enter).');
   }
 

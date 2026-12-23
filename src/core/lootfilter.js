@@ -80,8 +80,8 @@ function signature(plan, opts = {}) {
 const START = '#===============================================================================\n# PoE Upgrade Checker:';
 const END = '#=============================== your filter ====================================';
 function merge(section, existing) {
-  let rest = String(existing || '');
-  if (rest.startsWith(START)) { const i = rest.indexOf(END); if (i >= 0) rest = rest.slice(i + END.length).replace(/^\r?\n+/, ''); }
+  let rest = String(existing || '').replace(/^\ufeff/, ''); // a BOM would end up in the middle of the file
+  if (rest.slice(0, START.length + 10).replace(/\r\n/g, '\n').startsWith(START)) { const i = rest.indexOf(END); if (i >= 0) rest = rest.slice(i + END.length).replace(/^\r?\n+/, ''); }
   return section.text + '\n' + rest;
 }
 

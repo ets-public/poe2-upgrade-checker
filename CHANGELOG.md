@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+A review of the whole app, looking for what breaks. Nothing new to learn; these are fixes.
+- **A crash or power cut can't cost you your gear and settings.** The settings file is now written to the disk in full before it replaces the old one, and the last good copy is kept next to it. A damaged file goes back to that copy by itself (and says so), instead of starting the app empty.
+- **A build never lands on the wrong character.** Importing takes a few seconds, and switching character in that time put the build, its gear or its link on the character you switched to. The import now stops and says so, or finishes on the character it was for. *Undo* after *Save as equipped* and *Where to spend* had the same mix-up.
+- **A downloaded update stays ready.** The check every 6 hours made the app forget the update it had already downloaded: *Restart to update* disappeared and the restart while the game is closed didn't happen.
+- **Uninstall really removes the app.** With an update downloaded, quitting for the uninstall also installed that update. Path of Building's helper is now stopped wherever the app is installed, so its folder can be deleted.
+- **Portable .exe:** opening it a second time deleted files the first copy was using, which broke Path of Building until a restart. *Restore from a backup* now starts the app again in the portable .exe and the AppImage.
+- **For sale no longer says "sold" when it isn't.** Only the 40 cheapest listings are read; an item priced above those was called sold or taken down. It now says it's priced above them, or gone. Prices of an item from the other game use that game's rates.
+- **Suggested prices are never above poe.ninja.** Between 1 and 5 divines, rounding to half a divine could suggest 1.5 div for something worth 1.3, or 20% too little. The note is in exalts (chaos in PoE1) when half divines are too coarse.
+- **Alerts:** a search saved from *Search history* no longer reports everything already listed as new.
+- **Where to spend** says when it stopped before every slot was searched, and doesn't show that as a finished run.
+- **Prices while poe.ninja is down:** the app keeps using the prices it has until poe.ninja is back, the website no longer remembers a short outage as *no prices for that league*, and the *Currency* page says what's wrong instead of being empty.
+- **Loot filter editor and search string builder** open on a screen you have, also after you unplug the monitor they were on. In the editor, picking another item while an edit is saved no longer puts that edit's look on it.
+- **Smaller fixes:** *1,500 ex* typed as a price is fifteen hundred, not one and a half; marking a map mod no longer brings an old map back over another item's popup; a pasted guide follows your level like a linked one; making the loot filter again from a file with Windows line ends no longer stacks a second copy; a broken trade site isn't asked again on every item; betas after beta.9 show what's new.
+
 ## 0.5.11 - 2026-12-23
 - **League start is ready for PoE2 1.0 and PoE1 3.30.** The PoE2 route still had the three interludes 1.0 removed. It now has Acts 5 and 6, from Oriath Harbour to the Nexus of Nightmare, with every passive point, Spirit, life and resistance reward (24 passive points and 100 Spirit in all), the skippable bosses marked, and the last ascendancy points and the Expedition bosses' permanent bonuses on the Endgame tab. The PoE1 route was checked against 3.30's patch notes; last league's own quest is gone from it.
 - **Path of Building 2 0.27.0**, with its 1.0 fixes (many trap, minion and new-class skills now show their real damage). That version moved the campaign's permanent rewards from the Configuration tab to the passive tree, so a build saved before it would have been judged up to 100 Spirit and 10% of each elemental resistance short. The app adds the rewards a character of your level has to such a build, and says so on *My gear*. A build that has them on its tree is left exactly as it is.

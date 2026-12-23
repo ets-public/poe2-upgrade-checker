@@ -20,8 +20,9 @@ module.exports = function (C) {
       for (const u of urls) {
         try { const d = await C.getJson(u); ninjaCache.set(key, { at: Date.now(), data: d }); return d; } catch (err) { lastErr = err; }
       }
+      // keep using the older answer, and ask again in 2 minutes
+      if (hit && hit.data) { ninjaCache.set(key, { at: Date.now() - NINJA_TTL + 2 * 60000, data: hit.data }); return hit.data; }
       ninjaCache.delete(key);
-      if (hit && hit.data) return hit.data; // keep using the older answer
       throw lastErr || new Error('poe.ninja unreachable');
     })();
     ninjaCache.set(key, { p, data: hit && hit.data });
@@ -108,6 +109,7 @@ module.exports = function (C) {
       const league = await C.ninjaLeague();
       const all = await ninjaGet([C.ninjaLib.allExchangeUrl(league, game)]);
       const answers = all && all.types && typeof all.types === 'object' ? Object.values(all.types).filter(Boolean) : [];
+      if (!answers.length) return { ok: false, error: (all && all.error) || 'poe.ninja has no exchange prices right now. Try again in a few minutes.' };
       const filter = opts && typeof opts.filter === 'string' ? opts.filter.slice(0, 60) : '';
       const rows = exchangeLib.table(answers, C.G(game), { filter, limit: 400 });
       return { ok: true, league, game, unit: C.G(game).baseShort, baseName: exchangeLib.baseNameOf(C.G(game).base), rows, at: Date.now() };

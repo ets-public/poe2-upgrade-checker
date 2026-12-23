@@ -238,7 +238,7 @@ const INFO_HOSTS = /^https:\/\/(www\.poewiki\.net|www\.poe2wiki\.net|poedb\.tw|p
 const isInfoPage = (url) => typeof url === 'string' && INFO_HOSTS.test(url);
 
 // a price note to list the item at (pasted by the player into the item's note in a premium stash tab):
-// a little under poe.ninja so it sells, in divines when it's worth one or more, else the game's base currency.
+// a little under poe.ninja so it sells, in divines when it's worth one or more and a half or whole number of them is close enough, else the game's base currency.
 // The note's price is for the whole stack.
 const FULL = { ex: 'exalted', chaos: 'chaos' };
 function sellNote(p, opts) {
@@ -247,7 +247,15 @@ function sellNote(p, opts) {
   const div = p.totalDiv != null ? p.totalDiv * cut : null;
   const base = p.total != null ? p.total * cut : null;
   let amt; let cur; let short;
-  if (div != null && div >= 1) { amt = div >= 10 ? Math.round(div) : Math.round(div * 2) / 2; cur = 'divine'; short = 'div'; }
+  // half and whole divines, unless rounding to them would put it above poe.ninja's price or more than
+  // 5% off the price we want: then in the base currency, which can say it exactly
+  let inDiv = null;
+  if (div != null && div >= 1) {
+    const r = div >= 10 ? Math.round(div) : Math.round(div * 2) / 2;
+    if (r <= p.totalDiv && Math.abs(r - div) <= div * 0.05 + 1e-9) inDiv = r;
+    else if (!(base != null && base >= 20)) inDiv = Math.floor(div * 2) / 2;
+  }
+  if (inDiv != null) { amt = inDiv; cur = 'divine'; short = 'div'; }
   else if (base != null && base >= 1) { amt = base >= 20 ? Math.round(base) : Math.max(1, Math.floor(base)); cur = FULL[p.unit] || p.unit; short = p.unit; }
   else return null; // worth less than one base currency: vendor it
   return { amount: amt, currency: cur, note: `~price ${amt} ${cur}`, text: `${amt} ${short}${p.stack > 1 ? ` for the stack of ${p.stack}` : ''}` };

@@ -331,9 +331,7 @@ function openSettings() {
   if (settingsWin && !settingsWin.isDestroyed()) { settingsWin.show(); settingsWin.focus(); return; }
   // reopen where you left it (e.g. maximized on your second monitor)
   const saved = store.settings.settingsBounds;
-  const onScreen = saved && screen.getAllDisplays().some((d) => {
-    const a = d.workArea; return saved.x >= a.x - 50 && saved.y >= a.y - 50 && saved.x < a.x + a.width - 100 && saved.y < a.y + a.height - 100;
-  });
+  const onScreen = require('./core/windowbounds').onScreen(saved, screen.getAllDisplays());
   settingsWin = new BrowserWindow({
     width: onScreen ? saved.width : 1240, height: onScreen ? saved.height : 860, ...(onScreen ? { x: saved.x, y: saved.y } : {}),
     minWidth: 640, minHeight: 480,
@@ -382,6 +380,7 @@ app.whenReady().then(() => {
   store = new Store(app.getPath('userData'));
   C.shownGame = store.activeGame();
   store.onError = (err) => log('could not save settings: ' + err.message);
+  if (store.recovered) setTimeout(() => log(`settings file was damaged; loaded the earlier copy ${store.recovered} (the damaged one was kept as poe2-upgrade-checker.json.unreadable-*)`), 0);
   if (store.loadError) setTimeout(() => log(`settings file couldn't be read (${store.loadError}); a copy was kept as poe2-upgrade-checker.json.unreadable-*`), 0);
   // Don't pop up for whatever happened to be on the clipboard at launch.
   C.clipRead().then((t) => { lastClip = t; C.clipReady = true; });

@@ -4,6 +4,7 @@
 const path = require('path');
 const { BrowserWindow, screen, ipcMain, globalShortcut, net } = require('electron');
 const trade = require('../core/trade');
+const { onScreen } = require('../core/windowbounds');
 const listingLib = require('../core/listing');
 const ROOT = path.join(__dirname, '..'); // src
 
@@ -86,10 +87,7 @@ module.exports = function (C) {
     const area = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
     const w = 600; const h = Math.min(860, area.height - 40);
     const saved = C.store.settings.resultsBounds;
-    const onScreen = saved && screen.getAllDisplays().some((d) => {
-      const a = d.workArea; return saved.x >= a.x - 50 && saved.y >= a.y - 50 && saved.x < a.x + a.width - 100 && saved.y < a.y + a.height - 100;
-    });
-    const b = onScreen ? saved : { width: w, height: h, x: area.x + area.width - w - 20, y: area.y + 20 };
+    const b = onScreen(saved, screen.getAllDisplays()) ? saved : { width: w, height: h, x: area.x + area.width - w - 20, y: area.y + 20 };
     resultsWin = new BrowserWindow({
       width: b.width, height: b.height, x: b.x, y: b.y,
       title: 'Trade results', icon: C.ICON, autoHideMenuBar: true, backgroundColor: '#14110f', alwaysOnTop: true,

@@ -8,6 +8,7 @@
 const path = require('path');
 const { ipcMain, BrowserWindow, globalShortcut, screen } = require('electron');
 const R = require('../core/regexbuild');
+const { onScreen } = require('../core/windowbounds');
 const { testSafe } = require('../core/regextest');
 const mods = require('../core/regexmods');
 const mapLib = require('../core/mapcheck');
@@ -87,7 +88,8 @@ module.exports = function (C) {
   function openWindow() {
     if (win && !win.isDestroyed()) { win.show(); win.focus(); win.webContents.send('rx:refresh'); return; }
     const area = screen.getPrimaryDisplay().workArea;
-    const b = C.store.settings.regexBuilderBounds || { width: 760, height: 720, x: area.x + Math.round((area.width - 760) / 2), y: area.y + 60 };
+    const saved = C.store.settings.regexBuilderBounds;
+    const b = onScreen(saved, screen.getAllDisplays()) ? saved : { width: 760, height: 720, x: area.x + Math.round((area.width - 760) / 2), y: area.y + 60 };
     win = new BrowserWindow({
       ...b, minWidth: 560, minHeight: 420, show: false, frame: false, alwaysOnTop: true, skipTaskbar: false, title: 'Search string builder', backgroundColor: '#0e0c0a', icon: C.ICON,
       webPreferences: { preload: C.preload, contextIsolation: true, nodeIntegration: false, sandbox: true },

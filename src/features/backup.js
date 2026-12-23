@@ -60,7 +60,10 @@ module.exports = function (C) {
     C.store.data = u.data;
     C.store.save();
     C.log(`backup: restored from ${r.filePaths[0]}; restarting`);
-    app.relaunch();
+    // the portable .exe and the AppImage run from a temporary copy that's gone once the app quits:
+    // start the file you opened
+    const program = process.env.PORTABLE_EXECUTABLE_FILE || process.env.APPIMAGE;
+    app.relaunch(program ? { execPath: program, args: process.argv.slice(1) } : undefined);
     app.exit(0);
     return { ok: true };
   });

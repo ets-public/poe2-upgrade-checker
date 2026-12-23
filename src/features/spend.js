@@ -149,7 +149,7 @@ module.exports = function (C) {
     loadRuns();
     const last = spendRuns[runKey()];
     const want = { mode: C.pobOn() ? 'pob' : C.gearScoreOn() ? 'gear' : null, budget: C.trade.budgetLabel(C.budgetNow(), C.tg()), league: C.shownLeague() || null };
-    if (!force && last && Date.now() - last.at < REUSE && last.mode === want.mode && last.budget === want.budget && (!want.league || last.league === want.league)) {
+    if (!force && last && !last.stopped && Date.now() - last.at < REUSE && last.mode === want.mode && last.budget === want.budget && (!want.league || last.league === want.league)) {
       return { ok: true, reused: true, ...forPage(last) };
     }
     // Path of Building when your build is loaded; otherwise (PoE2) the gear score
@@ -157,16 +157,19 @@ module.exports = function (C) {
     if (!mode) return { ok: false, error: C.tg() === 'poe1' ? 'Load your Path of Building build on My gear first: PoE1 items are judged by Path of Building.' : 'Load your Path of Building build on My gear, or pick a build for the gear score (Build & stats), first.' };
     spendBusy = true;
     const game = C.tg(); const key = runKey();
+    // another character (of the same game too): its gear and build aren't the ones this run is about
+    const moved = () => (!C.sameGame() ? C.SWITCHED() : runKey() !== key ? { ok: false, switched: true, error: 'You switched character while this was running, so it was stopped. Run it again for this one.' } : null);
     try {
       let d;
       try { d = await C.loadTradeData(false); } catch (err) { return { ok: false, error: 'Could not load trade site data: ' + (err.message || err) }; }
       await C.refreshDivineRate(false);
-      if (!C.sameGame()) return C.SWITCHED();
+      if (moved()) return moved();
       const league = C.pickLeague(d);
       const budget = C.budgetNow();
       const div = C.store.settings.divineRate > 0 ? C.store.settings.divineRate : null;
       const rates = { ...(C.store.settings.currencyRates || {}), ...(div ? { divine: div } : {}) };
       if (mode === 'pob') await C.pobEngine().ensureLoaded();
+      if (moved()) return moved();
       const w = C.store.equipped.Weapon; const off = C.store.equipped.Offhand;
       const slots = SPEND_SLOTS.filter((sl) => !(sl === 'Offhand' && w && w.twoHanded && !(off && /quiver/i.test(off.itemClass || ''))));
       // jewels: when your tree has jewel sockets, Path of Building's jewel search (each listing is tried
@@ -179,6 +182,7 @@ module.exports = function (C) {
       let sent = 0;
       const sendRows = () => { while (sent < rows.length) { const { search, ...shown } = rows[sent++]; spendProgress({ row: JSON.parse(JSON.stringify(shown)), mode, total: slots.length }); } };
       for (let i = 0; i < slots.length; i++) {
+        if (moved()) return moved(); // also after a slot with nothing listed
         sendRows();
         const target = slots[i];
         spendProgress({ slot: target, done: i, total: slots.length });
@@ -229,7 +233,7 @@ module.exports = function (C) {
           row.candidates = cand.slice(0, 6);
           if (!row.best) row.noneBetter = true;
         } catch (err) { row.error = err.message || String(err); C.log('spend: ' + target + ': ' + row.error); }
-        if (!C.sameGame()) { stopped = C.SWITCHED().error; break; }
+        if (moved()) return moved(); // the slot just read was judged with the other character
       }
       sendRows();
       spendProgress({ slot: null, done: slots.length, total: slots.length, pairs: true });
@@ -239,9 +243,10 @@ module.exports = function (C) {
       if (mode === 'pob' && short.length && !stopped) {
         try { pairs = await resistPairs(rows, short); } catch (err) { C.log('spend pairs: ' + err.message); }
       }
+      if (moved()) return moved();
       rows.sort((a, b) => ((b.best ? b.best.value : -1e9) - (a.best ? a.best.value : -1e9)));
       const run = { at: Date.now(), mode, league, budget: C.trade.budgetLabel(budget, game), unit: C.G(game).baseShort, divineRate: div, rows, pairs, short: mode === 'pob' ? short : [], stopped };
-      if (spendRuns[key] && !spendRuns[key].partial) prevRuns[key] = slimRun(spendRuns[key]);
+      if (spendRuns[key] && !spendRuns[key].stopped) prevRuns[key] = slimRun(spendRuns[key]);
       spendRuns[key] = run;
       saveRuns();
       spendProgress({ done: slots.length, total: slots.length, finished: true });
