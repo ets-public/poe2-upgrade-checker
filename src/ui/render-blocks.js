@@ -155,7 +155,7 @@
         <li><b>pts</b> is Path of Building's score: the % change to your damage and effective HP (weighted as set on Build &amp; stats), plus half a point per resistance point toward your cap.</li>
         <li><span class="vchip up">UPGRADE</span> clearly better · <span class="vchip up">SMALL UPGRADE</span> a little better · <span class="vchip same">SIDEGRADE</span> about the same · <span class="vchip down">DOWNGRADE</span> worse ·
           <span class="vchip risky">UPGRADE, BUT…</span> better, but it costs reservation, links or a resistance below the cap ·
-          <span class="vchip down">LOSES RESISTANCE</span> a resistance drops off the cap · <span class="vchip down">LOSES DAMAGE</span> your damage drops. Both go to the bottom of the results.</li>
+          <span class="vchip down">LOSES RESISTANCE</span> a resistance drops off the cap (turn off <b>Lost resistance decides the verdict</b> on My gear → Priorities to get the overall verdict with the loss as a warning) · <span class="vchip down">LOSES DAMAGE</span> your damage drops. Both go to the bottom of the results.</li>
         <li>Rings are compared with your weakest ring, jewels in each of your sockets, flasks in your flask slots. Cluster and timeless jewels aren't judged yet (the ones in your build are counted).</li>
         ${opts.pobOn ? '' : '<li><b>No build loaded:</b> paste your Path of Building Community export on My gear, or items get no verdict.</li>'}
       </ul></div>`;
@@ -173,7 +173,7 @@
           <span class="vchip same">SIDEGRADE</span> within 2 ·
           <span class="vchip down">DOWNGRADE</span> −3 or worse ·
           <span class="vchip risky">UPGRADE, BUT…</span> better, but it costs Spirit or reservation, links, a resistance below the cap, or minion levels ·
-          <span class="vchip down">LOSES RESISTANCE</span> a resistance drops off the cap, or further under it ·
+          <span class="vchip down">LOSES RESISTANCE</span> a resistance drops off the cap, or further under it (unless <b>Lost resistance decides the verdict</b> is off on My gear → Priorities) ·
           <span class="vchip down">LOSES DAMAGE</span> your damage drops (when <b>Never lose damage</b> is on); both go to the bottom of the results.</li>
         ${opts.pobOn
     ? `<li><b>The verdicts use your whole build.</b> Path of Building knows your passive tree, skill gems and Configuration, so the verdict and the PoB line under each listing show the real change to your damage, effective HP and resistances${opts.where ? `. The gear score is tuned on the ${opts.where}` : ''}.</li>`

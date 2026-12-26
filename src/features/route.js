@@ -180,8 +180,10 @@ module.exports = function (C) {
     C.store.setSetting('routeChars', { ...all, [g]: Object.fromEntries(names.map((n) => [n, mine[n]])) });
   }
 
-  // the log is read while following your zones, or to switch the app's character for you
-  const readsLog = () => !!opts().follow || !!C.store.settings.autoSwitchChar;
+  // the log is read while following your zones, to switch the app's character for you, or for your
+  // level when a guide build follows it (My gear → Stage: Follow my level)
+  const followsLevel = () => { try { return !!(C.followsLevel && C.followsLevel()); } catch (_) { return false; } };
+  const readsLog = () => !!opts().follow || !!C.store.settings.autoSwitchChar || followsLevel();
   // a line named the character playing (levelled up, got a quest reward): the app's character for it
   function named(g, name, why, replay, notName) { if (!replay && C.characterFromLog) { try { C.characterFromLog(g, name, why, notName); } catch (err) { C.log('characters: ' + err.message); } } }
 
@@ -190,6 +192,7 @@ module.exports = function (C) {
     const steps = routeLib.flatten(route);
     const following = !!opts().follow;
     let changed = false;
+    let levelSeen = false;
     let lastArea = null;
     for (const line of text.split(/\r?\n/)) {
       const e = routeLib.parseLine(line);
@@ -204,11 +207,13 @@ module.exports = function (C) {
       if (!following) {
         // only reading the log to switch the app's character: the names, nothing about the route
         if (e.kind === 'level' || (e.kind === 'named' && e.how === 'reward')) { noteSeen(g, e); named(g, e.character, e.kind === 'level' ? `level ${e.level}` : e.how, replay); changed = true; }
+        if (e.kind === 'level') levelSeen = true;
         continue;
       }
       if (e.kind === 'login') { setSession(g, { who: 'unknown', by: 'login', why: e.why }, replay); changed = true; continue; }
       if (e.kind === 'level' || e.kind === 'named') {
         noteSeen(g, e);
+        if (e.kind === 'level') levelSeen = true;
         const p = progress(g);
         const owner = p.character;
         const sure = e.kind === 'level' || e.how === 'reward'; // a death can be a party member's
@@ -273,6 +278,8 @@ module.exports = function (C) {
     }
     if (replay) trace('catch-up', { area: lastArea && lastArea.area, areaLevel: lastArea && lastArea.areaLevel, step: stepInfo(steps, progress(g).current), level: progress(g).level || null, character: progress(g).character || null, session: session(g) });
     if (changed) push();
+    // a level-up (or, catching up at the start, the last one): a guide following your level moves with it
+    if (levelSeen && C.levelFromLog) { try { C.levelFromLog(g); } catch (err) { C.log('level from log: ' + err.message); } }
   }
 
   function poll() {

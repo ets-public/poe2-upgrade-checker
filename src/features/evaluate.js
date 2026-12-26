@@ -87,7 +87,11 @@ module.exports = function (C) {
       }
       // resistances matter most: losing them (off the cap or further under it) is its own verdict
       const lost = ch ? (ch.res || []).filter((x) => x.from != null && x.delta < 0 && x.under && (x.el !== 'chaos' || (!C.pobCI() && (C.pobPriorities().chaos || !x.wasUnder)))) : [];
-      if (lost.length && !r.isEquipped) r.verdict = 'resloss';
+      // (or, with "lost resistance decides the verdict" off, a warning under the overall verdict)
+      if (lost.length && !r.isEquipped) {
+        if (C.pobPriorities().resVerdict !== false) r.verdict = 'resloss';
+        else if (r.verdict === 'upgrade' || r.verdict === 'small') r.verdict = 'risky';
+      }
       r.resRank = lost.length ? -1 : ch && (ch.res || []).some((x) => x.wasUnder && !x.under) ? 2 : ch && (ch.res || []).some((x) => x.wasUnder && x.delta > 0) ? 1 : 0;
     }
     // how much each changed stat matters to the build (for colours / top changes)

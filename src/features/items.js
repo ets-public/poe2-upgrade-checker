@@ -70,6 +70,8 @@ module.exports = function (C) {
     const game = C.tg();
     // the League start tab and overlay: the character's build (its PoE1 quest gems), its linked name
     try { if (C.routePush) setTimeout(() => C.routePush(), 0); } catch (_) { /* not started yet */ }
+    // this character's guide may follow its level (read from the game's log)
+    try { if (C.routeLogNeedChanged) setTimeout(() => C.routeLogNeedChanged(), 0); } catch (_) { /* not started yet */ }
     C.watchBuildFile();
     if (game === shownGame) { C.pobSync(); C.refreshAll(); C.buildTrayMenu(); C.finishImport(); return; }
     const from = shownGame; shownGame = game;
