@@ -111,7 +111,7 @@ function buildGearQuery(item, opts) {
   const weights = opts.weights || [];
   const sources = statSources(item);
   const all = (opts.statIndex && opts.statIndex.all) || [];
-  const filters = []; const used = new Set(); let current = 0; const equipment = {}; const parts = []; const core = [];
+  const filters = []; const used = new Set(); let current = 0; const equipment = {}; const parts = []; const core = []; const minor = [];
   const scale = 100; // trade weights are easier as whole numbers
   for (const w of weights) {
     const isBase = /^\^\\\[/.test(w.test.source); // [Base] / [Weapon] stats aren't trade mods
@@ -143,7 +143,9 @@ function buildGearQuery(item, opts) {
       const cond = COND.test(e.text);
       filters.push({ id: e.id, value: { weight: Math.round(ww * (cond ? 0.6 : 1) * 100) / 100 }, disabled: false });
     }
-    if (w.imp >= 4 && w.key !== null) core.push({ w, ids: ids.filter((e) => !/\b(if you've|while|when|recently)\b/i.test(e.text)) });
+    const plain = ids.filter((e) => !/\b(if you've|while|when|recently)\b/i.test(e.text));
+    if (w.imp >= 4 && w.key !== null) core.push({ w, ids: plain });
+    else if (plain.length) minor.push({ w, ids: plain });
     // what your item scores on it (runes left out: a listing usually comes without yours)
     // (conditional mods count less on your item too, as they do in the search)
     let own = sources.filter((x) => x.source !== 'socket' && w.test.test(x.key)).reduce((a, x) => a + x.value * (COND.test(x.key) ? 0.6 : 1), 0);
@@ -179,14 +181,18 @@ function buildGearQuery(item, opts) {
   // smallest form, for when the trade site says the query is too complex (logged out it allows
   // very few filters): just "has N of your key stats at a decent roll"; listings are still scored
   // by your gear score in the results window
-  if (opts.countOnly && keyStats.length) {
+  // (a build with no key stat for this slot, such as a jewel: its heaviest stats instead. A weight
+  // group is no fallback: signed out, the trade site refuses every one, even with one stat)
+  const countStats = keyStats.length ? keyStats : minor.sort((a, b) => b.w.imp - a.w.imp).slice(0, 5);
+  const ownCount = keyStats.length ? ownCore : countStats.filter((c) => sources.some((x) => x.source !== 'socket' && c.w.test.test(x.key) && x.value > 0)).length;
+  if (opts.countOnly && countStats.length) {
     const cf = [];
-    for (const c of keyStats) { const e = c.ids.find((x) => x.type === 'explicit') || c.ids[0]; cf.push({ id: e.id, value: { min: Math.max(1, Math.floor(c.w.cap * 0.5)) }, disabled: false }); }
-    query.stats = [{ type: 'count', value: { min: Math.max(1, Math.min(3, ownCore || 2, cf.length)) }, filters: cf }];
+    for (const c of countStats) { const e = c.ids.find((x) => x.type === 'explicit') || c.ids[0]; cf.push({ id: e.id, value: { min: Math.max(1, Math.floor(c.w.cap * 0.5)) }, disabled: false }); }
+    query.stats = [{ type: 'count', value: { min: Math.max(1, Math.min(3, ownCount || 2, cf.length)) }, filters: cf }];
   }
   const excluded = opts.countOnly ? 0 : addExcludeGroup(query, opts.ignoreRules, opts.statIndex);
   // best for your build first (within your price range); the results window can re-sort by price
-  return { body: { query, sort: opts.countOnly ? { price: 'asc' } : { 'statgroup.0': 'desc' } }, countOnly: !!(opts.countOnly && keyStats.length), current, groupMin, filters: kept.length, dropped: filters.length - kept.length, parts, excluded, keyStats: keyStats.map((c) => c.w.label), needCore };
+  return { body: { query, sort: opts.countOnly ? { price: 'asc' } : { 'statgroup.0': 'desc' } }, countOnly: !!(opts.countOnly && countStats.length), current, groupMin, filters: kept.length, dropped: filters.length - kept.length, parts, excluded, keyStats: (opts.countOnly ? countStats : keyStats).map((c) => c.w.label), needCore };
 }
 
 // Budget: { max, currency: 'divine'|'exalted'|'chaos', divineRate? }

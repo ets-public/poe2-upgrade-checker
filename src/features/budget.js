@@ -135,13 +135,17 @@ module.exports = function (C) {
     // the trade site refused the search for your build ("too complex") even at its smallest: the plain
     // "same stats or better" search, which it still takes, instead of nothing. Its listings are judged
     // for your build all the same.
-    let refused = false;
+    let refused = false; let pobWeightRefused = false;
     if (mode === 'pob') {
+      let weightRefused = false;
       try {
         const r = await C.pobSearch(item, pobSlot, league, budget, opts);
-        if (r && r.tooComplex) refused = true;
+        if (r && r.tooComplex) { refused = true; weightRefused = !!r.weightRefused; }
         else if (r) return { ...base, ...r };
       } catch (err) { C.log('pob search: ' + (err.stack || err)); }
+      // signed out, the trade site refuses any weighted search: the gear-score search has a form without
+      // weights ("has N of your key stats at a good roll"), so use that before "same stats or better"
+      if (weightRefused && C.gearScoreOn() && !/unique/i.test(item.rarity || '')) { refused = false; pobWeightRefused = true; }
       mode = refused || !C.gearScoreOn() || /unique/i.test(item.rarity || '') ? 'similar' : 'gear'; // fall back
     }
     if (mode === 'gear') {
@@ -157,7 +161,10 @@ module.exports = function (C) {
       const SIZES = trade.GEAR_SEARCH_SIZES;
       // start at the size the trade site accepted last time, so we don't spend searches on ones it rejects
       const sizeKey = (await C.signedIn()) ? 'signed' : 'anon';
-      let size = trade.startSize(C.store.settings.gearSearchSize, sizeKey, SIZES.length); let shrunk = size > 0;
+      let size = trade.startSize(C.store.settings.gearSearchSize, sizeKey, SIZES.length);
+      // signed out, the trade site refuses weighted searches: go straight to the form without a weight group
+      if (sizeKey === 'anon' && C.weightRefusedAt) size = SIZES.length - 1;
+      let shrunk = size > 0; let hadComplex = pobWeightRefused;
       for (; level < LEVELS.length; level++) {
         for (;;) {
           q = trade.buildGearQuery(item, { ...opts, weights, ...LEVELS[level], ...SIZES[size] });
@@ -165,7 +172,8 @@ module.exports = function (C) {
           trade.applyBudget(q.body, budget, C.tg());
           r = await C.runSearch(league, q.body, `gear L${level}${size ? ` size${size}` : ''}`, { shrinkable: size < SIZES.length - 1 });
           if (!(r && r.tooComplex) || size >= SIZES.length - 1) break;
-          size++; shrunk = true;
+          hadComplex = true;
+          size = r.weightRefused ? SIZES.length - 1 : size + 1; shrunk = true;
           C.setGameSetting('gearSearchSize', trade.rememberSize(C.store.settings.gearSearchSize, sizeKey, size));
         }
         if (r && r.tooComplex) { refused = true; break; }
@@ -175,6 +183,9 @@ module.exports = function (C) {
         await new Promise((res) => setTimeout(res, 700));
       }
       if (level >= LEVELS.length) level = LEVELS.length - 1;
+      // the trade site said "too complex" and the smaller form worked: the app fixed it itself
+      // (runSearch counts the ones it fixed by dropping filters: r.shrunk)
+      if (r && r.ok && !refused && hadComplex && !r.shrunk && C.usage && C.usage.complex) C.usage.complex('fixed');
       if (r && r.ok && !refused) {
         await C.openIfAny(r, {
           item, mode: 'gear', body: q.body, searchKey: C.searchKey(q.body),

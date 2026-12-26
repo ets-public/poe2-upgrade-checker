@@ -211,6 +211,8 @@ const C = {
   get resultsState() { return M.results.resultsState; },
   get resultsWin() { return M.results.resultsWin; },
   get runSearch() { return M.search.runSearch; },
+  get weightRefusedAt() { return M.search.weightRefusedAt; },
+  get WEIGHT_SIGN_IN() { return M.search.WEIGHT_SIGN_IN; },
   get sameGame() { return M.pob.sameGame; },
   get sameKey() { return M.hotkeys.sameKey; },
   get keyClash() { return M.hotkeys.keyClash; },

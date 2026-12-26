@@ -390,6 +390,8 @@ module.exports = function (C) {
     const SIZES = [30, 15, 10, 7, 5, 3];
     const sizeKey = (await C.signedIn()) ? 'signed' : 'anon';
     let size = trade.startSize(C.store.settings.pobSearchSize, sizeKey, SIZES.length);
+    // signed out, the trade site refuses weighted searches (seen this session): don't spend a search on it
+    if (sizeKey === 'anon' && C.weightRefusedAt) return { ok: false, tooComplex: true, weightRefused: true, error: C.WEIGHT_SIGN_IN };
     let r = null; let body = null;
     for (;;) {
       body = JSON.parse(JSON.stringify(all));
@@ -399,10 +401,12 @@ module.exports = function (C) {
       delete body.engine;
       trade.applyBudget(body, budget, tg());
       r = await C.runSearch(league, body, `pob ${slot}${size ? ` size${size}` : ''}`, { shrinkable: size < SIZES.length - 1 });
-      if (!(r && r.tooComplex) || size >= SIZES.length - 1) break;
+      // signed out, the trade site refuses any weighted search: a smaller one would be refused too
+      if (!(r && r.tooComplex) || r.weightRefused || size >= SIZES.length - 1) break;
       size++;
       setGameSetting('pobSearchSize', trade.rememberSize(C.store.settings.pobSearchSize, sizeKey, size));
     }
+    if (r && r.weightRefused) return { ok: false, tooComplex: true, weightRefused: true, error: r.error };
     if (r && r.tooComplex) return { ok: false, tooComplex: true, error: `The trade site says this search has too many filters.${(await C.signedIn()) ? '' : ' Signing in to pathofexile.com (Settings → Trade site account) raises the limit.'}` };
     if (!r || !r.ok) return r;
     // Path of Building's own way past the trade site's 10,000 cap: the site stops counting there and

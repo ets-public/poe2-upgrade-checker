@@ -293,6 +293,9 @@ module.exports = function (C) {
   // when a search last went out (the follow-ups wait until you've stopped searching for a while)
   let lastSearchAt = 0;
   const searchIdleMs = () => Date.now() - lastSearchAt;
+  // the last time the trade site refused a weighted search because you're signed out (0 = not seen)
+  let weightRefusedAt = 0;
+  const WEIGHT_SIGN_IN = 'The trade site only takes searches weighted for your build when you\'re signed in to pathofexile.com (Settings → Trade site account).';
   async function runSearch(league, body, label, o = {}) {
     const game = o.game || C.tg();
     if (!o.background) lastSearchAt = Date.now();
@@ -338,6 +341,20 @@ module.exports = function (C) {
     // matter least and try again, a few times at most (each try is a search under the rate limit).
     // Not for background checks (an alert on a different search would be a different alert).
     const tries = o.shrunk || 0;
+    // Signed out, the trade site (since PoE2 1.0) refuses every weighted search, even one with a
+    // single stat, with "too complex... Logging in will increase this limit" (checked 2026-12-26).
+    // Dropping filters can't help then, and each try costs a search: tell the caller at once, so it
+    // can switch to a search without a weight group.
+    const weighted = (body.query.stats || []).some((g) => /^weight/.test(g.type || '') && (g.filters || []).some((f) => !f.disabled));
+    if (complex && weighted && !(await C.signedIn())) {
+      weightRefusedAt = Date.now();
+      C.log(`search ${label || ''}: signed out, the trade site refuses weighted searches`);
+      if (!o.background && C.usage && !o.shrinkable) {
+        C.usage.problem('trade', 'complex');
+        if (C.usage.complex) C.usage.complex(trade.searchArea(label));
+      }
+      return { ok: false, league, tooComplex: true, weightRefused: true, error: WEIGHT_SIGN_IN };
+    }
     const smaller = complex && !o.shrinkable && !o.background && tries < 4 ? trade.shrinkQuery(body) : null;
     if (smaller) {
       C.log(`search ${label || ''}: too many filters (${trade.statFilterCount(body)} stat filters), trying ${trade.statFilterCount(smaller)}`);
@@ -395,6 +412,8 @@ module.exports = function (C) {
     get tradeWin() { return tradeWin; }, set tradeWin(v) { tradeWin = v; },
     tradePage,
     runSearch,
+    get weightRefusedAt() { return weightRefusedAt; },
+    WEIGHT_SIGN_IN,
     openIfAny,
     searchKey,
   };

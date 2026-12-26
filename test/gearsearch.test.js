@@ -15,15 +15,20 @@ test('gear search sizes shrink step by step and end in the count-only search a l
   assert.deepStrictEqual(T.GEAR_SEARCH_SIZES.map(shape), ['weight:24:mixed count:10:mixed', 'weight:12:explicit count:5:explicit', 'weight:10:explicit', 'weight:6:explicit', 'count:5:explicit']);
 });
 
-test('gear search sizes: the smallest stays at 6 filters when the slot has no key stats to count', () => {
+test('gear search sizes: with no key stats, the smallest counts the heaviest stats (signed out, any weight group is refused)', () => {
   const texts = ['Minions deal #% increased Damage', '# to maximum Energy Shield', '# to maximum Life', '# to maximum Mana', '#% to Fire Resistance', '#% to Cold Resistance', '#% to Lightning Resistance', '# to Intelligence'];
   const ix = T.buildStatIndex({ result: ['explicit', 'implicit'].map((type) => ({ id: type, entries: texts.map((text, i) => ({ id: `${type}.s${i}`, text, type })) })) });
   const ring = parseItem('Item Class: Rings\nRarity: Rare\nPlague Circle\nIron Ring\n--------\nItem Level: 80\n--------\nMinions deal 27% increased Damage');
   const minor = gear.searchWeights('Ring', { build: 'djinn-varashta' }).map((w) => ({ ...w, imp: 1 }));
   const smallest = T.GEAR_SEARCH_SIZES[T.GEAR_SEARCH_SIZES.length - 1];
   const q = T.buildGearQuery(ring, { weights: minor, statIndex: ix, ...smallest });
-  assert.strictEqual(q.countOnly, false);
-  assert.deepStrictEqual(q.body.query.stats[0].filters.map((f) => f.id.split('.')[0]), Array(6).fill('explicit'));
+  assert.strictEqual(q.countOnly, true);
+  assert.deepStrictEqual(q.body.query.stats.map((g) => g.type), ['count'], 'no weight group left');
+  const cf = q.body.query.stats[0].filters;
+  assert.ok(cf.length >= 1 && cf.length <= 5);
+  assert.ok(cf.every((f) => f.id.startsWith('explicit.') && f.value.min >= 1), 'each at a decent roll');
+  assert.ok(q.body.query.stats[0].value.min >= 1 && q.body.query.stats[0].value.min <= cf.length);
+  assert.deepStrictEqual(q.body.sort, { price: 'asc' });
 });
 
 test('the accepted search size is kept for a day, not for good (old plain numbers are ignored)', () => {

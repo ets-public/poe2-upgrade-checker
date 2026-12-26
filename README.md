@@ -255,7 +255,7 @@ Searches show their listings in a **results window** (always on top) instead of 
 - **Saved searches** (Find upgrades page): run a saved search again with one click. It shows how many are listed now, e.g. "31 listed (+6 since last time)".
 - **Alerts:** tick **Alert** on a saved search and choose how often to check. New listings give a Windows notification; click it to see them. Checks are spaced out to respect the trade site's rate limits.
 - **Results window:** Esc hides it, and **Ctrl+Shift+D** (changeable in Settings) shows it again. It remembers its size and position, and comes back to the front when you search from the app.
-- **Trade site account (optional):** Settings → Trade site account opens the pathofexile.com login inside the app. Signed in, searches can be bigger (more weighted stats) and *Travel to hideout* works from the app.
+- **Trade site account (optional):** Settings → Trade site account opens the pathofexile.com login inside the app. Signed in, searches can be bigger and weighted for your build (signed out, the trade site takes no weighted searches since PoE2 1.0, so the app searches for your key stats at a good roll instead), and *Travel to hideout* works from the app.
 - **Searches pace themselves** to the trade site's rate limits (read from its replies), so you don't get locked out for a minute.
 - **Settings → Startup:** start with Windows (quietly in the tray), and choose whether the main window opens on start.
 
