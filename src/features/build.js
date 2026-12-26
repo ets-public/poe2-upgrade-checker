@@ -11,8 +11,36 @@ const { parseItem } = require('../core/parser');
 const resLib = require('../core/resists');
 const pobVerdict = require('../core/pobverdict');
 const gearLib = require('../core/gearscore');
+const { myLevel } = require('../core/mylevel');
 
 module.exports = function (C) {
+  // ---------- your level, for a guide that follows it ----------
+  // the game's log (the linked character's level-ups), else the level typed on Find upgrades (core/mylevel.js)
+  function levelNow() {
+    const g = C.tg();
+    const prof = C.store.profileOf(C.store.data.activeProfile) || {};
+    const prog = (C.store.settings.routeProgress || {})[g] || {};
+    return myLevel({ leveling: C.store.settings.leveling, seen: (C.store.settings.routeChars || {})[g] || {}, gameChar: prof.gameChar || null, routeChar: prog.character || null });
+  }
+  const followsLevel = () => { const s = C.store.buildSource(); return !!(s && s.planner && s.stage === 'level'); };
+  // the log showed a level-up: a guide that follows your level moves to it, and levelling mode's
+  // level (Find upgrades) goes up with it
+  function levelFromLog(game) {
+    if (game !== C.tg()) return;
+    const now = levelNow();
+    if (!now) return;
+    const lv = C.store.settings.leveling;
+    if (now.from === 'log' && lv && lv.on && Number(lv.level) > 0 && now.level > Number(lv.level)) {
+      C.store.setSetting('leveling', { ...lv, level: now.level });
+      C.log(`levelling: level ${now.level} from the game's log (${now.name})`);
+    }
+    const s = C.store.buildSource();
+    if (followsLevel() && Number(s.levelUsed) !== now.level) {
+      clearTimeout(levelSyncTimer);
+      levelSyncTimer = setTimeout(() => syncBuild('level').catch((err) => C.log('build sync: ' + err.message)), 1500);
+    }
+  }
+
   // ---------- Path of Building import ----------
   const pobLib = require('../core/pob');
   // opts.source: where the build came from, kept so it can be read again later
@@ -46,7 +74,10 @@ module.exports = function (C) {
         const stages = planner.stages(b);
         const lvSet = C.store.settings.leveling;
         const follow = (source && source.stage === 'level') || (!source || source.stage == null) && lvSet && lvSet.on;
-        const level = follow && lvSet && Number(lvSet.level) > 0 ? Number(lvSet.level) : source && Number(source.stage) > 0 ? Number(source.stage) : 100;
+        // following your level: the game's log or the level you typed; unknown, the guide's first stage
+        // (you're levelling), never the endgame's level 100
+        const known = follow ? levelNow() : null;
+        const level = follow ? (known ? known.level : (stages[0] && stages[0].to) || 1) : source && Number(source.stage) > 0 ? Number(source.stage) : 100;
         const have = {};
         for (const [slot, it] of Object.entries(C.store.equipped || {})) if (it && !it.fromPob) have[slot] = true;
         plan = planner.toPob(b, { level, have, skills: source && source.skills });
@@ -56,7 +87,7 @@ module.exports = function (C) {
         plan.code = code;
         code = plan.xml;
         if (!source) source = { type: 'build' };
-        source = { ...source, planner: true, stages: stages.map((x) => ({ from: x.from, to: x.to, label: x.label })), stage: source.stage != null ? source.stage : follow ? 'level' : 100, title: plan.report.name, skillList: plan.report.skills, uniques: (plan.report.uniques || []).slice(0, 20) };
+        source = { ...source, planner: true, stages: stages.map((x) => ({ from: x.from, to: x.to, label: x.label })), stage: source.stage != null ? source.stage : follow ? 'level' : 100, levelUsed: level, levelFrom: follow ? (known ? known.from : 'unknown') : null, resPenalty: plan.report.resPenalty, title: plan.report.name, skillList: plan.report.skills, uniques: (plan.report.uniques || []).slice(0, 20) };
       }
       const xml = pobLib.decodeCode(code);
       const r = pobLib.parsePob(xml);
@@ -131,6 +162,7 @@ module.exports = function (C) {
       C.log('pob import: ' + message);
       // an update of a linked build that you unlinked while it ran: stays unlinked
       if (!(opts.sync && !C.store.buildSource())) C.store.setBuildSource(source ? { ...source, ...(opts.sum ? { sum: opts.sum } : {}), at: Date.now() } : null);
+      if (plan && !opts.sync && C.routeLogNeedChanged) C.routeLogNeedChanged(); // a guide following your level reads the game's log
       watchBuildFile();
       let engine = null;
       if (C.pobOn()) {
@@ -205,9 +237,9 @@ module.exports = function (C) {
   ipcMain.handle('pob:source', () => {
     const s = C.store.buildSource();
     if (!s) return null;
-    const lv = C.store.settings.leveling;
     return { type: s.type, name: s.type === 'file' ? path.basename(s.path) : s.url || s.title || 'a guide', at: s.at || null, planner: !!s.planner, title: s.title || null,
-      stages: s.stages || null, stage: s.stage == null ? 100 : s.stage, skillList: s.planner ? s.skillList || null : null, skills: s.planner ? s.skills || null : null, levelNow: lv && lv.on && Number(lv.level) > 0 ? Number(lv.level) : null };
+      stages: s.stages || null, stage: s.stage == null ? 100 : s.stage, skillList: s.planner ? s.skillList || null : null, skills: s.planner ? s.skills || null : null,
+      levelNow: (levelNow() || {}).level || null, levelFrom: (levelNow() || {}).from || null, levelUsed: s.levelUsed || null, resPenalty: s.resPenalty != null ? s.resPenalty : null };
   });
   // a guide's stage: a level (its stage is used), or 'level' to follow your levelling level
   ipcMain.handle('pob:stage', async (_e, stage) => {
@@ -215,6 +247,8 @@ module.exports = function (C) {
     if (!s || !s.planner) return { ok: false, error: 'This character has no guide build.' };
     const v = stage === 'level' ? 'level' : Math.max(1, Math.min(100, Number(stage) || 100));
     C.store.setBuildSource({ ...s, stage: v });
+    // following your level reads your level-ups from the game's log
+    if (C.routeLogNeedChanged) C.routeLogNeedChanged();
     return syncBuild('stage');
   });
   // a guide's skills: gem levels and quality (all, or one gem apart), the main skill and which others
@@ -443,6 +477,8 @@ module.exports = function (C) {
     get levelSyncTimer() { return levelSyncTimer; }, set levelSyncTimer(v) { levelSyncTimer = v; },
     watchBuildFile,
     finishImport,
+    followsLevel,
+    levelFromLog,
     syncBuild,
     pobSummary,
     pobLastSummary,

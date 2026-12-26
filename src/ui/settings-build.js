@@ -54,7 +54,11 @@ async function renderPobSource() {
   if (src.planner && src.stages && src.stages.length > 1) {
     const cur = src.stage;
     const opts = src.stages.map((x) => `<option value="${x.to}" ${cur !== 'level' && Number(cur) >= x.from && Number(cur) <= x.to ? 'selected' : ''}>${esc(x.label)}</option>`).join('');
-    stageHtml = `<div class="row small">Stage <select id="pobStage">${opts}<option value="level" ${cur === 'level' ? 'selected' : ''}>Follow my level${src.levelNow ? ` (${src.levelNow})` : ' (set it on Find upgrades)'}</option></select></div>`;
+    const from = { log: 'from the game', 'log-latest': 'from the game', typed: 'from Find upgrades' }[src.levelFrom] || '';
+    stageHtml = `<div class="row small">Stage <select id="pobStage">${opts}<option value="level" ${cur === 'level' ? 'selected' : ''}>Follow my level${src.levelNow ? ` (${src.levelNow}${from ? `, ${from}` : ''})` : ' (level not known yet)'}</option></select></div>`;
+    // what it's judged at: the level and the campaign's resistance penalty for it (PoE2: -10% an act)
+    const pen = src.resPenalty != null ? `, resistance penalty ${src.resPenalty ? `−${Math.abs(src.resPenalty)}%` : 'none'}${src.resPenalty === -60 ? ' (endgame)' : ''}` : '';
+    if (src.levelUsed) stageHtml += `<div class="dim small">Judged at level ${src.levelUsed}${pen}.${cur === 'level' && !src.levelNow ? ' Your level isn\'t known yet, so it\'s the first stage: the app reads your level-ups from the game\'s log (Client.txt, found on League start), or type your level for levelling mode on Find upgrades.' : ''}</div>`;
   }
   el.innerHTML = (src.planner
     ? `Guide <b>${esc(src.title || src.name)}</b>${src.type === 'file' ? ` (<span title="${esc(src.name)}">${esc(src.name)}</span>): the file is followed, so a newer version of the guide updates this character` : ''}${when}.`
@@ -196,12 +200,16 @@ function renderPriorities() {
   const p = state.priorities || {};
   $('#prRes').checked = !!p.resFirst; $('#prChaos').checked = !!p.chaos; $('#prChaos').disabled = !p.resFirst;
   $('#prSpirit').checked = !!p.spirit; $('#prAttrs').checked = !!p.attrs; $('#prDmg').checked = !!p.keepDmg; $('#prSpeed').checked = p.speed !== false;
-  $('#prNote').textContent = p.resFirst
-    ? 'Resistances first: each resistance point an item adds toward your cap counts +0.5 points on its score (losing them costs the same), and Find upgrades searches for the resistances you still need.'
-    : 'Resistances count through effective HP like everything else. An item that drops a resistance off the cap is still marked LOSES RESISTANCE.';
+  $('#prResVerdict').checked = p.resVerdict !== false;
+  const loss = p.resVerdict !== false
+    ? 'An item that loses a resistance off (or further under) the cap is marked LOSES RESISTANCE.'
+    : 'An item that loses a resistance gets the verdict all its stats add up to (UPGRADE, BUT… or DOWNGRADE), with the loss as a warning.';
+  $('#prNote').textContent = (p.resFirst
+    ? 'Resistances first: each resistance point an item adds toward your cap counts +0.5 points on its score (losing them costs the same), and Find upgrades searches for the resistances you still need. '
+    : 'Resistances count through effective HP like everything else. ') + loss;
 }
-['#prRes', '#prChaos', '#prDmg', '#prSpirit', '#prAttrs', '#prSpeed'].forEach((id) => $(id).addEventListener('change', async () => {
-  state.priorities = await window.api.setPriorities({ resFirst: $('#prRes').checked, chaos: $('#prChaos').checked, keepDmg: $('#prDmg').checked, spirit: $('#prSpirit').checked, attrs: $('#prAttrs').checked, speed: $('#prSpeed').checked });
+['#prRes', '#prChaos', '#prResVerdict', '#prDmg', '#prSpirit', '#prAttrs', '#prSpeed'].forEach((id) => $(id).addEventListener('change', async () => {
+  state.priorities = await window.api.setPriorities({ resFirst: $('#prRes').checked, chaos: $('#prChaos').checked, keepDmg: $('#prDmg').checked, spirit: $('#prSpirit').checked, attrs: $('#prAttrs').checked, speed: $('#prSpeed').checked, resVerdict: $('#prResVerdict').checked });
   renderPriorities();
 }));
 $('#pobUse').addEventListener('change', async () => { await window.api.pobEnable($('#pobUse').checked); state = await window.api.getState(); renderPob(false); });

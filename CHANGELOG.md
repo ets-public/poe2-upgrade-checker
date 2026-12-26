@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+Levelling with a guide, from a player's feedback.
+- **The overall verdict next to a lost resistance, if you like.** A new priority on *My gear → Priorities*, **Lost resistance decides the verdict**, is on by default (as before: LOSES RESISTANCE). Turn it off and an item that loses one resistance but adds more elsewhere gets the verdict all its stats add up to, with its % score, and the loss as a warning under it: *UPGRADE, BUT…* when it's still better overall, *DOWNGRADE* when it isn't. Handy while levelling, when every resistance is under the cap.
+- **Follow my level knows your level.** A guide (`.build`) set to *Follow my level* was built at level 100 unless levelling mode had a level typed in. It now takes your level from the game's log (Client.txt) as you level up: the character linked to this one, or the one you're levelling. Typed levels still work, and with neither it starts at the guide's first stage, never level 100. Levelling mode's level on *Find upgrades* goes up with your level-ups too. The game's log is read for this only while a guide follows your level.
+- **A guide's early stages use the campaign's resistance penalty.** Guide builds were judged with the endgame's −60% resistances at every stage. They now get the penalty for where you are: none in Act 1, 10% more for each act after it, −60% from level 65. *My gear* says the level and penalty a guide is judged at.
+
 ## 0.5.12 - 2026-12-23
 A review of the whole app, looking for what breaks. Nothing new to learn; these are fixes.
 - **A crash or power cut can't cost you your gear and settings.** The settings file is now written to the disk in full before it replaces the old one, and the last good copy is kept next to it. A damaged file goes back to that copy by itself (and says so), instead of starting the app empty.

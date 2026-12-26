@@ -31,6 +31,29 @@ function interval(e) {
 }
 const at = (e, level) => { const [a, b] = interval(e); return level >= a && level <= b; };
 
+// PoE2's elemental resistance penalty while levelling: none in Act 1, 10% more for each act after it,
+// 60% from the endgame on (Path of Building's "Elemental Resistance penalty" setting). Which act you're
+// in comes from your level, by the levels the app's campaign route gives each act (Act 2 from 14, …).
+// Without it a guide's early stage was judged with the endgame's -60%.
+let ACT_STARTS = null;
+function actStarts() {
+  if (ACT_STARTS) return ACT_STARTS;
+  try {
+    const acts = require('../data/routes/poe2.json').acts || [];
+    ACT_STARTS = acts.map((a) => String(a.levels || '').match(/(\d+)\s*→\s*(\d+)/)).filter(Boolean).map((m) => [Number(m[1]), Number(m[2])]);
+  } catch (_) { ACT_STARTS = []; }
+  if (ACT_STARTS.length < 2) ACT_STARTS = [[1, 14], [14, 29], [29, 41], [41, 50], [50, 60], [60, 65]];
+  return ACT_STARTS;
+}
+function resPenalty(level) {
+  const acts = actStarts();
+  const lv = Number(level) || 100;
+  if (lv >= acts[acts.length - 1][1]) return -10 * acts.length; // the campaign's done: endgame
+  let act = 1;
+  for (let i = 1; i < acts.length; i++) if (lv >= acts[i][0]) act = i + 1;
+  return act === 1 ? 0 : -10 * (act - 1);
+}
+
 function parse(text) {
   const s = String(text || '').replace(/^﻿/, '');
   if (s.length > MAX_FILE) throw new Error('That file is too big to be a .build file.');
@@ -231,14 +254,17 @@ function toPob(b, opts = {}) {
     const said = [['str', 'Strength'], ['dex', 'Dexterity'], ['int', 'Intelligence']].filter(([k]) => by[k].length).map(([k, n]) => `${by[k].length} ${n}`);
     report.notes.push(`Build Planner files don't say which attribute each "+5 to any attribute" passive takes: set to ${said.join(', ')} from the build's gems (change them in Path of Building if the guide says otherwise).`);
   }
+  // the resistance penalty for where you are in the campaign at this level (the endgame's -60% from level 65)
+  const pen = resPenalty(level);
+  report.resPenalty = pen;
   const setXml = [1, 2].filter((k) => sets[k].length).map((k) => `<WeaponSet${k} nodes="${sets[k].join(',')}"/>`).join('') + overrides;
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <PathOfBuilding2>
-<Build level="${Math.min(100, st.to)}" targetVersion="${d.targetVersion}" className="${esc(asc.className)}" ascendClassName="${esc(asc.name || 'None')}" mainSocketGroup="1" viewMode="TREE"/>
+<Build level="${level}" targetVersion="${d.targetVersion}" className="${esc(asc.className)}" ascendClassName="${esc(asc.name || 'None')}" mainSocketGroup="1" viewMode="TREE"/>
 <Tree activeSpec="1"><Spec treeVersion="${d.treeVersion}" classInternalId="${d.classes[asc.className]}" ascendancyInternalId="${esc(asc.id || '')}" nodes="${nodes.join(',')}">${setXml}</Spec></Tree>
 <Skills activeSkillSet="1" defaultGemLevel="normalMaximum"><SkillSet id="1">${groups.join('')}</SkillSet></Skills>
 <Items activeItemSet="1">${items.join('')}<ItemSet id="1">${slots.map((sl, i) => `<Slot name="${esc(sl)}" itemId="${i + 1}"/>`).join('')}</ItemSet></Items>
-<Config/>
+<Config><Input name="resistancePenalty" number="${pen}"/></Config>
 <Notes>${esc(`From the Build Planner file "${report.name}"${report.author ? ` by ${report.author}` : ''}${report.link ? ` (${report.link})` : ''}.`)}</Notes>
 </PathOfBuilding2>`;
   return { xml, report };
@@ -251,4 +277,4 @@ function summary(report) {
   return bits.join(', ');
 }
 
-module.exports = { isBuildFile, parse, stages, toPob, summary, rareFromText, interval };
+module.exports = { isBuildFile, parse, stages, toPob, summary, rareFromText, interval, resPenalty };

@@ -34,8 +34,9 @@ function dpsKey(o) {
 }
 
 // Your priorities (My gear → Priorities). Defaults: capping resistances comes first, and losing
-// Spirit or attribute requirements breaks the build.
-const DEFAULT_PRIORITIES = { resFirst: true, chaos: false, keepDmg: true, spirit: true, attrs: true, speed: true };
+// Spirit or attribute requirements breaks the build. resVerdict: a lost resistance is the verdict
+// (LOSES RESISTANCE); off, the verdict weighs everything and the loss is a warning under it.
+const DEFAULT_PRIORITIES = { resFirst: true, chaos: false, keepDmg: true, spirit: true, attrs: true, speed: true, resVerdict: true };
 // with "keep my movement speed": losing this many points of movement speed (30% -> 27%) breaks an
 // upgrade, and each point gained or lost moves the score by MS_POINT
 const MS_LOSS = 3;
@@ -117,13 +118,15 @@ function judge(before, after, opts = {}) {
   let verdict = score >= t.upgrade ? 'upgrade' : score >= t.small ? 'small' : score <= t.down ? 'downgrade' : 'same';
   if (breaks.length) verdict = score > 0 ? 'risky' : 'downgrade';
   if (dmgLoss) verdict = 'dmgloss'; // losing your main damage is never an upgrade
-  if (resLoss.length) verdict = 'resloss'; // resistances matter most: always shown as its own verdict
+  // resistances matter most: shown as their own verdict, unless you asked for the overall one (then the
+  // loss is one of the breaks: "UPGRADE, BUT…" when the rest outweighs it, DOWNGRADE when not)
+  if (resLoss.length && pr.resVerdict !== false) verdict = 'resloss';
 
   const delta = (k) => { const a = n(before[k]); const b = n(after[k]); return a != null && b != null && Math.round(b - a) !== 0 ? { from: a, to: b, delta: b - a } : null; };
   return {
     score: Math.round(score * 10) / 10,
     verdict, breaks,
-    resGain: Math.round(resGain), resFirst: !!pr.resFirst, resLoss, resCapped, dmgLoss,
+    resGain: Math.round(resGain), resFirst: !!pr.resFirst, resVerdict: pr.resVerdict !== false, resLoss, resCapped, dmgLoss,
     // for sorting: 2 caps a resistance you're short of, 1 adds toward the cap, 0 no change, -1 loses resistance or damage
     resRank: resLoss.length || dmgLoss ? -1 : resCapped.length ? 2 : resGain > 0 ? 1 : 0,
     noDamage: !(dpsA > 0) && !(dpsB > 0), // PoB's main skill deals no damage: damage changes can't be judged
