@@ -13,7 +13,7 @@
 //     t: why those trade searches failed (counts): { blocked: the site said 403, refused: it said 400 or
 //        another 4xx, complex: too many filters, timeout: no answer, net: no connection, server: 5xx, other },
 //     c: "too many filters" by part of the app (counts): { gear, pob, spend, price, similar, weights, saved,
-//        other, fixed: ones that worked after the app dropped filters by itself } }
+//        other, fixed: ones that worked after the app made them smaller or searched without weights by itself } }
 // Only numbers and yes/no: no account, character, items, builds, searches or what you searched
 // for; the site doesn't keep IP addresses. Settings → "Send anonymous usage statistics" turns it
 // off (nothing is sent then).

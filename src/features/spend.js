@@ -200,6 +200,8 @@ module.exports = function (C) {
         try {
           const opts = { statIndex: d.index, filtersData: d.filters, preferLocal: !['Amulet', 'Ring', 'Belt'].includes(target), status: C.store.settings.status, ignoreRules: C.ignoreRules(), game, noOpen: true };
           let sr = mode === 'pob' ? await C.pobSearch(item || { slot: target, itemClass: target === 'Jewel' ? 'Jewels' : null }, pobSlot, league, budget, opts) : await spendGearSearch(item, pobSlot, league, budget, opts);
+          // signed out, the trade site refuses weighted searches: the gear-score search has a form without one
+          if (sr && sr.weightRefused && mode === 'pob' && item && C.gearScoreOn()) sr = (await spendGearSearch(item, pobSlot, league, budget, opts)) || sr;
           if (sr && sr.tooComplex && item) sr = await spendSimilarSearch(item, pobSlot, league, budget, opts);
           if (!sr) { row.soft = true; row.error = mode === 'pob' ? 'No stat in this slot changes your build in Path of Building (check your main skill is set there, then import again).' : 'Your build profile has no stats to search for in this slot.'; continue; }
           if (!sr.ok) { row.error = sr.error || 'The search failed.'; if (sr && (sr.rateLimited || sr.switched)) { stopped = sr.error; break; } continue; }
@@ -262,6 +264,8 @@ module.exports = function (C) {
     const sizeKey = (await C.signedIn()) ? 'signed' : 'anon';
     const SIZES = C.trade.GEAR_SEARCH_SIZES;
     let size = C.trade.startSize(C.store.settings.gearSearchSize, sizeKey, SIZES.length);
+    // signed out, the trade site refuses weighted searches: go straight to the form without a weight group
+    if (sizeKey === 'anon' && C.weightRefusedAt) size = SIZES.length - 1;
     for (;;) {
       const q = C.trade.buildGearQuery(item, { ...opts, weights, share: 1.06, baseShare: 0.9, ...SIZES[size] });
       if (!q.filters) return null;
@@ -272,7 +276,7 @@ module.exports = function (C) {
         if (!r || !r.ok) return r;
         return { ok: true, r, body: q.body, ctx: { item, mode: 'gear', body: q.body, searchKey: C.searchKey(q.body), title: `Better for your build than ${item.name}`, note: 'Listings your gear score rates above what you wear, best for your build first.' } };
       }
-      size++;
+      size = r.weightRefused ? SIZES.length - 1 : size + 1;
       C.setGameSetting('gearSearchSize', C.trade.rememberSize(C.store.settings.gearSearchSize, sizeKey, size));
     }
   }
