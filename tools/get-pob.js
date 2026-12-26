@@ -23,7 +23,7 @@ const TARGETS = [
     // the first release with Path of Exile 2 1.0 in full (its skills, items, quest rewards and passive tree).
     // If a new league needs PoB's dev branch before a release has it, pin a tested commit of it: tag 'dev',
     // its commit, and since: the newest release at the time (check-pob.js says when to move back).
-    name: 'Path of Building (PoE2)', repo: 'https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2.git', tag: 'v0.27.0', commit: 'fe64d19f40608af7595d4a737441c7651aa33e2f',
+    name: 'Path of Building (PoE2)', repo: 'https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2.git', tag: 'v0.28.0', commit: 'e149e23ace8f0af29a50b385d0703c28b3b74701',
     dest: path.join(ROOT, 'vendor', 'pob'),
     paths: ['/src/**/*.lua', '/src/**/*.json', '!/src/Export/',
       '/runtime/lua/', '/runtime/lua51.dll', '/runtime/lua-utf8.dll', '/runtime/zlib1.dll', '/runtime/vcruntime140.dll', '/LICENSE.md', '/manifest.xml'],
