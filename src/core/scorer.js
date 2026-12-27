@@ -3,7 +3,7 @@
 // Scores items with your stat weights and compares a new item with what you
 // have equipped in the same slot.
 
-const { SLOT_GROUPS, WEAKEST_OF } = require('./slots');
+const { SLOT_GROUPS, WEAKEST_OF, offhandWeapon, dualWielding } = require('./slots');
 
 function score(item, weights) {
   if (!item) return 0;
@@ -82,6 +82,10 @@ function compare(item, equipped, weightsIn, opts) {
     } else if (empty && some) result = compareOne(item, [null], weights, empty, ignore);
     else if (empty) result = compareOne(item, [null], weights, group[0], ignore);
     else result = group.map((s) => compareOne(item, [equipped[s]], weights, s, ignore)).sort((a, b) => b.delta - a.delta)[0];
+  } else if (offhandWeapon(item) && dualWielding(equipped)) {
+    // dual wielding: a one-handed weapon replaces the weaker of the two you hold
+    result = ['Weapon', 'Offhand'].map((s) => compareOne(item, [equipped[s]], weights, s, ignore)).sort((a, b) => b.delta - a.delta)[0];
+    notes.push('Dual wielding: compared with the weaker of your two weapons.');
   } else if (item.slot === 'Weapon' && item.twoHanded) {
     result = compareOne(item, [equipped['Weapon'], equipped['Offhand']], weights, 'Weapon', ignore);
     if (equipped['Offhand']) notes.push('Two-handed: compared against your weapon + offhand together.');
@@ -97,7 +101,7 @@ function compare(item, equipped, weightsIn, opts) {
   // Is the copied item the one already saved in that slot?
   const same = (a, b) => a && b && a.name === b.name && a.itemClass === b.itemClass
     && JSON.stringify((a.lines || []).map((l) => l.text)) === JSON.stringify((b.lines || []).map((l) => l.text));
-  const slotNames = SLOT_GROUPS[item.slot] || [result.targetSlot];
+  const slotNames = offhandWeapon(item) ? ['Weapon', 'Offhand', 'Weapon 2', 'Offhand 2'] : (SLOT_GROUPS[item.slot] || [result.targetSlot]);
   const isEquipped = slotNames.some((s) => same(item, equipped[s]));
   if (!hasBaseline) notes.push(`Nothing saved for ${result.targetSlot} yet – copy your equipped item and click "Set as equipped".`);
   const weightedRows = result.rows.filter((r) => r.weight !== 0);

@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- **Dual wielding.** A dagger, or any other one-handed weapon, could only be saved as your Weapon (or weapon swap), so a second dagger had nowhere to go. The popup's *Set as …* now offers **Offhand** for one-handed weapons too. While you hold two, a new one is compared with the weaker of them (Path of Building tries it in both hands), and the *Save as equipped* key asks which hand. Asked for by Tiberia on Discord.
+- **Path of Building 2 0.28.0's data for guide builds.** The data that turns a guide's Build Planner file into a build is made again from the bundled Path of Building 2: 16 more passives, 27 more item bases and the Break Posture support gem, so guides that use them load in full.
 - **From contributors:** **Linux: F2 on small items works more reliably.** After the popup closes, the app moves the mouse a hair so the game shows the item again. On Linux, mouse acceleration could round that move down to nothing, so F2 on rings, jewels and currency sometimes copied nothing. The cursor is now moved directly, with the old way kept for desktops that ignore it (thanks rodlessa, #57).
 
 ## 0.5.13 - 2026-12-26

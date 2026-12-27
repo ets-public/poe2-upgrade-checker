@@ -5,7 +5,7 @@ const ignoreLib = require('../core/ignore');
 const gearLib = require('../core/gearscore');
 const characterLib = require('../core/character');
 const { compare } = require('../core/scorer');
-const { SLOT_GROUPS, WEAKEST_OF } = require('../core/slots');
+const { SLOT_GROUPS, WEAKEST_OF, offhandWeapon, dualWielding } = require('../core/slots');
 
 module.exports = function (C) {
   // gear score of `item` if it went in `slot` (defaults to the item's own slot)
@@ -29,7 +29,9 @@ module.exports = function (C) {
     r.gear = gearOf(item, r.targetSlot);
     if (gearOn && r.gear && r.gear.score != null) {
       // rings / charms / jewels: compare with your weakest one by gear score
-      const group = WEAKEST_OF.includes(item.slot) ? SLOT_GROUPS[item.slot] : null;
+      // and a one-handed weapon while dual wielding: with the weaker of your two weapons
+      const group = WEAKEST_OF.includes(item.slot) ? SLOT_GROUPS[item.slot]
+        : offhandWeapon(item) && dualWielding(C.store.equipped) ? ['Weapon', 'Offhand'] : null;
       if (group && group.every((sl) => C.store.equipped[sl]) && !r.isEquipped) {
         const scored = group.map((sl) => { const gg = gearOf(C.store.equipped[sl], sl); return [sl, gg && gg.score != null ? gg.score : 0]; });
         const weaker = scored.sort((a, b) => a[1] - b[1])[0][0];
