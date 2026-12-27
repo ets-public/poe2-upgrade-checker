@@ -114,11 +114,15 @@ module.exports = function (C) {
       if (x.item.slot === 'Flask') { req.push({ slot: 'Flask', text }); idx.push([i, 'Flask']); return; }
       // PoE1: a third ring slot (The Unseen Hand) when your build has a ring there
       if (tg() === 'poe1' && x.item.slot === 'Ring' && (((pobEngine().info() || {}).gear) || {})['Ring 3']) { req.push({ slot: 'Ring 3', text }); idx.push([i, 'Ring 3']); }
-      // dual wielding: a one-hand weapon is also tried in place of the weapon in your other hand
-      if (x.item.slot === 'Weapon' && (!x.item.twoHanded || require('../core/slots').twoHandInOneHand(x.item.itemClass)) && (!x.slot || x.slot === 'Weapon')) {
-        const off = C.store.equipped.Offhand;
-        const slotsLib = require('../core/slots');
-        if (off && slotsLib.slotForClass(off.itemClass) === 'Weapon' && (!off.twoHanded || slotsLib.twoHandInOneHand(off.itemClass))) { req.push({ slot: 'Weapon 2', text }); idx.push([i, 'Offhand']); }
+      // dual wielding: Path of Building tries the weapon in both hands
+      const slotsLib = require('../core/slots');
+      const off = C.store.equipped.Offhand;
+      const offWeapon = off && slotsLib.slotForClass(off.itemClass) === 'Weapon' && (!off.twoHanded || slotsLib.twoHandInOneHand(off.itemClass));
+      const canOff = x.item.slot === 'Weapon' && (!x.item.twoHanded || slotsLib.twoHandInOneHand(x.item.itemClass));
+      if ((!x.slot || x.slot === 'Weapon' || x.slot === 'Offhand') && canOff && offWeapon) {
+        req.push({ slot: 'Weapon 1', text }); idx.push([i, 'Weapon']);
+        req.push({ slot: 'Weapon 2', text }); idx.push([i, 'Offhand']);
+        return;
       }
       const group = x.item.slot && SLOT_GROUPS[x.item.slot];
       const slots = group && group.every((g) => pobVerdict.SLOT_TO_POB[g]) ? group : [x.slot || x.item.slot];

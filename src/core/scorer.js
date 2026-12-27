@@ -3,7 +3,7 @@
 // Scores items with your stat weights and compares a new item with what you
 // have equipped in the same slot.
 
-const { SLOT_GROUPS, WEAKEST_OF } = require('./slots');
+const { SLOT_GROUPS, WEAKEST_OF, offhandWeapon, dualWielding } = require('./slots');
 
 function score(item, weights) {
   if (!item) return 0;
@@ -82,6 +82,10 @@ function compare(item, equipped, weightsIn, opts) {
     } else if (empty && some) result = compareOne(item, [null], weights, empty, ignore);
     else if (empty) result = compareOne(item, [null], weights, group[0], ignore);
     else result = group.map((s) => compareOne(item, [equipped[s]], weights, s, ignore)).sort((a, b) => b.delta - a.delta)[0];
+  } else if (offhandWeapon(item) && dualWielding(equipped)) {
+    // dual wielding: a one-handed weapon replaces the weaker of the two you hold
+    result = ['Weapon', 'Offhand'].map((s) => compareOne(item, [equipped[s]], weights, s, ignore)).sort((a, b) => b.delta - a.delta)[0];
+    notes.push('Dual wielding: compared with the weaker of your two weapons.');
   } else if (item.slot === 'Weapon' && item.twoHanded) {
     const off = equipped.Offhand;
     const bothHands = off && off.slot === 'Weapon' && require('./slots').twoHandInOneHand(item.itemClass) && require('./slots').twoHandInOneHand(off.itemClass);

@@ -97,6 +97,26 @@ function oneHandWeapon(item) {
 }
 const WEAPON_HANDS = ['Weapon', 'Offhand', 'Weapon 2', 'Offhand 2'];
 
+// A one-handed weapon you can also hold in your other hand (dual wielding: two daggers, two
+// swords...): every one-handed weapon but a bow, which needs a quiver there.
+function offhandWeapon(item) {
+  if (!item || item.slot !== 'Weapon' || item.twoHanded) return false;
+  const c = String(item.itemClass || '').trim().toLowerCase();
+  return !!c && !/bow/.test(c) && !isTwoHanded(c) && slotForClass(c) === 'Weapon';
+}
+// Are you dual wielding: a weapon saved in your offhand?
+function dualWielding(equipped) {
+  const off = equipped && equipped.Offhand;
+  return !!off && !off.twoHanded && slotForClass(off.itemClass) === 'Weapon';
+}
+// The slots "Set as …" offers for an item: a one-handed weapon can go in either hand,
+// and so can a two-handed sword, axe or mace that a build wears in one hand.
+function slotChoices(item) {
+  if (!item || !item.slot) return [];
+  if (offhandWeapon(item) || (item.slot === 'Weapon' && item.twoHanded && twoHandInOneHand(item.itemClass))) return WEAPON_HANDS;
+  return SLOT_GROUPS[item.slot] || [item.slot];
+}
+
 // "Ring 2" -> "Ring", "Weapon 2" -> "Weapon", "Jewel 4" -> "Jewel"
 function groupOf(slot) {
   for (const [g, list] of Object.entries(SLOT_GROUPS)) if (list.includes(slot)) return g;
@@ -111,4 +131,4 @@ function visibleJewels(equipped) {
   return JEWEL_SLOTS.slice(0, Math.min(JEWEL_MAX, Math.max(JEWEL_SHOWN, last + 1)));
 }
 
-module.exports = { SLOTS, JEWEL_SLOTS, JEWEL_MAX, JEWEL_SHOWN, visibleJewels, MAIN_SLOTS, EXTRA_SLOTS, SLOT_GROUPS, WEAKEST_OF, WEAPON_HANDS, slotForClass, isTwoHanded, twoHandInOneHand, oneHandWeapon, groupOf };
+module.exports = { SLOTS, JEWEL_SLOTS, JEWEL_MAX, JEWEL_SHOWN, visibleJewels, MAIN_SLOTS, EXTRA_SLOTS, SLOT_GROUPS, WEAKEST_OF, WEAPON_HANDS, slotForClass, isTwoHanded, twoHandInOneHand, oneHandWeapon, groupOf, offhandWeapon, dualWielding, slotChoices };

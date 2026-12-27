@@ -81,6 +81,7 @@ The whole setup, step by step (build import from Path of Building or poe.ninja, 
   - Price range in divines (or exalts, using poe.ninja's live rate), ignored and excluded stats, and saved searches with **new-listing alerts**.
 - **Your gear:**
   - Every slot, including weapon swap, jewels, flasks and charms.
+  - **Dual wielding:** a one-handed weapon (dagger, sword, axe, mace, claw...) has **Set as Offhand** in the popup too. While you hold two weapons, a new one is compared with the weaker of them, and Path of Building tries it in both hands.
   - Import from Path of Building (pobb.in links or codes). A pobb.in link can be read again with one click, or link the build file PoB saves and the app follows it each time you save.
   - **No PoB link?** Link a guide's Build Planner file (`.build`): the tree, skills and the guide's gear become a Path of Building build, with a stage picker for levelling guides (or *Follow my level*, which takes your level from the game's log as you level up). Each stage is judged with the campaign's resistance penalty for its level (PoE2: none in Act 1, −10% for each act after it, −60% in the endgame). A *Skills* panel sets gem levels and quality (all, or one gem apart), the main skill items are judged on and which others count in the total DPS; *Compare skills* has Path of Building work out each skill's damage, so you can see which one the guide really runs on.
   - Several characters, each with their own gear and build. Make, rename, clear or delete them from *Manage* next to the character picker.
@@ -306,7 +307,7 @@ How it works on Linux, and what to check if F2 doesn't:
 - **Stash value tracking was taken out** until GGG releases a stash API for PoE2 (their developer docs list it as PoE1 only). Reading tabs from screenshots or via public tabs wasn't reliable enough.
 - Flasks and charms can be saved but aren't scored.
 - The *Never lose damage* and Spirit/attribute checks need Path of Building; the gear score fallback doesn't have them.
-- Two-handers are compared against your weapon plus offhand together.
+- Two-handers are compared against your weapon plus offhand together. While dual wielding, a one-handed weapon is compared with the weaker of your two.
 - Your data lives in `%APPDATA%\PoE2 Upgrade Checker` (Linux: `~/.config/PoE2 Upgrade Checker`).
 
 ## Dev
