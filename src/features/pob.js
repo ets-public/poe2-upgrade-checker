@@ -7,7 +7,7 @@ const fs = require('fs');
 const { app } = require('electron');
 const trade = require('../core/trade');
 const gamesLib = require('../core/games');
-const { SLOT_GROUPS } = require('../core/slots');
+const { SLOT_GROUPS, offhandWeapon, dualWielding } = require('../core/slots');
 const resLib = require('../core/resists');
 const { shieldClass } = require('../core/poe2bases');
 const ROOT = path.join(__dirname, '..'); // src
@@ -112,9 +112,11 @@ module.exports = function (C) {
       // PoE1: a third ring slot (The Unseen Hand) when your build has a ring there
       if (tg() === 'poe1' && x.item.slot === 'Ring' && (((pobEngine().info() || {}).gear) || {})['Ring 3']) { req.push({ slot: 'Ring 3', text }); idx.push([i, 'Ring 3']); }
       // dual wielding: a one-hand weapon is also tried in place of the weapon in your other hand
-      if (x.item.slot === 'Weapon' && !x.item.twoHanded && !x.slot) {
-        const off = C.store.equipped.Offhand;
-        if (off && !off.twoHanded && require('../core/slots').slotForClass(off.itemClass) === 'Weapon') { req.push({ slot: 'Weapon 2', text }); idx.push([i, 'Offhand']); }
+      // (the gear score's choice of hand doesn't matter: Path of Building tries both)
+      if ((!x.slot || x.slot === 'Weapon' || x.slot === 'Offhand') && offhandWeapon(x.item) && dualWielding(C.store.equipped)) {
+        req.push({ slot: 'Weapon 1', text }); idx.push([i, 'Weapon']);
+        req.push({ slot: 'Weapon 2', text }); idx.push([i, 'Offhand']);
+        return;
       }
       const group = x.item.slot && SLOT_GROUPS[x.item.slot];
       const slots = group && group.every((g) => pobVerdict.SLOT_TO_POB[g]) ? group : [x.slot || x.item.slot];
