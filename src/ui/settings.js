@@ -148,7 +148,7 @@ function renderSlots() {
     await window.api.clearSlot(b.dataset.clear); load();
   }));
   // the full mods of an item: click its line
-  document.querySelectorAll('.mods-line').forEach((m) => m.addEventListener('click', () => m.classList.toggle('open')));
+  document.querySelectorAll('#slots .mods-line').forEach((m) => m.addEventListener('click', () => m.classList.toggle('open')));
   // the answer shows right under the button you clicked (the table's last row is often off screen)
   document.querySelectorAll('[data-quick]').forEach((b) => b.addEventListener('click', async () => {
     document.querySelectorAll('.slot-msg').forEach((x) => x.remove());

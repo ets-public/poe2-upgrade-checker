@@ -96,6 +96,9 @@ test('the popup offers fixes and updates, the page and setting are wired', () =>
   assert.match(read('src/ui/settings.html'), />Build</);
   assert.match(read('src/ui/settings.html'), /settings-recommend\.js/);
   assert.doesNotMatch(read('src/ui/settings.html'), /judged against the build item/);
+  assert.match(read('src/ui/settings.js'), /#slots \.mods-line/);
+  assert.match(read('src/ui/settings-recommend.js'), /td class="status"/);
+  assert.doesNotMatch(read('src/ui/css/pages.css'), /tr\.ahead td \{ opacity/);
   assert.match(read('src/ui/settings.html'), /id="tab-exchange"/);
   assert.match(read('src/ui/settings.html'), /settings-exchange\.js/);
   assert.match(read('src/ui/settings.html'), /id="autoRestartUpdate"/);

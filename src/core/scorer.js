@@ -117,7 +117,7 @@ function compare(item, equipped, weightsIn, opts) {
   // Is the copied item the one already saved in that slot?
   const same = (a, b) => a && b && a.name === b.name && a.itemClass === b.itemClass
     && JSON.stringify((a.lines || []).map((l) => l.text)) === JSON.stringify((b.lines || []).map((l) => l.text));
-  const slotNames = SLOT_GROUPS[item.slot] || [result.targetSlot];
+  const slotNames = item.slot === 'Weapon' ? ['Weapon', 'Offhand', 'Weapon 2', 'Offhand 2'] : (SLOT_GROUPS[item.slot] || [result.targetSlot]);
   const isEquipped = slotNames.some((s) => same(item, equipped[s]));
   if (!hasBaseline) notes.push(`Nothing saved for ${result.targetSlot} yet – copy your equipped item and click "Set as equipped".`);
   const weightedRows = result.rows.filter((r) => r.weight !== 0);

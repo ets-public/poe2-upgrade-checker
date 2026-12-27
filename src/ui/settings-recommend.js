@@ -65,10 +65,11 @@ async function renderRecommend() {
       <td>${esc(slot)}</td>
       <td>${want ? `<b class="rar-${esc(String(want.rarity || '').toLowerCase())}">${esc(want.name || '')}</b> <span class="dim">${esc(want.baseType && want.baseType !== want.name ? want.baseType : '')}</span>${mods ? `<div class="dim mods-line">${esc(mods)}</div>` : ''}` : '<span class="dim">none</span>'}</td>
       <td>${have ? `<b class="rar-${esc(String(have.rarity || '').toLowerCase())}">${esc(have.name || '')}</b>` : '<span class="dim">nothing copied</span>'}</td>
-      <td class="dim">${esc(note)}</td>
+      <td class="status">${esc(note)}</td>
     </tr>`;
   };
   box.innerHTML = '<tr><th>Slot</th><th>Build</th><th>You wear</th><th></th></tr>' + slots.map(row).join('');
+  box.querySelectorAll('.mods-line').forEach((m) => m.addEventListener('click', () => m.classList.toggle('open')));
 }
 
 document.querySelector('.tabs button[data-tab="recommend"]').addEventListener('click', () => renderRecommend());

@@ -9,6 +9,8 @@
 
 <p align="center"><b><a href="https://poe2upgrade.com">poe2upgrade.com</a> · <a href="https://discord.gg/Vgu7XMuaBj">Discord</a> · <a href="https://ko-fi.com/akwhitesoftware">Ko-fi</a></b></p>
 
+This repository is a fork of [ets-public/poe2-upgrade-checker](https://github.com/ets-public/poe2-upgrade-checker). Releases and updates for this copy are published on [this fork's releases page](https://github.com/Tiberius1OOO/poe2-upgrade-checker/releases). The original project, its website and its Discord stay with the upstream repository.
+
 **PoE Upgrade Checker** is a small overlay that sits in your system tray while you play Path of Exile 2, or Path of Exile 1 (since 0.5.1, more [below](#path-of-exile-1)). It answers two questions in game:
 
 | | |
@@ -20,7 +22,7 @@
 
 ## Download
 
-1. Get **`PoE-Upgrade-Checker-Setup-x.y.z.exe`** from the [newest release](https://github.com/Tiberius1OOO/poe2-upgrade-checker/releases/latest) and run it. It installs for your Windows user only, so no admin rights are needed, and **updates itself**.
+1. Get **`PoE-Upgrade-Checker-Setup-x.y.z.exe`** from the [newest release](https://github.com/Tiberius1OOO/poe2-upgrade-checker/releases/latest) and run it. It installs for your Windows user only, so no admin rights are needed, and **updates itself** from this fork's GitHub releases.
    - Prefer no install? Use the **Portable** .exe from the same page. It doesn't auto-update.
    - Windows may warn about an unrecognised app because the installer isn't code-signed. Click *More info → Run anyway*.
 2. In PoE2, go to **Options → Graphics** and set **Windowed Fullscreen**, so the overlay can draw over the game.
@@ -123,7 +125,7 @@ The whole setup, step by step (build import from Path of Building or poe.ninja, 
   - poe.ninja's prices, through a small cache on poe2upgrade.com as poe.ninja asks desktop apps to do (straight from poe.ninja only if that cache is down).
   - pobb.in, only when you paste a pobb.in link to import a build.
   - Mobalytics, only when you paste a Mobalytics guide link. The page is used only if it contains a Path of Building code or a pobb.in link.
-  - GitHub, to check for and download updates (the portable .exe only asks which version is newest).
+  - GitHub, to check for and download updates from [this fork's releases](https://github.com/Tiberius1OOO/poe2-upgrade-checker/releases) (the portable .exe only asks which version is newest).
   - Path of Building runs locally on your PC. Once it has started, it can't run programs, load native code, delete or rename files, or write outside its own folder, so a build file from someone else can only describe a build.
   - **Usage statistics** (on by default; turn off with **Settings → Send anonymous usage statistics** or in the first-run guide, and then nothing is sent): when the app starts and every few hours it sends poe2upgrade.com a random install number made on your PC (it stays the same, so we count people rather than starts), the app version, Windows or Linux, beta or not, which of the two games you used that day, how many times that day you used each part (item checks, price checks, trade searches, League start steps), how far it's set up (yes/no: first-run guide done, a Path of Building build loaded, gear saved, an item checked) and how many times something went wrong (the hotkey not registered, Path of Building failing to start or load, a trade search failing, and for a failed trade search which kind of failure it was: blocked, refused, too many filters, the site down, no answer or no connection; for too many filters, also which part of the app it came from, such as Find upgrades or Price check, and how many the app fixed by dropping filters itself). Only numbers and yes/no: no account, character, items, builds or what you searched for, and the site doesn't keep IP addresses.
   - Your gear, builds and settings stay on your PC, in `%APPDATA%\PoE2 Upgrade Checker` (Linux: `~/.config/PoE2 Upgrade Checker`). The log never contains what you copy. *Settings → Uninstall* deletes all of it, together with the app.
@@ -264,7 +266,7 @@ Searches show their listings in a **results window** (always on top) instead of 
 
 Join the **[PoE Upgrade Checker Discord](https://discord.gg/Vgu7XMuaBj)** for news of new versions, help with setup, and to talk about bugs and ideas with other players. In the app: tray menu → *Join our Discord*, or the link in the main window's sidebar.
 
-Most setup questions are answered in the [setup guide](https://poe2upgrade.com/setup/). Questions, bugs or ideas: ask on Discord, email **[support@poe2upgrade.com](mailto:support@poe2upgrade.com)** or [open an issue](https://github.com/ets-public/poe2-upgrade-checker/issues). If F2 or a verdict looks wrong, attach the log (Tray → Open log) and, for a verdict, your pobb.in link.
+This copy is maintained on the fork. Bugs and ideas for these changes belong in [this fork's issues](https://github.com/Tiberius1OOO/poe2-upgrade-checker/issues). The upstream setup guide is still at [poe2upgrade.com/setup](https://poe2upgrade.com/setup/). If F2 or a verdict looks wrong, attach the log (Tray → Open log) and, for a verdict, your pobb.in link.
 
 PoE Upgrade Checker is free and every feature stays free. If it helps you and you'd like to give something back, you can **[support it on Ko-fi](https://ko-fi.com/akwhitesoftware)** (also in the app: Settings → Startup & updates → *Support on Ko-fi*).
 
@@ -283,7 +285,7 @@ PoE Upgrade Checker is free and every feature stays free. If it helps you and yo
 
 For PoE2 running through **Steam with Proton** (or Lutris/Heroic) on desktop Linux: Ubuntu, Fedora, Arch, Bazzite and so on, on X11 or Wayland. The same steps are on the website: [poe2upgrade.com/linux](https://poe2upgrade.com/linux/).
 
-1. Download **`PoE-Upgrade-Checker.AppImage`** from the [newest release](https://poe2upgrade.com/download) and put it where you want to keep it (e.g. `~/Applications`).
+1. Download **`PoE-Upgrade-Checker.AppImage`** from the [newest release](https://github.com/Tiberius1OOO/poe2-upgrade-checker/releases/latest) and put it where you want to keep it (e.g. `~/Applications`).
 2. Make it executable and run it: right-click → Properties → *Allow executing as program*, or `chmod +x PoE-Upgrade-Checker.AppImage && ./PoE-Upgrade-Checker.AppImage`. It **updates itself** like the Windows installer, in place: the file keeps its name, so shortcuts and *Start with your desktop* keep working (a `PoE2-Upgrade-Checker.AppImage` from before the rename keeps that name too).
    - Had a version-named file from 0.4.1 or older (`PoE2-Upgrade-Checker-0.4.1.AppImage`)? Its next update renames it to `PoE-Upgrade-Checker.AppImage` once: start it from the new name (that also fixes the autostart entry) and update any shortcut you made.
    - Some distros need FUSE for AppImages (e.g. `sudo apt install libfuse2` on Ubuntu 22.04+).
@@ -297,7 +299,7 @@ How it works on Linux, and what to check if F2 doesn't:
 - The app runs as an X11 app (XWayland on Wayland) so it can put the popup next to the mouse. On a Wayland desktop it restarts itself once at launch to do that.
 - **Loot filters and Client.txt:** under Proton the game's Documents folder is inside Steam's folder (`steamapps/compatdata/2694490/pfx/drive_c/users/steamuser/Documents/My Games/Path of Exile 2`; PoE1 is app 238960), not `~/Documents`. The loot filter editor and League start look there by themselves, in every Steam library. Elsewhere (Lutris, Heroic)? Use **Change folder** in the loot filter editor, and pick Client.txt on the League start tab.
 - **Steam Deck:** desktop mode works like any Linux desktop; gaming mode doesn't allow other windows over the game.
-- Not working for you? Please [open an issue](https://github.com/ets-public/poe2-upgrade-checker/issues) with your distro, desktop (GNOME, KDE…), X11 or Wayland, and the log (tray → Open log file). It's in `~/.config/PoE2 Upgrade Checker`.
+- Not working for you? Please [open an issue](https://github.com/Tiberius1OOO/poe2-upgrade-checker/issues) with your distro, desktop (GNOME, KDE…), X11 or Wayland, and the log (tray → Open log file). It's in `~/.config/PoE2 Upgrade Checker`.
 
 ## Notes / limits
 
@@ -333,6 +335,7 @@ Free and open source under the **GNU General Public License v3** ([LICENSE](LICE
 
 ## Credits
 
+- Original project: [ets-public/poe2-upgrade-checker](https://github.com/ets-public/poe2-upgrade-checker). This fork keeps that history and publishes its own releases.
 - Calculations: [Path of Building Community (PoE2)](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) and [Path of Building Community (PoE1)](https://github.com/PathOfBuildingCommunity/PathOfBuilding) (MIT), bundled unmodified and run headless.
 - Fonts: [Alegreya Sans and Alegreya Sans SC](https://github.com/huertatipografica/Alegreya-Sans), under the SIL Open Font License (bundled in `assets/fonts`).
 - League start routes: [exile-leveling](https://github.com/HeartofPhos/exile-leveling) by HeartofPhos (PoE1) and [Splitstone](https://github.com/noman-omen/poe2-splitstone) (PoE2), both MIT (see `src/data/routes/LICENSES.md`); the PoE1 optional side quests are written from [poedb](https://poedb.tw)'s quest facts; the PoE1 quest gem rewards and vendors (`poe1-gems.json`) are exile-leveling's gem data.

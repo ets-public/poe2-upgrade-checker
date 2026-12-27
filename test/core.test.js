@@ -238,6 +238,7 @@ test('a second one-hand weapon can fill the off hand', () => {
   assert.equal(empty.targetSlot, 'Offhand');
   const both = compare(next, { Weapon: worn, Offhand: worn }, DEFAULT_WEIGHTS);
   assert.ok(both.targetSlot === 'Weapon' || both.targetSlot === 'Offhand');
+  assert.equal(compare(worn, { Weapon: next, Offhand: worn }, DEFAULT_WEIGHTS).isEquipped, true);
   const M = require('../src/core/equipmatch');
   const { SLOT_GROUPS } = require('../src/core/slots');
   assert.equal(M.slotToSave({ Weapon: worn }, next, SLOT_GROUPS), 'Offhand');
