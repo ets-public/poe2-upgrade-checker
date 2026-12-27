@@ -192,6 +192,7 @@ X.XFlush.argtypes = [c_void_p]
 X.XGetInputFocus.argtypes = [c_void_p, POINTER(Window), POINTER(c_int)]
 T.XTestFakeKeyEvent.argtypes = [c_void_p, c_uint, c_int, c_ulong]
 T.XTestFakeRelativeMotionEvent.argtypes = [c_void_p, c_int, c_int, c_ulong]
+X.XWarpPointer.argtypes = [c_void_p, Window, Window, c_int, c_int, c_uint, c_uint, c_int, c_int]
 class XClassHint(Structure):
     _fields_ = [('res_name', c_void_p), ('res_class', c_void_p)]
 X.XGetClassHint.argtypes = [c_void_p, Window, POINTER(XClassHint)]
@@ -324,8 +325,12 @@ def prepare(app_pid, nudge):
     time.sleep(0.03)  # the grab ends just after the release
     fg = active(); under = pointer_window()
     if nudge:
-        T.XTestFakeRelativeMotionEvent(d, 1, 0, 0); X.XFlush(d); time.sleep(0.02)
-        T.XTestFakeRelativeMotionEvent(d, -1, 0, 0); X.XFlush(d); extra += ';nudged'
+        # a relative XTest motion goes through pointer acceleration, and at this tiny a distance
+        # libinput can round it down to zero actual pixels (no motion event -> no re-hover). Warp
+        # the pointer directly instead: it repositions the cursor rather than injecting a moderated
+        # motion, so a couple of pixels always actually move it.
+        X.XWarpPointer(d, 0, 0, 0, 0, 0, 0, 2, 0); X.XFlush(d); time.sleep(0.02)
+        X.XWarpPointer(d, 0, 0, 0, 0, 0, 0, -2, 0); X.XFlush(d); extra += ';nudged'
     fg_name = describe(fg, app_pid); under_name = describe(under, app_pid)
     if fg_name != 'PathOfExile' and (fg_name == 'self' or under_name == 'PathOfExile'):
         game = under if under_name == 'PathOfExile' else find_game()
