@@ -87,6 +87,15 @@ function isTwoHanded(itemClass) {
   const c = itemClass.trim().toLowerCase();
   return TWO_HANDED_PREFIXES.some((p) => c.startsWith(p));
 }
+// Giant's Blood and The Bringer of Rain let these be worn in one hand, so a second one can be the off hand
+function twoHandInOneHand(itemClass) {
+  return /^(two hand swords|two hand axes|two hand maces)$/i.test(String(itemClass || '').trim());
+}
+// a one-hand weapon can be worn in either hand, and in the weapon-swap set
+function oneHandWeapon(item) {
+  return !!item && item.slot === 'Weapon' && !item.twoHanded;
+}
+const WEAPON_HANDS = ['Weapon', 'Offhand', 'Weapon 2', 'Offhand 2'];
 
 // "Ring 2" -> "Ring", "Weapon 2" -> "Weapon", "Jewel 4" -> "Jewel"
 function groupOf(slot) {
@@ -102,4 +111,4 @@ function visibleJewels(equipped) {
   return JEWEL_SLOTS.slice(0, Math.min(JEWEL_MAX, Math.max(JEWEL_SHOWN, last + 1)));
 }
 
-module.exports = { SLOTS, JEWEL_SLOTS, JEWEL_MAX, JEWEL_SHOWN, visibleJewels, MAIN_SLOTS, EXTRA_SLOTS, SLOT_GROUPS, WEAKEST_OF, slotForClass, isTwoHanded, groupOf };
+module.exports = { SLOTS, JEWEL_SLOTS, JEWEL_MAX, JEWEL_SHOWN, visibleJewels, MAIN_SLOTS, EXTRA_SLOTS, SLOT_GROUPS, WEAKEST_OF, WEAPON_HANDS, slotForClass, isTwoHanded, twoHandInOneHand, oneHandWeapon, groupOf };

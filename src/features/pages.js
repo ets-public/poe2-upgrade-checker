@@ -79,7 +79,7 @@ module.exports = function (C) {
   });
   // the popup's "Try again" after Path of Building failed: a fresh start now (not after the 10-minute wait)
   ipcMain.handle('pob:retry', () => { C.pobEngine().resetFailure(); C.pobSync(); C.refreshAll(); return C.pobOn(); });
-  ipcMain.handle('pob:enable', (_e, on) => { C.store.setSetting('usePob', !!on); if (on) { C.pobEngine().resetFailure(); C.pobSync(); } C.refreshAll(); return C.pobOn(); });
+  ipcMain.handle('pob:enable', (_e, on) => { C.store.setSetting('usePob', !!on); if (on) { C.pobEngine().resetFailure(); C.pobSync(); } else if (C.syncBonded) C.syncBonded(null); C.refreshAll(); return C.pobOn(); });
 
   ipcMain.handle('ignore:set', (_e, rules) => {
     C.store.setSetting('ignoreStats', ignoreLib.cleanRules(rules));
@@ -104,12 +104,16 @@ module.exports = function (C) {
       ? { ...(gearLib.buildInfo(C.store.settings.buildLast) || gearLib.buildInfo(gearLib.DEFAULT_BUILD)), id: 'off', custom: true, name: 'Custom (my own stat weights)' }
       : gearLib.buildInfo(C.store.settings.build),
     gearScores: Object.fromEntries(Object.entries(C.store.equipped).map(([slot, it]) => [slot, C.gearOf(it, slot)])),
+    buildScores: Object.fromEntries(Object.entries(C.store.buildGear()).map(([slot, it]) => [slot, C.gearOf(it, slot)])),
     mainSlots: MAIN_SLOTS,
     ignorePresets: Object.entries(ignoreLib.PRESETS).map(([id, p]) => ({ id, label: p.label })),
     budgetLabel: trade.budgetLabel(C.budgetNow(), C.tg()),
     charLevel: C.pobOn() ? ((C.pobEngine().info() || {}).level || null) : null,
     weights: C.store.weights,
     equipped: C.store.equipped,
+    buildGear: C.store.buildGear(),
+    buildSet: C.store.buildSet(),
+    buildSets: (() => { const xml = C.pobXml && C.pobXml(); if (!xml) return []; try { return require('../core/pob').parseItemSets(xml).map((s) => ({ id: s.id, title: s.title })); } catch (_) { return []; } })(),
     seenStats: Object.keys(C.store.data.seenStats),
     settings: C.store.settings,
     liveResists: C.liveResists(),

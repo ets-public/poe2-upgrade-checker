@@ -35,13 +35,12 @@ module.exports = function (C) {
   async function ninjaLeague() {
     // the league searches use (a chosen league that has ended, or another game's, isn't used)
     try { const d = await C.loadTradeData(false); return C.pickLeague(d); } catch (_) { /* fall through */ }
-    if (C.store.settings.league) return C.store.settings.league;
     try {
       const l = await C.getJson(`https://poe.ninja/${C.G().ninja}/api/economy/leagues`);
-      const first = Array.isArray(l) ? l[0] : (l && (l.economyLeagues || l.leagues || [])[0]);
-      if (first) return first.name || first.id;
+      const list = Array.isArray(l) ? l : (l && (l.economyLeagues || l.leagues)) || [];
+      return C.ninjaLib.currentLeague(C.store.settings.league, list);
     } catch (_) { /* ignore */ }
-    return 'Standard';
+    return C.store.settings.league || 'Standard';
   }
 
   async function refreshDivineRate(force) {
@@ -128,7 +127,8 @@ module.exports = function (C) {
     // otherwise better for your build by gear score
     const pobSlot = (() => {
       if (item.slot === 'Jewel') return 'Jewel'; // PoB picks the socket (pobJewelSocket)
-      const sl = WEAKEST_OF.includes(item.slot) ? (C.resolveSlotOf(item) || (SLOT_GROUPS[item.slot] || [])[0]) : item.slot; return pobVerdict.SLOT_TO_POB[sl] ? sl : null;
+      const saved = typeof target === 'string' && C.store.equipped[target] ? target : null;
+      const sl = saved || (WEAKEST_OF.includes(item.slot) ? (C.resolveSlotOf(item) || (SLOT_GROUPS[item.slot] || [])[0]) : item.slot); return pobVerdict.SLOT_TO_POB[sl] ? sl : null;
     })();
     if (mode === 'upgrade' && C.pobOn() && pobSlot) mode = 'pob';
     if (mode === 'upgrade') mode = !C.gearScoreOn() || /unique/i.test(item.rarity || '') ? 'similar' : 'gear';
@@ -150,7 +150,7 @@ module.exports = function (C) {
     }
     if (mode === 'gear') {
       const go = C.gearOpts();
-      const slot = WEAKEST_OF.includes(item.slot) ? (C.resolveSlotOf(item) || SLOT_GROUPS[item.slot][0]) : item.slot;
+      const slot = (typeof target === 'string' && C.store.equipped[target]) ? target : (WEAKEST_OF.includes(item.slot) ? (C.resolveSlotOf(item) || SLOT_GROUPS[item.slot][0]) : item.slot);
       const weights = gearLib.searchWeights(item.slot, { ...go, resNeed: C.resNeedFor(slot) });
       if (!weights.length) return { ok: false, error: 'Your build has no weighted stats for this slot.' };
       const g = C.gearOf(item, slot);

@@ -134,7 +134,7 @@
   // Gear score block: "78 A · for your build · yours 56 (+22)" + why? details
   window.gearBlock = function (g, yours, idSuffix) {
     if (!g) return '';
-    if (g.unique) return '<div class="gear dim">Gear score: uniques aren\'t rated (their mods are fixed).</div>';
+    if (g.unique) return '<div class="gear dim">With a build loaded, Path of Building rates this unique against what you copied. Without a build, a unique has no gear score.</div>';
     const diff = yours != null ? g.score - yours : null;
     const cmp = diff == null ? '' : ` · yours ${yours} <b class="${diff > 0 ? 'pos' : diff < 0 ? 'neg' : ''}">(${diff > 0 ? '+' : ''}${diff})</b>`;
     const contrib = (g.contributions || []).slice(0, 8).map((c) => `<div class="gc"><span>${R.esc(c.label)}${c.source === 'socket' ? ' (rune)' : ''}</span><span class="dim">${c.quality}% roll</span><b>+${c.points}</b></div>`).join('');

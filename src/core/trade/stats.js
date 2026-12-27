@@ -31,7 +31,7 @@ const EQUIPMENT_FILTERS = {
 const CATEGORY_FALLBACK = {
   'helmets': 'armour.helmet', 'body armours': 'armour.chest', 'gloves': 'armour.gloves',
   'boots': 'armour.boots', 'shields': 'armour.shield', 'foci': 'armour.focus',
-  'tower shields': 'armour.shield', 'crest shields': 'armour.shield', 'targes': 'armour.shield', // PoE2 1.0
+  'tower shields': 'armour.towershield', 'crest shields': 'armour.crestshield', 'targes': 'armour.targe', // PoE2 1.0
   'bucklers': 'armour.buckler', 'quivers': 'armour.quiver', 'rings': 'accessory.ring',
   'amulets': 'accessory.amulet', 'belts': 'accessory.belt',
   'jewels': 'jewel', 'charms': 'flask.charm', 'life flasks': 'flask.life', 'mana flasks': 'flask.mana',
@@ -40,9 +40,11 @@ const CATEGORY_FALLBACK = {
   'one hand swords': 'weapon.onesword', 'spears': 'weapon.spear', 'flails': 'weapon.flail', 'one hand axes': 'weapon.oneaxe',
   'one hand maces': 'weapon.onemace', 'sceptres': 'weapon.sceptre', 'wands': 'weapon.wand', 'daggers': 'weapon.dagger', 'claws': 'weapon.claw',
   'traps': 'weapon.trap', // PoE2 1.0 (Shadow); the filters endpoint's own id wins when it can be read
+  'tablets': 'map.tablet', 'tablet': 'map.tablet', 'precursor tablets': 'map.tablet', 'precursor tablet': 'map.tablet',
   // PoE1
-  'thrusting one hand swords': 'weapon.onesword', 'rune daggers': 'weapon.runedagger', 'warstaves': 'weapon.warstaff',
+  'thrusting one hand swords': 'weapon.rapier', 'rune daggers': 'weapon.runedagger', 'warstaves': 'weapon.warstaff',
   'abyss jewels': 'jewel.abyss', 'hybrid flasks': 'flask', 'utility flasks': 'flask', 'fishing rods': 'weapon.rod',
+  'wombgifts': 'wombgift', 'wombgift': 'wombgift',
 };
 // the sites name some categories differently from the item class: "One-Handed Sword", "Base Dagger"
 const catText = (t) => String(t || '').toLowerCase().replace(/-handed\b/g, ' hand').replace(/^(base|thrusting) /, '').replace(/\s+/g, ' ').trim();
@@ -196,6 +198,8 @@ function categoryFor(itemClass, filtersData) {
       const opts = (f.option && f.option.options) || [];
       if (opts.length) live = new Set(opts.map((o) => o.id).filter(Boolean));
       if (special && opts.some((o) => o.id === special)) return special;
+      // "Thrusting One Hand Sword" is a rapier. The site's "Any One-Handed Sword" would match first otherwise.
+      if (cls === 'thrusting one hand swords' && opts.some((o) => o.id === 'weapon.rapier')) return 'weapon.rapier';
       const hit = opts.find((o) => o.id && String(o.text || '').toLowerCase() === want)
         || opts.find((o) => o.id && catText(o.text) === catText(want));
       if (hit) return hit.id;

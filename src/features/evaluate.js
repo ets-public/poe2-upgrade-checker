@@ -5,6 +5,7 @@ const ignoreLib = require('../core/ignore');
 const gearLib = require('../core/gearscore');
 const characterLib = require('../core/character');
 const { compare } = require('../core/scorer');
+const { judgeGear } = require('../core/baseline');
 const { SLOT_GROUPS, WEAKEST_OF } = require('../core/slots');
 
 module.exports = function (C) {
@@ -22,25 +23,32 @@ module.exports = function (C) {
   function evaluate(item) {
     const rules = C.ignoreRules();
     const ignore = (k) => ignoreLib.isIgnored(rules, k);
-    const r = compare(item, C.store.equipped, C.store.weights, { ignore });
+    const worn = C.store.equipped || {};
+    const baseline = judgeGear(worn);
+    const r = compare(item, baseline, C.store.weights, { ignore });
     if (!r || !r.ok) return r;
+    // a build recommendation is not something you wear
+    const wornSame = compare(item, worn, C.store.weights, { ignore });
+    r.isEquipped = !!(wornSame && wornSame.isEquipped);
+    if (r.isEquipped) r.verdict = 'equipped';
+    else if (r.verdict === 'equipped') r.verdict = !r.replacing.length ? 'new' : Math.abs(r.delta) < 1e-9 ? 'same' : r.delta > 0 ? 'upgrade' : 'downgrade';
     r.ignoring = ignoreLib.describe(rules);
     const gearOn = gearScoreOn();
     r.gear = gearOf(item, r.targetSlot);
     if (gearOn && r.gear && r.gear.score != null) {
       // rings / charms / jewels: compare with your weakest one by gear score
       const group = WEAKEST_OF.includes(item.slot) ? SLOT_GROUPS[item.slot] : null;
-      if (group && group.every((sl) => C.store.equipped[sl]) && !r.isEquipped) {
-        const scored = group.map((sl) => { const gg = gearOf(C.store.equipped[sl], sl); return [sl, gg && gg.score != null ? gg.score : 0]; });
+      if (group && group.every((sl) => baseline[sl]) && !r.isEquipped) {
+        const scored = group.map((sl) => { const gg = gearOf(baseline[sl], sl); return [sl, gg && gg.score != null ? gg.score : 0]; });
         const weaker = scored.sort((a, b) => a[1] - b[1])[0][0];
         if (weaker !== r.targetSlot) {
           r.targetSlot = weaker;
-          r.replacing = [C.store.equipped[weaker].name];
-          r.rows = require('../core/scorer').diffStats(item.stats, C.store.equipped[weaker].stats, C.store.weights, ignore);
+          r.replacing = [baseline[weaker].name];
+          r.rows = require('../core/scorer').diffStats(item.stats, baseline[weaker].stats, C.store.weights, ignore);
           r.gear = gearOf(item, weaker);
         }
       }
-      const eqItem = C.store.equipped[r.targetSlot];
+      const eqItem = baseline[r.targetSlot];
       const ge = r.isEquipped ? null : gearOf(eqItem, r.targetSlot);
       r.gearEquipped = ge;
       r.scoreMode = 'gear';
@@ -55,14 +63,14 @@ module.exports = function (C) {
       }
     } else {
       r.scoreMode = 'weights';
-      r.gearEquipped = r.isEquipped ? null : gearOf(C.store.equipped[r.targetSlot], r.targetSlot);
+      r.gearEquipped = r.isEquipped ? null : gearOf(baseline[r.targetSlot], r.targetSlot);
     }
     // what changes on your character if you equip it
     if (!r.isEquipped && r.targetSlot) {
       const slots = [r.targetSlot];
-      if (item.twoHanded && r.targetSlot === 'Weapon' && C.store.equipped.Offhand) slots.push('Offhand');
+      if (item.twoHanded && r.targetSlot === 'Weapon' && baseline.Offhand) slots.push('Offhand');
       try {
-        r.character = characterLib.changeIfEquipped(C.store.equipped, item, slots, {
+        r.character = characterLib.changeIfEquipped(baseline, item, slots, {
           resists: C.liveResists(),
           gearScore: gearOn ? (it, sl) => { const g = gearOf(it, sl); return g && g.score != null ? g.score : null; } : null,
         });

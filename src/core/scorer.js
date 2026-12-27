@@ -83,11 +83,31 @@ function compare(item, equipped, weightsIn, opts) {
     else if (empty) result = compareOne(item, [null], weights, group[0], ignore);
     else result = group.map((s) => compareOne(item, [equipped[s]], weights, s, ignore)).sort((a, b) => b.delta - a.delta)[0];
   } else if (item.slot === 'Weapon' && item.twoHanded) {
-    result = compareOne(item, [equipped['Weapon'], equipped['Offhand']], weights, 'Weapon', ignore);
-    if (equipped['Offhand']) notes.push('Two-handed: compared against your weapon + offhand together.');
+    const off = equipped.Offhand;
+    const bothHands = off && off.slot === 'Weapon' && require('./slots').twoHandInOneHand(item.itemClass) && require('./slots').twoHandInOneHand(off.itemClass);
+    if (bothHands) {
+      const hands = [['Weapon', equipped.Weapon], ['Offhand', off]].filter((x) => x[1]);
+      result = hands.length ? hands.map(([slot, worn]) => compareOne(item, [worn], weights, slot, ignore)).sort((a, b) => b.delta - a.delta)[0] : compareOne(item, [null], weights, 'Weapon', ignore);
+      if (hands.length === 2) notes.push('Two-handed weapon in one hand: compared with the weaker hand.');
+    } else {
+      result = compareOne(item, [equipped['Weapon'], equipped['Offhand']], weights, 'Weapon', ignore);
+      if (equipped['Offhand']) notes.push('Two-handed: compared against your weapon + offhand together.');
+    }
+  } else if (item.slot === 'Weapon' && !item.twoHanded) {
+    // a one-hand weapon can replace the main hand or, when the other hand holds a weapon, that one
+    const off = equipped.Offhand;
+    const offWeapon = off && off.slot === 'Weapon' && !off.twoHanded;
+    if (!equipped.Weapon) result = compareOne(item, [null], weights, 'Weapon', ignore);
+    else if (!off && equipped.Weapon && !equipped.Weapon.twoHanded) result = compareOne(item, [null], weights, 'Offhand', ignore);
+    else if (offWeapon) {
+      const hands = [['Weapon', equipped.Weapon], ['Offhand', off]];
+      result = hands.map(([slot, worn]) => compareOne(item, [worn], weights, slot, ignore)).sort((a, b) => b.delta - a.delta)[0];
+      notes.push('One-hand weapon: compared with the weaker hand.');
+    } else result = compareOne(item, [equipped.Weapon], weights, 'Weapon', ignore);
   } else {
     result = compareOne(item, [equipped[item.slot]], weights, item.slot, ignore);
     if (item.slot === 'Offhand' && equipped['Weapon'] && equipped['Weapon'].twoHanded
+        && !(equipped.Offhand && equipped.Offhand.slot === 'Weapon')
         && !/quiver/i.test(item.itemClass || '')) {
       notes.push('Your equipped weapon is two-handed, so you can\'t use this with it.');
     }

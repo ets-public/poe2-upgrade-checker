@@ -91,7 +91,12 @@ test('the site Worker passes on every poe.ninja list the app asks for', () => {
   for (const g of ['poe1', 'poe2']) {
     for (const t of [...Object.values(ninja.UNIQUE_TYPES[g]), ...ninja.EXCHANGE_TYPES[g]]) assert.ok(src.includes(`'${t}'`), `${g} ${t}`);
   }
-  for (const t of ['SkillGem', 'ImbuedGem', 'Map', 'BlightedMap', 'BlightRavagedMap', 'Incubator', 'Memory', 'Vial', 'Invitation', 'ScryingOrb', 'ForbiddenJewel', 'PrecursorTablets']) assert.ok(src.includes(`'${t}'`), t);
+  for (const t of ['SkillGem', 'ImbuedGem', 'Map', 'BlightedMap', 'BlightRavagedMap', 'Incubator', 'Memory', 'Vial', 'Invitation', 'ScryingOrb', 'ForbiddenJewel', 'PrecursorTablets', 'ValdoMap', 'Wombgift']) assert.ok(src.includes(`'${t}'`), t);
+  const eco = fs.readFileSync(path.join(__dirname, '..', 'site', 'economy.js'), 'utf8');
+  for (const g of ['poe1', 'poe2']) for (const t of ninja.EXCHANGE_TYPES[g]) assert.ok(eco.includes(`${t}:`), `economy label ${t}`);
+  const page = fs.readFileSync(path.join(__dirname, '..', 'src', 'ui', 'settings-exchange.js'), 'utf8');
+  assert.doesNotMatch(page, /rows\.slice\(0,\s*200\)/);
+  assert.doesNotMatch(eco, /list\.slice\(0,\s*400\)/);
 });
 
 test('price check: what was left out of the search is said (for the log)', () => {

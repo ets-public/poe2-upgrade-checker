@@ -94,6 +94,33 @@ test('parses header, slot and properties', () => {
   assert.equal(it.stats['# to maximum Life'], 89);
 });
 
+test('a Fox Idol counts the other idols bonded mods on that item', () => {
+  const { setBonded } = require('../src/core/parser');
+  setBonded(false);
+  const text = ['Item Class: Body Armours', 'Rarity: Rare', 'A', 'Rusted Cuirass', '--------', 'Other Idols socketed in this item gain the benefits of their Bonded modifiers (rune)', 'Bonded: +5% to Quality of all Skills (rune)', 'Bonded: 20% reduced Slowing Potency of Debuffs on You (rune)', 'Bonded: +6% to all Elemental Resistances (rune)'].join('\n');
+  const it = parseItem(text);
+  assert.equal(it.stats['#% to Quality of all Skills'], undefined);
+  assert.equal(it.stats['#% increased Slowing Potency of Debuffs on You'], -20);
+  assert.equal(it.stats['#% to Fire Resistance'], undefined);
+});
+
+test('bonded rune lines count only when the build can use them', () => {
+  const { setBonded } = require('../src/core/parser');
+  const text = 'Item Class: Spears\nRarity: Rare\nDoom Edge\nSoaring Spear\n--------\nItem Level: 82\n--------\n6% increased Attack Speed (rune)\nBonded: +6% to all Elemental Resistances (rune)\n--------\n+20 to maximum Life';
+  setBonded(false);
+  const off = parseItem(text);
+  assert.equal(off.stats['#% to Fire Resistance'], undefined);
+  assert.equal(off.stats['#% increased Attack Speed'], 6);
+  assert.equal(off.lines.find((l) => /all Elemental/.test(l.text)).bonded, true);
+  assert.equal(off.bondedStats['#% to Fire Resistance'], 6);
+  setBonded(true);
+  const on = parseItem(text);
+  assert.equal(on.stats['#% to Fire Resistance'], 6);
+  assert.equal(on.stats['#% to Cold Resistance'], 6);
+  assert.equal(on.stats['#% to Lightning Resistance'], 6);
+  setBonded(false);
+});
+
 test('expands all-res and sums rune + explicit', () => {
   const it = parseItem(HELMET_NEW);
   assert.equal(it.stats['#% to Fire Resistance'], 43);
@@ -161,6 +188,64 @@ test('ring replaces the weaker ring / fills empty ring', () => {
   const r2 = compare(ring, { 'Ring 1': strong }, DEFAULT_WEIGHTS);
   assert.equal(r2.targetSlot, 'Ring 2');
   assert.equal(r2.verdict, 'new');
+});
+
+test('upgrades use copied gear, and build resists stay until a slot is copied', () => {
+  const { judgeGear, resistGear, aheadOf } = require('../src/core/baseline');
+  const R = require('../src/core/resists');
+  const build = { Weapon: { name: 'Build Dagger' } };
+  const mine = { Helmet: { name: 'My Helm' } };
+  const gear = judgeGear(mine);
+  assert.equal(gear.Weapon, undefined);
+  assert.equal(gear.Helmet.name, 'My Helm');
+  const gloves = { stats: { '#% to Fire Resistance': 30 } };
+  const rec = R.snapshot({ fire: 75, cold: 75, lightning: 75, chaos: 0 }, { Gloves: gloves }, 'pob');
+  assert.equal(R.live(rec, resistGear({}, { Gloves: gloves })).fire, 75);
+  assert.equal(R.live(rec, resistGear({ Gloves: { stats: { '#% to Fire Resistance': 10 } } }, { Gloves: gloves })).fire, 55);
+  assert.equal(aheadOf({ name: 'Build Dagger', baseType: 'Glass Shank', rarity: 'Unique' }, { name: 'Build Dagger', baseType: 'Glass Shank', rarity: 'Unique' }, null, null), true);
+  assert.equal(aheadOf({ name: 'Other', baseType: 'Glass Shank', rarity: 'Unique' }, { name: 'Build Dagger', baseType: 'Glass Shank', rarity: 'Unique' }, 90, 10), false);
+  assert.equal(aheadOf({ name: 'Mine', rarity: 'Rare' }, { name: 'Guide', rarity: 'Rare' }, 70, 60), true);
+  assert.equal(aheadOf({ name: 'Mine', rarity: 'Rare' }, { name: 'Guide', rarity: 'Rare' }, 40, 60), false);
+});
+
+test('an older import that saved build items as your gear moves them to the build', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'poe2uc-'));
+  const s = new Store(dir);
+  s.setEquipped('Weapon', { name: 'Build Dagger', fromPob: true, raw: 'Item Class: Daggers\nRarity: Unique\nBuild Dagger\nGlass Shank' });
+  s.setEquipped('Helmet', parseItem(HELMET_OLD));
+  const again = new Store(dir);
+  assert.equal(again.equipped.Weapon, undefined);
+  assert.equal(again.equipped.Helmet.name, parseItem(HELMET_OLD).name);
+  assert.equal(again.buildGear().Weapon.name, 'Build Dagger');
+});
+
+test('a two-handed sword can be compared in the off hand when both hands hold one', () => {
+  const sword = (name, dps) => parseItem(`Item Class: Two Hand Swords\nRarity: Rare\n${name}\nCurved Blade\n--------\nPhysical Damage: ${dps}-40\nAttacks per Second: 1.20`);
+  const worn = { Weapon: sword('Main', 20), Offhand: sword('Off', 18) };
+  const next = sword('New', 30);
+  const r = compare(next, worn, DEFAULT_WEIGHTS);
+  assert.ok(r.targetSlot === 'Weapon' || r.targetSlot === 'Offhand');
+  assert.ok(r.notes.some((n) => /weaker hand/.test(n)));
+  const M = require('../src/core/equipmatch');
+  const { SLOT_GROUPS } = require('../src/core/slots');
+  assert.equal(M.slotToSave(worn, next, SLOT_GROUPS), null);
+});
+
+test('a second one-hand weapon can fill the off hand', () => {
+  const worn = parseItem('Item Class: Daggers\nRarity: Rare\nMain\nGlass Shank\n--------\nPhysical Damage: 10-20\nAttacks per Second: 1.40');
+  const next = parseItem('Item Class: Daggers\nRarity: Rare\nOther\nGlass Shank\n--------\nPhysical Damage: 12-22\nAttacks per Second: 1.40');
+  const empty = compare(next, { Weapon: worn }, DEFAULT_WEIGHTS);
+  assert.equal(empty.targetSlot, 'Offhand');
+  const both = compare(next, { Weapon: worn, Offhand: worn }, DEFAULT_WEIGHTS);
+  assert.ok(both.targetSlot === 'Weapon' || both.targetSlot === 'Offhand');
+  const M = require('../src/core/equipmatch');
+  const { SLOT_GROUPS } = require('../src/core/slots');
+  assert.equal(M.slotToSave({ Weapon: worn }, next, SLOT_GROUPS), 'Offhand');
+  const staff = parseItem('Item Class: Staves\nRarity: Rare\nPole\nLong Staff\n--------\nPhysical Damage: 20-40\nAttacks per Second: 1.10');
+  const withStaff = compare(next, { Weapon: staff }, DEFAULT_WEIGHTS);
+  assert.equal(withStaff.targetSlot, 'Weapon');
+  assert.equal(M.slotToSave({ Weapon: staff }, next, SLOT_GROUPS), 'Weapon');
+  assert.equal(M.slotToSave({ Weapon: worn, Offhand: worn }, next, SLOT_GROUPS), null);
 });
 
 test('two-hander compared against weapon + offhand', () => {
@@ -333,6 +418,16 @@ test('Mageblood Legacies become stats, with the duplicate bonus', () => {
   assert.strictEqual(b.legacies.duplicates, 1);
   assert.strictEqual(b.stats['#% to Fire Resistance'], 45 * 1.5 + 60 * 1.5);
   assert.strictEqual(b.stats['#% to Maximum Fire Resistance'], 7.5);
+});
+
+test('changing a jewel moves your resistance totals', () => {
+  const R = require('../src/core/resists');
+  const helm = { stats: { '#% to Fire Resistance': 20 } };
+  const jewel = { stats: { '#% to Fire Resistance': 12 } };
+  const weaker = { stats: { '#% to Fire Resistance': 1 } };
+  const rec = R.snapshot({ fire: 75 }, { Helmet: helm, 'Jewel 1': jewel }, 'pob');
+  assert.equal(rec.gear.fire, 32);
+  assert.equal(R.live(rec, { Helmet: helm, 'Jewel 1': weaker }).fire, 64);
 });
 
 test('re-copying the same item does not move your resistance totals', () => {

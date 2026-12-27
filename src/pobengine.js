@@ -168,7 +168,7 @@ function createEngine({ log = () => {}, appPath, resourcesPath, packaged, game =
       r.pobGear = r.gear;
       if (overrides.length) {
         const e = await request({ cmd: 'equip', items: overrides }, 60000);
-        if (e.ok) { e.pobGear = r.gear; e.pobStats = r.stats; r = e; }
+        if (e.ok) { e.pobGear = r.gear; e.pobStats = r.stats; e.gearTypes = (e.gearTypes && Object.keys(e.gearTypes).length) ? e.gearTypes : r.gearTypes; r = e; }
       }
       if (mainPick) {
         const m = await request({ cmd: 'setmain', pick: mainPick }, 60000);

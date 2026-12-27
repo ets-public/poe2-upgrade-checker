@@ -171,7 +171,8 @@ module.exports = function (C) {
       if (mode === 'pob') await C.pobEngine().ensureLoaded();
       if (moved()) return moved();
       const w = C.store.equipped.Weapon; const off = C.store.equipped.Offhand;
-      const slots = SPEND_SLOTS.filter((sl) => !(sl === 'Offhand' && w && w.twoHanded && !(off && /quiver/i.test(off.itemClass || ''))));
+      const offWeapon = off && off.slot === 'Weapon';
+      const slots = SPEND_SLOTS.filter((sl) => !(sl === 'Offhand' && w && w.twoHanded && !offWeapon && !(off && /quiver/i.test(off.itemClass || ''))));
       // jewels: when your tree has jewel sockets, Path of Building's jewel search (each listing is tried
       // in every socket). Empty sockets first: a jewel there is pure gain.
       const sockets = mode === 'pob' ? ((C.pobEngine().info() || {}).sockets || []).filter((x) => !x.cluster) : [];

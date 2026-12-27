@@ -82,7 +82,10 @@ module.exports = function (C) {
     for (const [slot, pobSlot] of Object.entries(pobVerdict.SLOT_TO_POB)) {
       const it = C.store.equipped[slot];
       const text = it && !it.fromPob ? itemText(it) : null;
+      // copied items replace the build's. A slot you have not copied is cleared, so the
+      // check uses what you wear. The build's item stays on the Build tab as the target.
       if (text) out.push({ slot: pobSlot, text });
+      else out.push({ slot: pobSlot, clear: true });
     }
     return out;
   }
@@ -112,9 +115,10 @@ module.exports = function (C) {
       // PoE1: a third ring slot (The Unseen Hand) when your build has a ring there
       if (tg() === 'poe1' && x.item.slot === 'Ring' && (((pobEngine().info() || {}).gear) || {})['Ring 3']) { req.push({ slot: 'Ring 3', text }); idx.push([i, 'Ring 3']); }
       // dual wielding: a one-hand weapon is also tried in place of the weapon in your other hand
-      if (x.item.slot === 'Weapon' && !x.item.twoHanded && !x.slot) {
+      if (x.item.slot === 'Weapon' && (!x.item.twoHanded || require('../core/slots').twoHandInOneHand(x.item.itemClass)) && (!x.slot || x.slot === 'Weapon')) {
         const off = C.store.equipped.Offhand;
-        if (off && !off.twoHanded && require('../core/slots').slotForClass(off.itemClass) === 'Weapon') { req.push({ slot: 'Weapon 2', text }); idx.push([i, 'Offhand']); }
+        const slotsLib = require('../core/slots');
+        if (off && slotsLib.slotForClass(off.itemClass) === 'Weapon' && (!off.twoHanded || slotsLib.twoHandInOneHand(off.itemClass))) { req.push({ slot: 'Weapon 2', text }); idx.push([i, 'Offhand']); }
       }
       const group = x.item.slot && SLOT_GROUPS[x.item.slot];
       const slots = group && group.every((g) => pobVerdict.SLOT_TO_POB[g]) ? group : [x.slot || x.item.slot];
@@ -165,7 +169,7 @@ module.exports = function (C) {
         }
         const j = pobVerdict.judge(r.before, r.after, pobWeights());
         // Path of Building's own list of what changes (its item tooltip's lines), shown under the verdict
-        if (j) { j.slot = idx[k][1]; if (r.lines) j.lines = r.lines; gearBreaks(j, list[idx[k][0]].item, req[k].slot); per[idx[k][0]].push(j); }
+        if (j) { j.slot = idx[k][1]; if (r.lines) j.lines = r.lines; gearBreaks(j, list[idx[k][0]].item, req[k].slot); impaleGap(j, list[idx[k][0]].item, r.before, r.after, idx[k][1]); per[idx[k][0]].push(j); }
       });
     }
     const out = per.map((arr) => pobVerdict.best(arr));
@@ -199,6 +203,21 @@ module.exports = function (C) {
     const rec = [part('life', 'life'), part('mana', 'mana')].filter(Boolean);
     if (!rec.length) return null;
     return `Recovers ${rec.join(' and ')}${a.duration ? ` over ${a.duration}s` : ''}`;
+  }
+  // PoE2 Impale lines such as Belmund's Bane are not in this Path of Building's calculation.
+  // Say so when the item, or the weapon it replaces, has one and PoB counted no Impale chance.
+  function impaleGap(j, item, before, after, slot) {
+    if (!j || tg() !== 'poe2') return;
+    const text = (it) => String((it && (it.raw || it.listingText)) || ((it && it.lines) || []).map((l) => l.text).join('\n'));
+    const worn = slot && C.store.equipped[slot];
+    const blob = `${text(item)}\n${text(worn)}`;
+    const chance = Math.max(Number(before && before.ImpaleChance) || 0, Number(after && after.ImpaleChance) || 0);
+    const missed = [];
+    if (/impale/i.test(blob) && chance <= 0) missed.push('Impale');
+    if (/Projectile Attacks Chain an additional time/i.test(blob)) missed.push('the extra projectile chain');
+    if (!missed.length) return;
+    j.breaks.push(`Path of Building does not count ${missed.join(' or ')} on this item, so this verdict leaves that part out`);
+    if (j.verdict === 'upgrade' || j.verdict === 'small') j.verdict = 'risky';
   }
   // PoE1 checks Path of Building's quick calculation can't make: it keeps your gems linked whatever
   // the new item's sockets are, and judges a quiver as if any weapon could use it
@@ -447,12 +466,12 @@ module.exports = function (C) {
     r.resRank = j.resRank;
     return r;
   }
-  function liveResists() { return resLib.live(C.store.settings.resists, C.store.equipped); }
+  function liveResists() { return resLib.live(C.store.settings.resists, require('../core/baseline').resistGear(C.store.equipped, C.store.buildGear())); }
   function resNeedFor(slot) {
     const rs = liveResists();
     if (!rs || !slot) return null;
     // resistance keeps counting until you're over the cap by the safety buffer
-    const cur = C.store.equipped[slot];
+    const cur = require('../core/baseline').resistGear(C.store.equipped, C.store.buildGear())[slot];
     const out = {};
     let any = false;
     for (const [El, el] of Object.entries(C.RES_EL)) {

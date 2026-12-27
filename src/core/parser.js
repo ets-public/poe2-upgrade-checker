@@ -21,6 +21,23 @@
 
 const { slotForClass, isTwoHanded } = require('./slots');
 
+// Bonded rune and idol mods only apply with the Shaman notable Wisdom of the Maji.
+// Until a loaded build says otherwise, they stay on the item and out of its stats.
+// A Fox Idol on the same item unlocks the other idols' bonded mods. Its own bonded mod stays off
+// unless the build has Wisdom of the Maji.
+let bondedOn = false;
+function setBonded(on) { bondedOn = !!on; }
+function bondedEnabled() { return bondedOn; }
+
+const IDOL_BONDED = require('./idol-bonded.json');
+const idolKey = (s) => String(s || '').toLowerCase().replace(/\d+(?:\.\d+)?/g, '#').replace(/\s+/g, ' ').trim();
+const IDOL_BONDED_KEYS = new Set(IDOL_BONDED.idols.flatMap((idol) => idol.bonded || []).map(idolKey));
+const FOX_BONDED_KEYS = new Set((IDOL_BONDED.foxBonded || []).map(idolKey));
+const FOX_UNLOCK = /other idols socketed in this item gain the benefits of their bonded modifiers/i;
+function foxUnlocks(line) {
+  return IDOL_BONDED_KEYS.has(idolKey(line)) && !FOX_BONDED_KEYS.has(idolKey(line));
+}
+
 const SEPARATOR = /^-{4,}\s*$/;
 const NUM = /[+-]?\d+(?:\.\d+)?/g;
 const TAG = /\s*\((implicit|rune|enchant|crafted|fractured|desecrated|augmented|unmet|veiled|mutated|scourge|crucible)\)\s*$/i;
@@ -213,10 +230,14 @@ function readPoe1Extras(item, text, names) {
   if (cm) item.cluster = { size: cm[1].toLowerCase(), passives: null, jewelSockets: 0, smallGrants: [], notables: [] };
 }
 
+// PoE2 copies of uncut gems omit the Item Class line. The rest of the text is a normal currency copy.
+const UNCUT_COPY = /^Rarity:\s*Currency\nUncut (?:Skill|Support|Spirit) Gem$/i;
 function parseItem(raw) {
   if (typeof raw !== 'string') return null;
-  const text = raw.replace(/\r\n?/g, '\n').trim();
-  if (!/^Item Class:/i.test(text)) return null;
+  const copied = raw.replace(/\r\n?/g, '\n').trim();
+  const uncut = UNCUT_COPY.test(copied.split('\n').slice(0, 2).join('\n'));
+  if (!/^Item Class:/i.test(copied) && !uncut) return null;
+  const text = uncut ? `Item Class: Stackable Currency\n${copied}` : copied;
 
   const blocks = [];
   let cur = [];
@@ -233,7 +254,7 @@ function parseItem(raw) {
 
   const header = blocks[0] || [];
   const item = {
-    raw: text, // the game's own text, for Path of Building
+    raw: copied, // the game's own text, for Path of Building
     itemClass: null, rarity: null, name: null, baseType: null,
     slot: null, twoHanded: false, itemLevel: null, requiredLevel: null,
     corrupted: false, unidentified: false, stats: {}, lines: [],
@@ -257,8 +278,14 @@ function parseItem(raw) {
   item.twoHanded = isTwoHanded(item.itemClass);
   readPoe1Extras(item, text, names);
 
-  const add = (key, value) => {
+  const foxIdol = text.split('\n').some((l) => FOX_UNLOCK.test(l));
+  const add = (key, value, bonded, line) => {
     for (const [k, v] of expand(key, value)) {
+      if (bonded) {
+        item.bondedStats = item.bondedStats || {};
+        item.bondedStats[k] = (item.bondedStats[k] || 0) + v;
+        if (!bondedOn && !(foxIdol && foxUnlocks(line))) continue;
+      }
       item.stats[k] = (item.stats[k] || 0) + v;
     }
   };
@@ -337,8 +364,12 @@ function parseItem(raw) {
         return;
       }
       // Advanced text puts mod ranges in brackets: +89(80-99) to maximum Life
-      const clean = line.replace(/\((-?\d+(?:\.\d+)?)[-–](-?\d+(?:\.\d+)?)\)/g, '')
+      // Bonded rune and idol lines are copied as "Bonded: +6% to all Elemental Resistances".
+      // The prefix is display text. The mod counts only when the build can use bonded mods.
+      const bondedLine = /^Bonded:\s*/i.test(line);
+      let clean = line.replace(/\((-?\d+(?:\.\d+)?)[-–](-?\d+(?:\.\d+)?)\)/g, '')
         .replace(/\s+[—–-]+\s*Unscalable Value\s*$/i, ''); // advanced-copy note
+      clean = clean.replace(/^Bonded:\s*/i, '');
 
       let m;
       if ((m = clean.match(/^Item Level:\s*(\d+)/i))) { item.itemLevel = Number(m[1]); return; }
@@ -414,8 +445,8 @@ function parseItem(raw) {
         }
         return;
       }
-      add(stat.key, stat.value);
-      item.lines.push({ text: line, key: stat.key, value: stat.value, tag });
+      add(stat.key, stat.value, bondedLine, modText);
+      item.lines.push({ text: line, key: stat.key, value: stat.value, tag, ...(bondedLine ? { bonded: true } : {}) });
     });
     delete item.lines.push; // back to the normal push (the tier tagging is for this block's lines only)
   });
@@ -448,4 +479,15 @@ function parseItem(raw) {
   return item;
 }
 
-module.exports = { parseItem, modToStat, expand, LEGACIES };
+// read a saved item again after the bonded rule changes, keeping the fields the parser doesn't own
+function reread(item) {
+  if (!item || typeof item.raw !== 'string') return item;
+  const fresh = parseItem(item.raw);
+  if (!fresh) return item;
+  item.stats = fresh.stats;
+  item.lines = fresh.lines;
+  if (fresh.bondedStats) item.bondedStats = fresh.bondedStats; else delete item.bondedStats;
+  return item;
+}
+
+module.exports = { parseItem, modToStat, expand, LEGACIES, setBonded, bondedEnabled, reread };

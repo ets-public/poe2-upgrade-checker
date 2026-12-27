@@ -114,7 +114,8 @@ module.exports = function (C) {
     const dr = (resultsState && resultsState.divineRate) || C.store.settings.divineRate;
     const value = c && s.priceEx && c.delta != null && dr > 0 ? (c.delta / Math.max(s.priceEx, 1)) * dr : null; // score per divine
     const g = C.gearOf(s.item, c && c.targetSlot);
-    const ge = c && C.store.equipped[c.targetSlot] ? C.gearOf(C.store.equipped[c.targetSlot], c.targetSlot) : null;
+    const worn = c && C.store.equipped[c.targetSlot];
+    const ge = worn ? C.gearOf(worn, c.targetSlot) : null;
     const slim = (x) => ({ score: x.score, grade: x.grade, missing: x.missing, unique: x.unique, ideal: x.ideal, wasted: x.wasted, resNote: x.resNote,
       contributions: (x.contributions || []).map((k) => ({ label: k.label, points: k.points, quality: k.quality, source: k.source })) });
     return { ...s, compare: c, valuePerDiv: value, gear: g ? slim(g) : null, gearEquipped: ge ? ge.score : null, gearEquippedDetail: ge ? slim(ge) : null };

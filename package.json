@@ -1,7 +1,7 @@
 {
   "name": "poe2-upgrade-checker",
   "license": "GPL-3.0-only",
-  "version": "0.5.13",
+  "version": "0.5.14",
   "description": "Free Path of Exile overlay (PoE2 and PoE1): press F2 on an item to see if it's really an upgrade for your build, judged by Path of Building's own calculations. Finds better gear on the trade site within your budget.",
   "main": "src/main.js",
   "private": true,
@@ -104,7 +104,7 @@
     "publish": [
       {
         "provider": "github",
-        "owner": "ets-public",
+        "owner": "Tiberius1OOO",
         "repo": "poe2-upgrade-checker",
         "releaseType": "release"
       }
@@ -135,7 +135,7 @@
   "author": {
     "name": "ets-public"
   },
-  "homepage": "https://github.com/ets-public/poe2-upgrade-checker",
+  "homepage": "https://github.com/Tiberius1OOO/poe2-upgrade-checker",
   "overrides": {
     "semver": "7.8.6"
   }

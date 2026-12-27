@@ -28,9 +28,11 @@ function gameWords() {
 }
 let foldedFor = null; // the Path of Building state the folds were last set for (a click you make stays)
 async function load() {
+  // filled below; the recommend page redraws from the same state
   state = await window.api.getState();
   gameWords();
   renderSlots();
+  if (typeof renderRecommend === 'function') renderRecommend();
   renderWeights();
   $('#weightsJson').value = JSON.stringify(state.weights, null, 2);
   $('#autoHide').value = state.settings.autoHideSeconds;

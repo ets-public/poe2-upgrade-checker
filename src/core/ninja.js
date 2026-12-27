@@ -14,7 +14,7 @@ const DIRECT = 'https://poe.ninja';
 
 // /{game}/api/economy/exchange/current/overview?type=… (bulk-traded things)
 const EXCHANGE_TYPES = {
-  poe2: ['Currency', 'Fragments', 'Abyss', 'UncutGems', 'LineageSupportGems', 'Essences', 'SoulCores', 'Idols', 'Runes', 'Ritual', 'Expedition', 'Delirium', 'Breach', 'Verisium'],
+  poe2: ['Currency', 'Fragments', 'Abyss', 'UncutGems', 'LineageSupportGems', 'Essences', 'SoulCores', 'Idols', 'Runes', 'Ritual', 'Expedition', 'Delirium', 'Breach', 'Verisium', 'Forgemarks'],
   poe1: ['Currency', 'Fragment', 'Runegraft', 'AllflameEmber', 'Tattoo', 'Omen', 'DjinnCoin', 'Ducat', 'EnshroudingCrystal', 'DivinationCard', 'Artifact', 'Oil', 'DeliriumOrb', 'Scarab', 'Thread', 'SoulCore', 'Astrolabe', 'Fossil', 'Resonator', 'Essence'],
 };
 // /{game}/api/economy/stash/current/item/overview?type=… (one-off items)
@@ -56,18 +56,27 @@ function typesFor(item, game) {
         : /tinctures?$/i.test(cls) ? 'tincture' : /relics?$/i.test(cls) ? 'relic' : /tablets?$/i.test(cls) ? 'tablet' : /^maps$/i.test(cls) ? 'map' : null;
     if (kind && u[kind]) out.items.push(u[kind]);
     if (g === 'poe1' && kind === 'jewel') out.items.push('ForbiddenJewel');
+    if (g === 'poe1' && kind === 'map' && /valdo map/i.test(`${item.baseType || ''} ${item.name || ''}`)) out.items.push('ValdoMap');
     if (g === 'poe2' && kind === 'tablet') out.items.push('PrecursorTablets');
     return out;
   }
   if (item && item.slot) return out; // magic/rare gear is priced from trade listings, not poe.ninja
+  if (g === 'poe2' && /tablets?$/i.test(cls)) { out.items.push('PrecursorTablets'); return out; }
   if (g === 'poe1') {
     if (/gems?$/i.test(cls)) { out.items.push('SkillGem', 'ImbuedGem'); return out; }
     if (/^maps$/i.test(cls)) { out.items.push(/^blight-ravaged /i.test(item.baseType || '') ? 'BlightRavagedMap' : /^blighted /i.test(item.baseType || '') ? 'BlightedMap' : 'Map'); return out; }
-    const extra = { incubators: 'Incubator', 'memory lines': 'Memory', 'vials': 'Vial', invitations: 'Invitation', 'scrying orbs': 'ScryingOrb' }[cls.toLowerCase()];
-    if (extra) out.items.push(extra);
+    const extra = { incubators: 'Incubator', 'memory lines': 'Memory', 'vials': 'Vial', invitations: 'Invitation', 'scrying orbs': 'ScryingOrb', wombgifts: 'Wombgift' }[cls.toLowerCase()];
+    if (extra) { out.items.push(extra); return out; }
   }
   out.exchange = true; // currency, fragments, essences, divination cards, runes, omens...
   return out;
+}
+
+// When the trade site's league list is missing, keep a saved league only if poe.ninja still lists it.
+function currentLeague(saved, leagues) {
+  const names = (Array.isArray(leagues) ? leagues : []).map((l) => l && (l.name || l.id)).filter(Boolean);
+  if (saved && names.includes(saved)) return saved;
+  return names.find((n) => !/hardcore|standard|ssf|ruthless|^hc /i.test(n)) || names[0] || saved || 'Standard';
 }
 
 // numbers the parser doesn't keep: stack size, gem level and quality, map tier
@@ -131,9 +140,19 @@ function pickLine(lines, item, game) {
     if (/gems?$/i.test(item.itemClass || '')) return n === name;
     // a magic map has no base line, only its name with the affixes ("Fecund Strand Map of Toughness")
     if (/^maps$/i.test(item.itemClass || '')) return base ? n === base || n === name || String(l.baseType || '').toLowerCase() === base : n === name || (/ map$/.test(n) && ` ${name} `.includes(` ${n} `));
+    // a magic tablet has no base line; poe.ninja prices the base, split by Normal, Magic and Rare
+    if (/tablets?$/i.test(item.itemClass || '')) {
+      const lb = String(l.baseType || l.name || '').toLowerCase();
+      return n === name || n === base || (!!lb && (` ${name} `.includes(` ${lb} `) || ` ${base} `.includes(` ${lb} `)));
+    }
     return n === name || n === base;
   });
   if (!c.length) return null;
+  // 1.0.1 can upgrade a unique onto a Runeforged base. poe.ninja prices that base on its own line.
+  if (unique && base && c.some((l) => l.baseType)) {
+    const same = c.filter((l) => String(l.baseType || '').toLowerCase() === base);
+    if (same.length) c = same;
+  }
   if (/gems?$/i.test(item.itemClass || '')) {
     c = c.filter((l) => !!l.corrupted === !!item.corrupted);
     if (!c.length) return null;
@@ -148,6 +167,21 @@ function pickLine(lines, item, game) {
   if (ex.tier != null && c.some((l) => l.mapTier != null)) {
     const t = c.filter((l) => l.mapTier === ex.tier);
     if (t.length) c = t;
+  }
+  const rarity = String(item.rarity || '');
+  if (/^(normal|magic|rare)$/i.test(rarity) && c.some((l) => /^(normal|magic|rare)$/i.test(l.variant || ''))) {
+    const same = c.filter((l) => String(l.variant || '').toLowerCase() === rarity.toLowerCase());
+    if (same.length) c = same;
+  }
+  if (item.itemLevel && c.some((l) => l.levelRequired != null)) {
+    const exact = c.filter((l) => Number(l.levelRequired) === Number(item.itemLevel));
+    if (exact.length) c = exact;
+    else {
+      const below = c.filter((l) => Number(l.levelRequired) <= Number(item.itemLevel));
+      const pool = below.length ? below : c;
+      const best = below.length ? Math.max(...pool.map((l) => Number(l.levelRequired))) : Math.min(...pool.map((l) => Number(l.levelRequired)));
+      c = pool.filter((l) => Number(l.levelRequired) === best);
+    }
   }
   if (unique) {
     // PoE1 5- and 6-link uniques are priced on their own; everything else is the unlinked one
@@ -205,9 +239,10 @@ function priceOf(item, found, game) {
   }
   if (!hit) {
     const key = String(item.name || '').toLowerCase(); const key2 = String(item.baseType || '').toLowerCase();
+    const leveled = ex.level && /^uncut (?:skill|support|spirit) gem$/i.test(item.name || '') ? `${item.name} (Level ${ex.level})`.toLowerCase() : null;
     for (const ans of (found && found.exchange) || []) {
       const idx = exchangeIndex(ans);
-      const e = idx.get(key) || idx.get(key2);
+      const e = (leveled && idx.get(leveled)) || idx.get(key) || idx.get(key2);
       if (!e) continue;
       hit = { each: convert(e.value, e.core, base), eachDiv: convert(e.value, e.core, 'divine'), change: e.change, history: e.history, volume: e.volume, name: e.name, category: e.category };
       break;
@@ -261,4 +296,4 @@ function sellNote(p, opts) {
   return { amount: amt, currency: cur, note: `~price ${amt} ${cur}`, text: `${amt} ${short}${p.stack > 1 ? ` for the stack of ${p.stack}` : ''}` };
 }
 
-module.exports = { sellNote, history, PROXY, EXCHANGE_TYPES, UNIQUE_TYPES, urls, allExchangeUrl, exchangeUrls, itemUrls, typesFor, extras, exchangeIndex, pickLine, priceOf, convert, infoLinks, isInfoPage };
+module.exports = { sellNote, history, PROXY, EXCHANGE_TYPES, UNIQUE_TYPES, urls, allExchangeUrl, exchangeUrls, itemUrls, typesFor, extras, exchangeIndex, pickLine, priceOf, convert, infoLinks, isInfoPage, currentLeague };

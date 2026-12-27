@@ -122,7 +122,7 @@ test('build import: finished when you come back to the character', async () => {
   const store = new Store(tmpDir());
   const first = store.data.activeProfile; const second = store.createProfile('Other', false, 'poe2');
   store.switchProfile(first);
-  store.setEquipped('Weapon', { name: 'Build Staff', itemClass: 'Staves', fromPob: true, raw: 'Item Class: Staves\nBuild Staff' });
+  store.setBuildGear({ Weapon: { name: 'Build Staff', itemClass: 'Staves', fromPob: true, raw: 'Item Class: Staves\nBuild Staff' } });
   store.setBuildUnread(first, true);
   let on = true;
   const base = { store, log() {}, tg: () => 'poe2', pobOn: () => on, inGame: (fn) => fn,
@@ -135,7 +135,8 @@ test('build import: finished when you come back to the character', async () => {
   on = false; await f.api.finishImport();
   assert.ok(store.buildUnread(first), 'kept while Path of Building is off');
   on = true; await f.api.finishImport();
-  assert.strictEqual(store.equipped.Weapon.itemClass, 'Quarterstaves');
+  assert.strictEqual(store.buildGear().Weapon.itemClass, 'Quarterstaves');
+  assert.strictEqual(store.equipped.Weapon, undefined);
   assert.ok(!store.buildUnread(first));
 });
 

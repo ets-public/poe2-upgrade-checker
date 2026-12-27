@@ -37,7 +37,7 @@ module.exports = function (C) {
     const level = myLevel();
     const plan = [];
     for (const slot of SLOTS) {
-      const it = C.store.equipped[slot];
+      const it = C.store.equipped[slot] || C.store.buildGear()[slot];
       const own = it && !/unique/i.test(it.rarity || '') && it.baseType ? it.baseType : null;
       const p = { slot: slot.replace(/ \d$/, ''), cls: it && it.itemClass, bases: own ? [own] : [], better: [], affixes: [] };
       // the mods your build values most for this slot, by affix name: every slot with a non-unique item

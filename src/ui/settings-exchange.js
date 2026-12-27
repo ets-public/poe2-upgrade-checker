@@ -58,7 +58,7 @@
     $('#exMeta').textContent = `${rows.length} of ${data.rows.length} · poe.ninja, ${data.league}`;
     if (!rows.length) { body.innerHTML = '<div class="dim">Nothing matches that filter.</div>'; return; }
     const trend = (c) => (c == null ? '' : `<span class="${c > 0 ? 'pos' : c < 0 ? 'neg' : 'dim'}">${c > 0 ? '+' : ''}${c}%</span>`);
-    body.innerHTML = `<table class="rows ex-table"><thead><tr><th>Currency</th><th>${esc(data.unit)} each</th><th>div each</th><th>7 days</th><th title="The whole numbers closest to poe.ninja's rate, for the in-game Currency Exchange">On the exchange</th></tr></thead><tbody>${rows.slice(0, 200).map((r) => `<tr>
+    body.innerHTML = `<table class="rows ex-table"><thead><tr><th>Currency</th><th>${esc(data.unit)} each</th><th>div each</th><th>7 days</th><th title="The whole numbers closest to poe.ninja's rate, for the in-game Currency Exchange">On the exchange</th></tr></thead><tbody>${rows.map((r) => `<tr>
       <td>${esc(r.name)}${r.category ? ` <span class="dim small">${esc(r.category)}</span>` : ''}</td>
       <td>${num(r.each)}</td><td>${num(r.eachDiv)}</td><td>${trend(r.change)}</td>
       <td>${r.hint ? esc(r.hint.text) : '<span class="dim">–</span>'}</td></tr>`).join('')}</tbody></table>`;

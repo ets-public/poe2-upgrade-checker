@@ -74,8 +74,13 @@ function listingToItem(result, itemClass) {
   const props = arr(it.properties).map(propLine).filter(Boolean);
   if (props.length) blocks.push(props.join('\n'));
   // PoE1 sockets: [{ group, sColour }] -> "Sockets: R-G-B B" (same group = linked)
+  // PoE2 rune sockets have no colour: [{ group, type: "rune" }] -> "Sockets: S S"
   const socks = arr(it.sockets).filter((x) => x && x.sColour);
   if (socks.length) blocks.push('Sockets: ' + socks.map((x, i) => (i && socks[i - 1].group === x.group ? '-' : i ? ' ' : '') + x.sColour).join(''));
+  else {
+    const runeSocks = arr(it.sockets).filter((x) => x && (x.type === 'rune' || x.attr === 'S' || !x.sColour));
+    if (runeSocks.length) blocks.push('Sockets: ' + runeSocks.map(() => 'S').join(' '));
+  }
   if (it.ilvl) blocks.push(`Item Level: ${it.ilvl}`);
   for (const [field, tag] of MOD_GROUPS) {
     const mods = arr(it[field]).flatMap(modLines);

@@ -49,8 +49,10 @@ async function fillFindSlots(selected) {
   }));
   const seen = new Set();
   recent = all.filter((r, i) => { const k = `${r.name}|${r.itemClass}|${texts[i]}`; if (seen.has(k)) return false; seen.add(k); return true; });
-  const opts = state.slots.filter((s) => state.equipped[s])
-    .map((s) => `<option value="${esc(s)}">Equipped ${esc(s)} – ${esc(state.equipped[s].name)}</option>`);
+  const opts = state.slots.flatMap((s) => {
+    if (state.equipped[s]) return [`<option value="${esc(s)}">Equipped ${esc(s)} – ${esc(state.equipped[s].name)}</option>`];
+    return [];
+  });
   recent.forEach((r, i) => opts.push(`<option value="item:${esc(r.id)}">${i === 0 ? 'Just copied' : 'Copied'}: ${esc(r.name)} (${esc(r.itemClass)})</option>`));
   $('#findSlot').innerHTML = opts.join('') || '<option value="">Nothing saved or copied yet</option>';
   let want = fromTarget(selected);
