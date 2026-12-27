@@ -277,6 +277,11 @@ def active():
     w = Window(); r = c_int(); X.XGetInputFocus(d, byref(w), byref(r))
     return w.value if w.value > 1 else 0  # 0/1: None/PointerRoot
 
+def pointer_pos():
+    rr = Window(); ch = Window(); rx = c_int(); ry = c_int(); wx = c_int(); wy = c_int(); m = c_uint()
+    if not X.XQueryPointer(d, root, byref(rr), byref(ch), byref(rx), byref(ry), byref(wx), byref(wy), byref(m)): return None
+    return (rx.value, ry.value)
+
 def pointer_window():
     # walk down from the root to the deepest window under the mouse; the first one with a class is the app's
     w = root; chain = []
@@ -329,8 +334,14 @@ def prepare(app_pid, nudge):
         # libinput can round it down to zero actual pixels (no motion event -> no re-hover). Warp
         # the pointer directly instead: it repositions the cursor rather than injecting a moderated
         # motion, so a couple of pixels always actually move it.
+        # XWayland can ignore a warp: if the cursor didn't move, fall back to the XTest motion.
+        start = pointer_pos()
         X.XWarpPointer(d, 0, 0, 0, 0, 0, 0, 2, 0); X.XFlush(d); time.sleep(0.02)
-        X.XWarpPointer(d, 0, 0, 0, 0, 0, 0, -2, 0); X.XFlush(d); extra += ';nudged'
+        if start is not None and pointer_pos() == start:
+            T.XTestFakeRelativeMotionEvent(d, 1, 0, 0); X.XFlush(d); time.sleep(0.02)
+            T.XTestFakeRelativeMotionEvent(d, -1, 0, 0); X.XFlush(d); extra += ';nudged-xtest'
+        else:
+            X.XWarpPointer(d, 0, 0, 0, 0, 0, 0, -2, 0); X.XFlush(d); extra += ';nudged'
     fg_name = describe(fg, app_pid); under_name = describe(under, app_pid)
     if fg_name != 'PathOfExile' and (fg_name == 'self' or under_name == 'PathOfExile'):
         game = under if under_name == 'PathOfExile' else find_game()

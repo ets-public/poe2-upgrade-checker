@@ -336,4 +336,5 @@ Free and open source under the **GNU General Public License v3** ([LICENSE](LICE
 - Fonts: [Alegreya Sans and Alegreya Sans SC](https://github.com/huertatipografica/Alegreya-Sans), under the SIL Open Font License (bundled in `assets/fonts`).
 - League start routes: [exile-leveling](https://github.com/HeartofPhos/exile-leveling) by HeartofPhos (PoE1) and [Splitstone](https://github.com/noman-omen/poe2-splitstone) (PoE2), both MIT (see `src/data/routes/LICENSES.md`); the PoE1 optional side quests are written from [poedb](https://poedb.tw)'s quest facts; the PoE1 quest gem rewards and vendors (`poe1-gems.json`) are exile-leveling's gem data.
 - Prices: [poe.ninja](https://poe.ninja). Trade data: the official [Path of Exile trade site](https://www.pathofexile.com/trade2).
+- Contributors: everyone who sends a fix or reports a bug is thanked by name, with the pull request or issue number, in the [changelog](CHANGELOG.md) and the app's *What's new*.
 - Path of Exile is a trademark of Grinding Gear Games. This project isn't affiliated with or endorsed by them.
