@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **Find upgrades can require a stat.** On the Find upgrades page, Must have keeps a stat every listing for that slot must have, such as Inflicts Bleeding on Hit on a weapon. The search still looks for the best item for your build. The same requirement is used from the popup, from My gear, and from Where to spend. A search that the trade site will not take without dropping that stat is not sent without it.
 - **A jewel upgrade is compared with the jewel in that socket.** Jewels you copied go into your tree for the Path of Building check. Find upgrades and F2 then compare a new jewel with the one already in the socket, not with an empty socket. An empty socket stays the comparison only when that socket has no jewel.
 - **Find upgrades uses Path of Building's weighted search again.** Path of Building now returns the inner trade query, and the app was reading a wrapper that is no longer there. The search crashed and fell back to a gear search. It now reads either shape.
 - **Build rows stay readable when a suggestion is already met.** A finished row fades the item text, and the reason stays at normal contrast. Clicking a mod line on Build opens it once, even after My gear has redrawn.

@@ -6,6 +6,7 @@ const path = require('path');
 const fs = require('fs');
 const { app } = require('electron');
 const trade = require('../core/trade');
+const musthave = require('../core/musthave');
 const gamesLib = require('../core/games');
 const { SLOT_GROUPS, JEWEL_SLOTS } = require('../core/slots');
 const { jewelChoices } = require('../core/jewelsockets');
@@ -435,6 +436,8 @@ module.exports = function (C) {
       g.filters = g.filters.slice(0, SIZES[size]);
       body.query.status = { option: trade.statusOpt(opts.status) };
       delete body.engine;
+      const must = musthave.requireOn(body, C.store.settings.mustHave, item, slot, opts);
+      if (must.error) return { ok: false, error: must.error };
       trade.applyBudget(body, budget, tg());
       r = await C.runSearch(league, body, `pob ${slot}${size ? ` size${size}` : ''}`, { shrinkable: size < SIZES.length - 1 });
       // signed out, the trade site refuses any weighted search: a smaller one would be refused too
@@ -456,7 +459,7 @@ module.exports = function (C) {
     const ctx = {
       item, mode: 'pob', body, searchKey: C.searchKey(body),
       title: `Best for your build: ${item.slot === 'Ring' ? 'rings' : slot === 'Jewel' ? (tg() !== 'poe1' && isRadiusJewel(item) ? 'radius jewels' : item.abyss ? 'abyss jewels' : 'jewels') : slot}`,
-      note: `Path of Building weighted this search by what each stat does to your build (${used} stats${used < wg.filters.length ? `, the trade site allowed ${used} of ${wg.filters.length}` : ''})${boosted.length ? ', with extra weight on the resistances you still need' : ''}${narrowed}. Every listing below is then checked with your build: items that lose resistance, damage or movement speed are marked and go to the bottom.`,
+      note: `Path of Building weighted this search by what each stat does to your build (${used} stats${used < wg.filters.length ? `, the trade site allowed ${used} of ${wg.filters.length}` : ''})${boosted.length ? ', with extra weight on the resistances you still need' : ''}${narrowed}. Every listing below is then checked with your build: items that lose resistance, damage or movement speed are marked and go to the bottom.${musthave.forItem(C.store.settings.mustHave, item, slot).length ? ` ${musthave.describe(musthave.forItem(C.store.settings.mustHave, item, slot))} is required on every listing.` : ''}`,
     };
     if (opts.noOpen) return { ok: true, r, body, ctx, filters: used }; // "where to spend" looks at the listings itself
     const res = await C.openIfAny(r, ctx);

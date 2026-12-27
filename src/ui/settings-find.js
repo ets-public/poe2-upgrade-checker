@@ -72,10 +72,13 @@ function syncFindActions() {
 }
 
 let findSeq = 0; // a newer pick (or another character) wins over a slower answer for the one before
+let mustSlot = '';
 async function buildFindRows() {
   const seq = ++findSeq;
-  const { item: it, rows } = await window.api.findRows(toTarget($('#findSlot').value));
+  const { item: it, rows, mustSlot: slot } = await window.api.findRows(toTarget($('#findSlot').value));
   if (seq !== findSeq) return;
+  mustSlot = slot || '';
+  renderMustHave();
   rowsEdited = false;
   $('#findNotice').textContent = '';
   if (!it) {
@@ -125,6 +128,57 @@ function renderFindRows() {
     if (inp.dataset.f === 'keep') r.keep = inp.checked; else r[inp.dataset.f] = inp.value;
   }));
 }
+
+function mustHaveNow() {
+  const all = (state && state.settings && state.settings.mustHave) || {};
+  return (mustSlot && all[mustSlot]) || [];
+}
+function renderMustHave() {
+  const card = $('#mustHaveCard');
+  if (!card) return;
+  card.classList.toggle('hidden', !mustSlot);
+  const rows = mustHaveNow();
+  const help = $('#mustHaveHelp');
+  if (help) help.textContent = mustSlot === 'Weapon'
+    ? 'Find upgrades still looks for the best weapon for your build, including a weapon in the off hand. Every listing also has to have these stats. Saved for this character.'
+    : `Find upgrades still looks for the best ${mustSlot || 'item'} for your build. Every listing also has to have these stats. Saved for this character and this slot.`;
+  $('#mustHaveList').innerHTML = rows.length ? '<tr><th>Stat</th><th>Min</th><th></th></tr>' + rows.map((r, i) => `
+    <tr>
+      <td title="${esc(r.key)}">${esc(window.statName ? window.statName(r.key) : r.key)}</td>
+      <td><input type="number" data-mustmin="${i}" value="${r.min == null ? '' : esc(r.min)}" placeholder="any"></td>
+      <td><button data-mustdel="${i}">Remove</button></td>
+    </tr>`).join('') : '<tr><td class="dim">None yet. Add a stat the upgrade has to have.</td></tr>';
+  $('#mustHaveList').querySelectorAll('[data-mustmin]').forEach((inp) => inp.addEventListener('change', () => {
+    const next = mustHaveNow().map((r, i) => (i === Number(inp.dataset.mustmin) ? { ...r, min: inp.value === '' ? null : inp.value } : r));
+    saveMustHave(next);
+  }));
+  $('#mustHaveList').querySelectorAll('[data-mustdel]').forEach((b) => b.addEventListener('click', () => {
+    saveMustHave(mustHaveNow().filter((_, i) => i !== Number(b.dataset.mustdel)));
+  }));
+}
+async function saveMustHave(rows) {
+  if (!mustSlot) return;
+  const all = { ...((state && state.settings && state.settings.mustHave) || {}) };
+  if (rows.length) all[mustSlot] = rows; else delete all[mustSlot];
+  state.settings.mustHave = await window.api.setMustHave(all);
+  renderMustHave();
+}
+function addMustHave(key, min) {
+  const k = String(key || '').trim();
+  if (!k || !mustSlot) return;
+  if (mustHaveNow().some((r) => r.key === k)) { $('#mustHaveMsg').textContent = 'That stat is already required.'; return; }
+  $('#mustHaveMsg').textContent = '';
+  saveMustHave([...mustHaveNow(), { key: k, min: min === '' || min == null ? null : min }]);
+}
+$('#mustHaveAddBtn').addEventListener('click', () => {
+  addMustHave($('#mustHaveAdd').value, $('#mustHaveMin').value);
+  $('#mustHaveAdd').value = '';
+  $('#mustHaveMin').value = '';
+});
+$('#mustHaveBrowse').addEventListener('click', () => window.openStatPicker({
+  mode: 'search', itemClass: typeof currentFindClass === 'function' ? currentFindClass() : null,
+  onPick: ({ text, min }) => addMustHave(text, min),
+}));
 
 // another character or game: the page's item and stat rows were the last one's, so they're read again
 // (only when the page is open: opening it reads them anyway)

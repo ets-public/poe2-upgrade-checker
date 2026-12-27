@@ -5,6 +5,7 @@
 const { app, ipcMain } = require('electron');
 const trade = require('../core/trade');
 const ignoreLib = require('../core/ignore');
+const musthave = require('../core/musthave');
 const gamesLib = require('../core/games');
 const gearLib = require('../core/gearscore');
 const { parseItem } = require('../core/parser');
@@ -86,6 +87,13 @@ module.exports = function (C) {
     C.log('ignored stats: ' + JSON.stringify(C.store.settings.ignoreStats));
     C.refreshAll();
     return C.store.settings.ignoreStats;
+  });
+
+  ipcMain.handle('musthave:set', (_e, map) => {
+    C.store.setSetting('mustHave', musthave.cleanMustHave(map));
+    C.log('must have: ' + JSON.stringify(C.store.settings.mustHave));
+    C.refreshAll();
+    return C.store.settings.mustHave;
   });
 
   ipcMain.handle('state:get', () => JSON.parse(JSON.stringify({

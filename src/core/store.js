@@ -98,8 +98,8 @@ class Store {
 
   // ---------- characters (profiles) ----------
   // Each character has its own gear, weights, build, build tweaks, ignored
-  // stats and resistances. The active one lives in the usual places; the
-  // others are kept in data.profiles.
+  // stats, must-have stats and resistances. The active one lives in the usual
+  // places; the others are kept in data.profiles.
   initProfiles() {
     if (!this.data.profiles || !Object.keys(this.data.profiles).length) {
       this.data.profiles = { main: { name: 'My character' } };
@@ -205,7 +205,7 @@ class Store {
     const s = this.data.settings;
     return {
       equipped: this.data.equipped, weights: this.data.weights, buildGear: this.buildGear(), buildSet: this.buildSet(),
-      ignoreStats: s.ignoreStats || [], build: s.build || DEFAULT_BUILD, buildTweaks: s.buildTweaks || {}, resists: s.resists || null,
+      ignoreStats: s.ignoreStats || [], mustHave: s.mustHave || {}, build: s.build || DEFAULT_BUILD, buildTweaks: s.buildTweaks || {}, resists: s.resists || null,
     };
   }
 
@@ -285,7 +285,7 @@ class Store {
     this.data.equipped = next.equipped || {};
     this.data.weights = next.weights || { ...DEFAULT_WEIGHTS };
     Object.assign(this.data.settings, {
-      ignoreStats: next.ignoreStats || [], build: next.build || DEFAULT_BUILD, buildTweaks: next.buildTweaks || {}, resists: next.resists || null,
+      ignoreStats: next.ignoreStats || [], mustHave: next.mustHave || {}, build: next.build || DEFAULT_BUILD, buildTweaks: next.buildTweaks || {}, resists: next.resists || null,
     });
     this.save();
     return true;
@@ -301,7 +301,7 @@ class Store {
     const g = games.isGame(game) ? game : this.activeGame();
     // the gear score is for PoE2 builds; a new PoE2 character never inherits a PoE1 character's 'off'
     const build = g === 'poe1' ? 'off' : DEFAULT_BUILD;
-    const base = copyCurrent ? JSON.parse(JSON.stringify(this.snapshot())) : { equipped: {}, weights: { ...DEFAULT_WEIGHTS }, ignoreStats: [], build, buildTweaks: {}, resists: null };
+    const base = copyCurrent ? JSON.parse(JSON.stringify(this.snapshot())) : { equipped: {}, weights: { ...DEFAULT_WEIGHTS }, ignoreStats: [], mustHave: {}, build, buildTweaks: {}, resists: null };
     if (copyCurrent && g !== this.activeGame()) base.build = build;
     const from = this.profileOf(this.data.activeProfile);
     if (copyCurrent && from && from.buildSource) base.buildSource = JSON.parse(JSON.stringify(from.buildSource));

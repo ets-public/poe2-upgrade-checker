@@ -6,6 +6,7 @@
 const fs = require('fs');
 const path = require('path');
 const { app, ipcMain } = require('electron');
+const musthave = require('../core/musthave');
 
 // Path of Building ranks listings by value as gain - 0.1 x log10(price in divines), its gain being a
 // ratio (1.05 = 5% better). Ours is in points (about %), so: points - 10 x log10(divines). A price
@@ -270,12 +271,14 @@ module.exports = function (C) {
     for (;;) {
       const q = C.trade.buildGearQuery(item, { ...opts, weights, share: 1.06, baseShare: 0.9, ...SIZES[size] });
       if (!q.filters) return null;
+      const must = musthave.requireOn(q.body, C.store.settings.mustHave, item, slot, opts);
+      if (must.error) return { ok: false, error: must.error };
       C.trade.applyBudget(q.body, budget, C.tg());
       const r = await C.runSearch(league, q.body, `spend gear ${slot}${size ? ` size${size}` : ''}`, { shrinkable: size < SIZES.length - 1 });
       if (!(r && r.tooComplex) || size >= SIZES.length - 1) {
         if (r && r.tooComplex) return spendSimilarSearch(item, slot, league, budget, opts);
         if (!r || !r.ok) return r;
-        return { ok: true, r, body: q.body, ctx: { item, mode: 'gear', body: q.body, searchKey: C.searchKey(q.body), title: `Better for your build than ${item.name}`, note: 'Listings your gear score rates above what you wear, best for your build first.' } };
+        return { ok: true, r, body: q.body, ctx: { item, mode: 'gear', body: q.body, searchKey: C.searchKey(q.body), title: `Better for your build than ${item.name}`, note: `Listings your gear score rates above what you wear, best for your build first.${must.note ? ` ${must.note}` : ''}` } };
       }
       size = r.weightRefused ? SIZES.length - 1 : size + 1;
       C.setGameSetting('gearSearchSize', C.trade.rememberSize(C.store.settings.gearSearchSize, sizeKey, size));
@@ -286,10 +289,12 @@ module.exports = function (C) {
   async function spendSimilarSearch(item, slot, league, budget, opts) {
     const q = C.trade.buildSimilarQuery(item, { ...opts, level: 0 });
     if (!q.body.query.stats.length && !q.body.query.filters.equipment_filters && !q.body.query.name) return null;
+    const must = musthave.requireOn(q.body, C.store.settings.mustHave, item, slot, opts);
+    if (must.error) return { ok: false, error: must.error };
     C.trade.applyBudget(q.body, budget, C.tg());
     const r = await C.runSearch(league, q.body, `similar spend ${slot}`);
     if (!r || !r.ok) return r;
-    return { ok: true, r, body: q.body, ctx: { item, mode: 'similar', body: q.body, searchKey: C.searchKey(q.body), title: `Same stats or better than ${item.name}`, note: 'The trade site refused the search for your build as too complex, so these are items with the same stats as yours or better.' } };
+    return { ok: true, r, body: q.body, ctx: { item, mode: 'similar', body: q.body, searchKey: C.searchKey(q.body), title: `Same stats or better than ${item.name}`, note: `The trade site refused the search for your build as too complex, so these are items with the same stats as yours or better.${must.note ? ` ${must.note}` : ''}` } };
   }
 
   // pairs of listings from two slots that together cap the resistances you're short of

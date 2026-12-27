@@ -39,6 +39,7 @@ async function load() {
   $('#paused').checked = !!state.settings.paused;
   loadBudget();
   renderIgnore();
+  if (typeof renderMustHave === 'function') renderMustHave();
   renderSaved();
   renderHistory();
   window.renderProfilePicker($('#gsPicker'));

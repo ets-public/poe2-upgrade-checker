@@ -550,6 +550,7 @@ test('a new empty character has nothing of the one you were on; Start again clea
   s.setSetting('build', 'djinn-varashta');
   s.setSetting('resists', { fire: 80, cold: 80, lightning: 80, cap: 75, source: 'pob' });
   s.setSetting('ignoreStats', ['# to Accuracy Rating']);
+  s.setSetting('mustHave', { Weapon: [{ key: 'Inflicts Bleeding on Hit', min: null }] });
   s.setBuildSource({ type: 'pobbin', url: 'https://pobb.in/abc' });
   s.setSetting('pobCI', { main: true });
   const fresh = s.createProfile('League starter', false);
@@ -558,10 +559,12 @@ test('a new empty character has nothing of the one you were on; Start again clea
   assert.equal(s.settings.build, 'life-res'); // the default gear score profile, not the old character's
   assert.equal(s.settings.resists, null);
   assert.deepStrictEqual(s.settings.ignoreStats, []);
+  assert.deepStrictEqual(s.settings.mustHave, {});
   assert.equal(s.buildSource(), null);
   assert.ok(!(fresh in s.settings.pobCI));
   // a copy takes everything, the linked build too
   s.switchProfile('main');
+  assert.deepStrictEqual(s.settings.mustHave, { Weapon: [{ key: 'Inflicts Bleeding on Hit', min: null }] });
   const copy = s.createProfile('Copy', true);
   assert.ok(s.equipped.Helmet);
   assert.equal(s.settings.build, 'djinn-varashta');
