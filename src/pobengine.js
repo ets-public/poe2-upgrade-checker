@@ -167,8 +167,20 @@ function createEngine({ log = () => {}, appPath, resourcesPath, packaged, game =
       if (!r.ok) { try { onFail('load'); } catch (_) { /* only counted */ } throw new Error(r.error || 'Path of Building could not load the build.'); }
       r.pobGear = r.gear;
       if (overrides.length) {
-        const e = await request({ cmd: 'equip', items: overrides }, 60000);
-        if (e.ok) { e.pobGear = r.gear; e.pobStats = r.stats; e.gearTypes = (e.gearTypes && Object.keys(e.gearTypes).length) ? e.gearTypes : r.gearTypes; r = e; }
+        const gear = overrides.filter((o) => !o.jewel);
+        const jewels = overrides.filter((o) => o.jewel);
+        if (gear.length) {
+          const e = await request({ cmd: 'equip', items: gear }, 60000);
+          if (e.ok) { e.pobGear = r.gear; e.pobStats = r.stats; e.gearTypes = (e.gearTypes && Object.keys(e.gearTypes).length) ? e.gearTypes : r.gearTypes; r = e; }
+        }
+        // copied jewels go into the tree sockets; a socket you have not copied a jewel for is emptied
+        if (jewels.length || (r.sockets || []).some((s) => s.jewel)) {
+          const items = require('./core/jewelsockets').placeJewels(r.sockets || [], jewels);
+          if (items.length) {
+            const e = await request({ cmd: 'equip', items }, 60000);
+            if (e.ok) { e.pobGear = r.pobGear || r.gear; e.pobStats = r.pobStats || r.stats; e.gearTypes = (e.gearTypes && Object.keys(e.gearTypes).length) ? e.gearTypes : r.gearTypes; r = e; }
+          }
+        }
       }
       if (mainPick) {
         const m = await request({ cmd: 'setmain', pick: mainPick }, 60000);

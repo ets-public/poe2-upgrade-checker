@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- **A jewel upgrade is compared with the jewel in that socket.** Jewels you copied go into your tree for the Path of Building check. Find upgrades and F2 then compare a new jewel with the one already in the socket, not with an empty socket. An empty socket stays the comparison only when that socket has no jewel.
+- **Find upgrades uses Path of Building's weighted search again.** Path of Building now returns the inner trade query, and the app was reading a wrapper that is no longer there. The search crashed and fell back to a gear search. It now reads either shape.
 - **Build rows stay readable when a suggestion is already met.** A finished row fades the item text, and the reason stays at normal contrast. Clicking a mod line on Build opens it once, even after My gear has redrawn.
 - **This fork's README names its own releases.** Download, updates, Linux and issue links point at this repository. The original project stays credited.
 - **The portable version check asks this fork.** A newer release is looked up on this repository, and the link in the popup opens that release.

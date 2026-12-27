@@ -57,7 +57,7 @@ module.exports = function (C) {
         C.pobJudge([{ item, slot: r.targetSlot }]).then((res) => {
           const j = res[0];
           r.pobPending = false;
-          if (j) C.applyPob(r, j); else r.pobError = C.pobErrorOf(res, 0);
+          if (j) C.applyPob(r, j, r.item); else r.pobError = C.pobErrorOf(res, 0);
         }).catch((err) => { r.pobPending = false; r.pobError = err.message; C.log('pob: ' + err.message); })
           .then(() => { if (seq === C.popupSeq && C.popupItem === item && C.popup && !C.popup.isDestroyed() && C.popup.isVisible()) C.popup.webContents.send('popup:result', C.serialise({ ...r, keepState: true })); });
       }

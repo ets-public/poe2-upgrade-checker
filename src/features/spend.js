@@ -213,7 +213,7 @@ module.exports = function (C) {
           // the best 20, as Path of Building reads (each one judged with your build below)
           const raw = await C.fetchListings(league, r.searchId, r.ids.slice(0, 20), game);
           const list = raw.map((x) => C.listingLib.summarise(x, item && item.itemClass, rates, C.G(game).base)).map((x) => { if (x.item) C.rememberListing(x.item); return C.scoreListing(x); });
-          if (mode === 'pob') await C.pobListings(list);
+          if (mode === 'pob') await C.pobListings(list, { jewelEmpty: target === 'Jewel' });
           // the gain: Path of Building's % for your build, or gear score points
           const gainOf = (x) => (mode === 'pob' ? x.compare.pob && x.compare.pob.score : x.compare.scoreMode === 'gear' ? x.compare.delta : null);
           // only listings for this slot (a search can turn up other item kinds)

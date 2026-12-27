@@ -6,6 +6,7 @@ const { BrowserWindow, screen, ipcMain, globalShortcut, net } = require('electro
 const trade = require('../core/trade');
 const { onScreen } = require('../core/windowbounds');
 const listingLib = require('../core/listing');
+const { JEWEL_SLOTS } = require('../core/slots');
 const ROOT = path.join(__dirname, '..'); // src
 
 module.exports = function (C) {
@@ -121,15 +122,19 @@ module.exports = function (C) {
     return { ...s, compare: c, valuePerDiv: value, gear: g ? slim(g) : null, gearEquipped: ge ? ge.score : null, gearEquippedDetail: ge ? slim(ge) : null };
   }
 
-  async function pobListings(list) {
+  async function pobListings(list, opts) {
     const fresh = list.filter((x) => x.item && x.compare);
     if (!fresh.length || !C.pobOn()) return;
     try {
       const t0 = Date.now();
-      const js = await C.pobJudge(fresh.map((x) => ({ item: x.item, slot: x.compare.targetSlot })));
+      const from = resultsState && resultsState.ctx && resultsState.ctx.item;
+      const jewelSlot = !(opts && opts.jewelEmpty) && from && from.slot === 'Jewel'
+        ? JEWEL_SLOTS.find((slot) => C.store.equipped[slot] && (C.store.equipped[slot] === from || (from.id && C.store.equipped[slot].id === from.id) || C.store.equipped[slot].name === from.name))
+        : null;
+      const js = await C.pobJudge(fresh.map((x) => ({ item: x.item, slot: jewelSlot || x.compare.targetSlot, jewelEmpty: !!(opts && opts.jewelEmpty) })));
       fresh.forEach((x, i) => {
         if (!js[i]) return;
-        C.applyPob(x.compare, js[i]);
+        C.applyPob(x.compare, js[i], x.item);
         const dr = (resultsState && resultsState.divineRate) || C.store.settings.divineRate;
         x.valuePerDiv = x.priceEx && js[i].score > 0 && dr > 0 ? (js[i].score / Math.max(x.priceEx, 1)) * dr : null;
       });

@@ -136,7 +136,7 @@ module.exports = function (C) {
     const r = C.evaluate(item);
     // the same Path of Building verdict the popup gives, so "Check an item" agrees with it
     if (!(r && r.ok && !r.isEquipped && C.pobOn() && C.pobCanJudge(item, r.targetSlot))) return C.serialise(r);
-    return C.pobJudge([{ item, slot: r.targetSlot }]).then((res) => { if (res[0]) C.applyPob(r, res[0]); else r.pobError = C.pobErrorOf(res, 0); })
+    return C.pobJudge([{ item, slot: r.targetSlot }]).then((res) => { if (res[0]) C.applyPob(r, res[0], item); else r.pobError = C.pobErrorOf(res, 0); })
       .catch((err) => { r.pobError = err.message; C.log('pob: ' + err.message); })
       .then(() => C.serialise(r));
   });

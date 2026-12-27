@@ -47,6 +47,8 @@ test('PoB1: weighted trade search targets the PoE1 trade site', { skip: skip1, t
   const s = JSON.stringify(q.query);
   assert.ok(/explicit\.stat_\d+/.test(s), 'has stat ids');
   assert.ok(q.modWeights.length > 3);
+  const body = require('../src/core/pobquery').tradeBodyFromPob(q.query);
+  assert.ok(body && body.query.stats.some((g) => g.type === 'weight' && g.filters.length), 'the search can be sent to the trade site');
 });
 
 test('PoB1: a build on an old passive tree moves to the newest one', { skip: skip1, timeout: 120000 }, async () => {
@@ -177,6 +179,17 @@ test('PoB1: the main skill stays the same one when gear with its own skill comes
   sk = await e1.skills();
   assert.strictEqual(mainOf(sk), 'Enduring Cry', 'still the main skill after two items were tried together');
   e1.setBuild(xml, [], null);
+});
+
+test('PoB1: a copied jewel sits in the socket, so the next jewel is compared with it', { skip: skip1, timeout: 120000 }, async () => {
+  const worn = 'Item Class: Jewels\nRarity: Rare\nWorn Spark\nCrimson Jewel\n--------\nItem Level: 84\n--------\n7% increased maximum Life\n';
+  const loaded = await e1.loadBuild(fx('pob1/berserker-3_29.xml'), [{ slot: 'Jewel 1', text: worn, jewel: true, name: 'Worn Spark' }]);
+  const filled = (loaded.sockets || []).filter((s) => s.jewel && !s.cluster);
+  assert.deepEqual(filled.map((s) => s.jewel), ['Worn Spark'], JSON.stringify(loaded.sockets));
+  const [jewel] = await e1.evalItems([{ slot: 'Jewel', text: JEWEL }]);
+  assert.strictEqual(jewel.ok, true, jewel.error);
+  const hit = jewel.multi.find((m) => m.replacing === 'Worn Spark');
+  assert.ok(hit, 'compared with the jewel in the socket: ' + JSON.stringify(jewel.multi.map((m) => m.replacing)));
 });
 
 test('PoB2: comparisons start from the character as it is, also for a build with no skills', { skip: skip2, timeout: 120000 }, async () => {

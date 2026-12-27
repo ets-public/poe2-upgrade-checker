@@ -195,7 +195,7 @@ With your PoB export loaded, every item (in the popup and in trade results) is c
   - **Lost resistance decides the verdict:** losing resistance (off the cap, or further under it) is its own red **LOSES RESISTANCE** verdict with a banner. Turn it off to get the verdict all the item's stats add up to (**UPGRADE, BUT…** or **DOWNGRADE**, with its score) and the loss as a warning, handy while levelling.
 - **Rings** are tried in both ring slots; the better one counts.
 
-- **Jewels** are tried in every jewel socket you've allocated on your PoB tree, replacing the jewel there (or in an empty socket); the best socket counts, and the verdict says which one, e.g. "vs Entropy Star (Socket #2)". *Find upgrades* for a jewel uses PoB's jewel search (radius jewels as radius jewels).
+- **Jewels** you copied are put into your allocated sockets for the Path of Building check. A new jewel is compared with the jewel already in that socket, e.g. "vs Entropy Star (Socket #2)". An empty socket is the comparison only when that socket has no jewel. The verdict says which socket. *Find upgrades* for a jewel uses PoB's jewel search (radius jewels as radius jewels). *Where to spend* can still fill a socket that is actually empty.
 
 Anything PoB can't read falls back to the gear score below.
 
