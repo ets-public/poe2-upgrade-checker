@@ -186,7 +186,7 @@ module.exports = function (C) {
         result.pobPending = false;
         if (!j) result.pobError = C.pobErrorOf(res, 0);
         else {
-          C.applyPob(result, j);
+          C.applyPob(result, j, judgeItem);
           if (q20) result.atQuality = qualityLib.summarise(j, res[1], qualityLib.currentQuality(judgeItem.raw));
         }
       }).catch((err) => { result.pobPending = false; result.pobError = err.message; C.log('pob: ' + err.message); })

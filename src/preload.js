@@ -48,6 +48,7 @@ contextBridge.exposeInMainWorld('api', {
   getRate: (force) => ipcRenderer.invoke('rate:get', force),
   findRows: (target) => ipcRenderer.invoke('find:rows', target),
   setIgnore: (rules) => ipcRenderer.invoke('ignore:set', rules),
+  setMustHave: (map) => ipcRenderer.invoke('musthave:set', map),
   statsCatalog: () => ipcRenderer.invoke('stats:catalog'),
   profiles: () => ipcRenderer.invoke('profiles:list'),
   switchProfile: (id) => ipcRenderer.invoke('profiles:switch', id),

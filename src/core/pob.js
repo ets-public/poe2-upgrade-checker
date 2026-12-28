@@ -46,25 +46,26 @@ const SLOT_CLASS = {
   'Ring 1': 'Rings', 'Ring 2': 'Rings', 'Life Flask': 'Life Flasks', 'Mana Flask': 'Mana Flasks',
   'Charm 1': 'Charms', 'Charm 2': 'Charms', 'Charm 3': 'Charms',
 };
-const { newWeaponClass, shieldClass } = require('./poe2bases');
+const { newWeaponClass, pobBaseClass, shieldClass } = require('./poe2bases');
 const WEAPON_CLASSES = [
   [/sceptre/i, 'Sceptres'], [/wand/i, 'Wands'], [/quarterstaff|warstaff/i, 'Quarterstaves'], [/staff/i, 'Staves'],
   [/crossbow/i, 'Crossbows'], [/bow/i, 'Bows'], [/spear/i, 'Spears'], [/flail/i, 'Flails'], [/dagger/i, 'Daggers'],
   [/claw/i, 'Claws'], [/talisman/i, 'Talismans'], [/\btrap\b/i, 'Traps'], [/focus/i, 'Foci'], [/buckler/i, 'Bucklers'], [/quiver/i, 'Quivers'],
   [/shield|targe/i, 'Shields'], [/maul|great/i, 'Two Hand Maces'], [/mace|club/i, 'One Hand Maces'], [/axe/i, 'One Hand Axes'], [/sword/i, 'One Hand Swords'],
+  [/knife|shank|kris|cinquedea/i, 'Daggers'],
 ];
 
 // game: PoE1 has one class of shield, PoE2 four
 function itemClassFor(slot, base, game) {
   if (SLOT_CLASS[slot]) return SLOT_CLASS[slot];
   if (/^Jewel/.test(slot)) return 'Jewels';
-  const known = newWeaponClass(base) || (game === 'poe1' ? null : shieldClass(base));
+  const known = (game === 'poe1' ? null : pobBaseClass(base)) || newWeaponClass(base) || (game === 'poe1' ? null : shieldClass(base));
   if (known) return known;
   for (const [re, cls] of WEAPON_CLASSES) if (re.test(base || '')) return cls;
   return /Offhand/.test(slot) ? 'Foci' : 'Sceptres';
 }
 
-const META = /^(Unique ID|Item Level|Quality|Sockets|LevelReq|Level Req|Implicits|Radius|Limited to|Crafted|Prefix|Suffix|Selected Variant|Has Alt Variant|Variant|League|Catalyst|CatalystQuality|Rune|Source|Talisman Tier|Requires|Evasion ?Rating ?Base ?Percentile|\w+BasePercentile|Cluster Jewel|Influence|Item Class|Spirit Base|Armour Base|Energy Shield Base|Evasion Base)\b/i;
+const META = /^(Unique ID|Item Level|Quality|Sockets|LevelReq|Level Req|Implicits|Radius|Limited to|Crafted|Prefix|Suffix|Selected Variant|Selected Version|Has Alt Variant|Variant|Version|League|Catalyst|CatalystQuality|Rune|Source|Talisman Tier|Requires|Evasion ?Rating ?Base ?Percentile|\w+BasePercentile|Cluster Jewel|Influence|Item Class|Spirit Base|Armour Base|Energy Shield Base|Evasion Base)\b/i;
 const TAGS = { crafted: 'crafted', fractured: 'fractured', desecrated: 'desecrated', enchant: 'enchant', rune: 'rune', implicit: 'implicit', mutated: 'mutated' };
 
 // Path of Building's colour codes in a name someone coloured ("^xEECCFFEndgame Helm^8")
@@ -83,26 +84,82 @@ function convertItem(raw, slot, game) {
   const name = names[0] || 'Unknown';
   const base = names[1] || names[0] || '';
   let ilvl = null; let implicitCount = 0; let corrupted = false;
+  let quality = null; let sockets = null; const runes = [];
   const props = []; const implicits = []; const mods = [];
-  // uniques with several versions: PoB keeps every version's lines, tagged {variant:1,2}, and says which one
-  // the item is ("Selected Variant: 2", plus "Selected Alt Variant: N" for a second choice). Without a
-  // "Selected" line PoB uses the last variant.
+  // PoB keeps every version and variant of a unique, tagged {version:N}, {variant:N} and {group:N},
+  // and says which one the item is. Without a "Selected" line it uses the last version and, for a
+  // plain variant list, the last variant. Grouped uniques pick one variant in each group.
+  const idsOf = (spec) => new Set(String(spec || '').match(/\d+/g)?.map(Number) || []);
+  const tagIds = (line, name) => {
+    const m = String(line).match(new RegExp(`\\{${name}:([^}]*)\\}`, 'i'));
+    return m ? idsOf(m[1]) : null;
+  };
+  const versionCount = lines.filter((l) => /^Version:/i.test(l)).length;
   const variantCount = lines.filter((l) => /^Variant:/i.test(l)).length;
-  const selected = new Set(lines.map((l) => (l.match(/^Selected (?:Alt )?Variant(?: \w+)?:\s*(\d+)/i) || [])[1]).filter(Boolean).map(Number));
-  if (!selected.size && variantCount) selected.add(variantCount);
+  const selectedVersionLine = lines.map((l) => (l.match(/^Selected Version:\s*(\d+)/i) || [])[1]).find(Boolean);
+  const selectedVersion = versionCount ? Math.max(1, Math.min(versionCount, Number(selectedVersionLine) || versionCount)) : null;
+  const groupLines = lines.some((l) => /^Selected Variant Group:/i.test(l) || /\{group:/i.test(l));
+  const independent = versionCount > 0 && variantCount > 0 && !groupLines;
+  const selected = new Set();
+  if (!groupLines) {
+    for (const l of lines) {
+      const m = l.match(/^Selected (?:Alt )?Variant(?: Two| Three| Four| Five)?:\s*(\d+)/i);
+      if (m) selected.add(Number(m[1]));
+    }
+    if (!selected.size && variantCount) selected.add(variantCount);
+  }
+  const groupSel = {};
+  if (groupLines) {
+    for (const l of lines) {
+      const m = l.match(/^Selected Variant Group:\s*(\d+)\s*=\s*(\d+)/i);
+      if (m) groupSel[Number(m[1])] = Number(m[2]);
+    }
+    const eligible = {};
+    for (const l of lines) {
+      const groups = tagIds(l, 'group'); const vars = tagIds(l, 'variant'); const vers = tagIds(l, 'version');
+      if (!groups || !vars) continue;
+      if (selectedVersion && vers && !vers.has(selectedVersion)) continue;
+      for (const g of groups) {
+        eligible[g] = eligible[g] || new Set();
+        for (const v of vars) eligible[g].add(v);
+      }
+    }
+    const used = new Set();
+    for (const g of Object.keys(eligible).map(Number).sort((a, b) => a - b)) {
+      const pick = groupSel[g];
+      if (pick && eligible[g].has(pick) && !used.has(pick)) { used.add(pick); continue; }
+      const next = [...eligible[g]].sort((a, b) => a - b).find((v) => !used.has(v));
+      if (next) { groupSel[g] = next; used.add(next); }
+      else delete groupSel[g];
+    }
+  }
   const otherVariant = (l) => {
-    const v = l.match(/\{variant:([\d,\s]+)\}/i);
-    return !!v && selected.size > 0 && !v[1].split(',').map(Number).some((n) => selected.has(n));
+    const vers = tagIds(l, 'version');
+    if (selectedVersion && vers && !vers.has(selectedVersion)) return true;
+    const groups = tagIds(l, 'group');
+    const vars = tagIds(l, 'variant');
+    if (groups) {
+      if (!vars) return true;
+      for (const g of groups) if (vars.has(groupSel[g])) return false;
+      return true;
+    }
+    if ((groupLines || versionCount) && !independent && vars) return true;
+    return !!vars && selected.size > 0 && ![...vars].some((n) => selected.has(n));
   };
   for (; i < lines.length; i++) {
     const l = lines[i];
     let m;
     if (otherVariant(l)) { if (implicitCount > 0 && !/^\w[\w ]*:\s/.test(l)) implicitCount--; continue; }
     if ((m = l.match(/^Item Level:\s*(\d+)/i))) { ilvl = m[1]; continue; }
+    if ((m = l.match(/^Quality:\s*(.+)$/i))) { quality = m[1].trim(); continue; }
+    if ((m = l.match(/^Sockets:\s*(.+)$/i))) { sockets = m[1].trim(); continue; }
+    if ((m = l.match(/^Rune:\s*(.+)$/i))) { runes.push(m[1].trim()); continue; }
     if ((m = l.match(/^Implicits:\s*(\d+)/i))) { implicitCount = Number(m[1]); continue; }
     if (/^(Armour|Evasion Rating|Energy Shield|Spirit|Runic Ward|Physical Damage|Attacks per Second|Critical Hit Chance|Block Chance):\s*[\d.]/i.test(l)) { props.push(l); continue; }
     if (/^Corrupted$/i.test(l)) { corrupted = true; continue; }
     if (META.test(l) && /:/.test(l)) continue;
+    // a mod Path of Building has switched off is not on the item
+    if (/\{disabled\}/i.test(l)) { if (implicitCount > 0 && !/^\w[\w ]*:\s/.test(l)) implicitCount--; continue; }
     // mod line: strip PoB's {tags} and keep the ones that matter
     let tag = ''; let range = 0.5;
     let text = l.replace(/\{([^}]*)\}/g, (all, inner) => {
@@ -130,6 +187,9 @@ function convertItem(raw, slot, game) {
   const itemClass = itemClassFor(slot, base, game);
   const blocks = [[`Item Class: ${itemClass}`, `Rarity: ${rarity}`, name, ...(base && base !== name ? [base] : [])].join('\n')];
   if (props.length) blocks.push(props.join('\n'));
+  if (quality) blocks.push(`Quality: ${quality}`);
+  if (sockets) blocks.push(`Sockets: ${sockets}`);
+  if (runes.length) blocks.push(runes.map((r) => `Rune: ${r}`).join('\n'));
   if (ilvl) blocks.push(`Item Level: ${ilvl}`);
   if (implicits.length) blocks.push(implicits.join('\n'));
   if (mods.length) blocks.push(mods.join('\n'));
@@ -137,7 +197,7 @@ function convertItem(raw, slot, game) {
   return { text: blocks.join('\n--------\n'), hasBase: props.length > 0 };
 }
 
-function parsePob(xml) {
+function parsePob(xml, wantSet) {
   xml = String(xml || '');
   // Path of Building 2 (PoE2) or Path of Building Community (PoE1); anything else would load as an
   // empty character and judge nothing
@@ -150,7 +210,7 @@ function parsePob(xml) {
     if (id) items[id] = m[2];
   }
   const itemsTag = (xml.match(/<Items\b[^>]*>/) || [''])[0];
-  const activeSet = attr(itemsTag, 'activeItemSet');
+  const activeSet = wantSet || attr(itemsTag, 'activeItemSet');
   let setXml = xml; let setTag = '';
   if (activeSet) {
     // the id comes from the build file: escape it, so a crafted one can't hang the app
@@ -201,6 +261,25 @@ function parsePob(xml) {
   return { items: converted, resists: Object.keys(res).length ? res : null, character, missingBase };
 }
 
+// Every item set Path of Building saved, with the title shown on its Items tab.
+// A build with no named sets is one set, "Default".
+function parseItemSets(xml) {
+  xml = String(xml || '');
+  const tags = [...xml.matchAll(/<ItemSet\b[^>]*>/g)].map((m) => m[0]);
+  if (!tags.length) {
+    const one = parsePob(xml);
+    return [{ id: '', title: 'Default', items: one.items }];
+  }
+  const seen = {};
+  return tags.map((tag) => {
+    const id = attr(tag, 'id') || '';
+    let title = String(attr(tag, 'title') || '').trim() || 'Default';
+    seen[title] = (seen[title] || 0) + 1;
+    if (seen[title] > 1) title = `${title} (${id || seen[title]})`;
+    return { id, title, items: parsePob(xml, id).items };
+  });
+}
+
 // A linked build is read again (its file changed, or its pobb.in link was read again). Does the item
 // you saved from the game in `slot` stay? Yes when the build's own item in that slot is the same as
 // in the last import: it wasn't changed in Path of Building, so your copy is the newer one. When the
@@ -219,4 +298,4 @@ function pobbinRawUrl(input) {
   return m ? `https://pobb.in/${m[1]}/raw` : null;
 }
 
-module.exports = { decodeCode, parsePob, convertItem, keepCopy, noColours, pobbinRawUrl, SLOT_MAP, itemClassFor };
+module.exports = { decodeCode, parsePob, parseItemSets, convertItem, keepCopy, noColours, pobbinRawUrl, SLOT_MAP, itemClassFor };

@@ -95,6 +95,9 @@ module.exports = function (C) {
   async function clipWrite(text) { clipWrites++; try { await clipboard.writeText(String(text)); return true; } catch (_) { return false; } finally { clipWrites--; } }
 
   function handleItemText(text, source, sent, mode) {
+    const info = C.pobEngine && C.pobEngine().info && C.pobEngine().info();
+    if (info && C.syncBonded) C.syncBonded(info);
+    else if (!C.pobOn || !C.pobOn()) { if (C.syncBonded) C.syncBonded(null); }
     const item = parseItem(text);
     if (!item) {
       C.log(`${source}: clipboard is not item text (${String(text).length} characters)`); // never log what you copied: it may be private
@@ -174,7 +177,8 @@ module.exports = function (C) {
     try { text = await clipRead(); } finally { polling = false; }
     if (hotkeyBusy || clipWrites || !text || text === C.lastClip) return; // the hotkey started while we were reading: it handles it
     C.lastClip = text;
-    if (/^Item Class:/i.test(text.trim())) handleItemText(text, 'clipboard');
+    const clip = text.trim();
+    if (/^Item Class:/i.test(clip) || /^Rarity:\s*Currency\s*\nUncut (?:Skill|Support|Spirit) Gem/i.test(clip)) handleItemText(text, 'clipboard');
   }
 
   // Why a hotkey press found no item, in words you can act on. sent: the key sender's answer

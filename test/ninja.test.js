@@ -10,6 +10,21 @@ const EX2 = { core: { primary: 'divine', secondary: 'chaos', rates: { exalted: 4
   items: [{ id: 'gcp', name: "Gemcutter's Prism", category: 'Currency' }, { id: 'exalted', name: 'Exalted Orb', category: 'Currency' }],
   lines: [{ id: 'divine', primaryValue: 1, sparkline: { totalChange: 3.2 } }, { id: 'gcp', primaryValue: 0.0025, sparkline: { totalChange: -12.5 } }, { id: 'exalted', primaryValue: 0.0025 }] };
 
+test('ninja: PoE2 prices Forgemarks and Bloodmarks from the current league', () => {
+  assert.ok(N.EXCHANGE_TYPES.poe2.includes('Forgemarks'));
+  const vial = parseItem('Item Class: Stackable Currency\nRarity: Currency\nBloodvial of Eldra\n--------\nStack Size: 2/20\n--------\nApplies a Bloodmark');
+  assert.deepStrictEqual(N.typesFor(vial, 'poe2'), { exchange: true, items: [] });
+  const ans = { core: { primary: 'exalted', rates: { divine: 0.01 }, items: [{ id: 'bloodvial-of-eldra', name: 'Bloodvial of Eldra', category: 'Forgemarks' }] },
+    lines: [{ id: 'bloodvial-of-eldra', primaryValue: 200 }] };
+  const p = N.priceOf(vial, { exchange: [ans] }, 'poe2');
+  assert.strictEqual(p.each, 200);
+  assert.strictEqual(p.total, 400);
+  const hide = parseItem('Item Class: Stackable Currency\nRarity: Currency\nScarlet Hide\n--------\nStack Size: 3/20\n--------\nApplies a Forgemark');
+  const hideAns = { core: { primary: 'exalted', rates: { divine: 0.01 }, items: [{ id: 'scarlet-hide', name: 'Scarlet Hide', category: 'Forgemarks' }] },
+    lines: [{ id: 'scarlet-hide', primaryValue: 12 }] };
+  assert.strictEqual(N.priceOf(hide, { exchange: [hideAns] }, 'poe2').total, 36);
+});
+
 test('ninja: the proxy comes first, then poe.ninja', () => {
   const u = N.exchangeUrls('Rise of the Abyssal', 'Currency', 'poe2');
   assert.strictEqual(u[0], 'https://poe2upgrade.com/ninja/poe2/exchange/current/overview?league=Rise%20of%20the%20Abyssal&type=Currency');
@@ -158,4 +173,53 @@ test('a unique with several versions is priced as the version it is, or flagged 
   const p = ninja.priceOf(unknown, { items: [{ lines }] }, 'poe1');
   assert.equal(p.unsure, true);
   assert.equal(ninja.sellNote(p), null);
+});
+
+test('a Runeforged unique is priced on its own base, not the cheaper original', () => {
+  const ninja = require('../src/core/ninja');
+  const { parseItem } = require('../src/core/parser');
+  const lines = [
+    { name: "Winter's Bite", baseType: 'Runeforged Glass Shank', primaryValue: 4, listingCount: 46 },
+    { name: "Winter's Bite", baseType: 'Glass Shank', primaryValue: 1, listingCount: 5133 },
+  ];
+  const forged = parseItem("Item Class: Daggers\nRarity: Unique\nWinter's Bite\nRuneforged Glass Shank\n--------\nItem Level: 50");
+  const plain = parseItem("Item Class: Daggers\nRarity: Unique\nWinter's Bite\nGlass Shank\n--------\nItem Level: 20");
+  assert.equal(ninja.pickLine(lines, forged, 'poe2').baseType, 'Runeforged Glass Shank');
+  assert.equal(ninja.pickLine(lines, plain, 'poe2').baseType, 'Glass Shank');
+});
+
+test('ninja: an uncut gem copy without Item Class is priced by its level', () => {
+  const gem = parseItem('Rarity: Currency\nUncut Skill Gem\n--------\nLevel: 20\n--------\nItem Level: 20\n--------\nCreates a Skill Gem');
+  assert.equal(gem.name, 'Uncut Skill Gem');
+  assert.equal(gem.itemClass, 'Stackable Currency');
+  assert.equal(gem.raw.startsWith('Rarity:'), true);
+  const ans = { core: { primary: 'divine', rates: { exalted: 400 }, items: [] },
+    items: [{ id: 'uncut-skill-gem-20', name: 'Uncut Skill Gem (Level 20)' }, { id: 'uncut-skill-gem-19', name: 'Uncut Skill Gem (Level 19)' }],
+    lines: [{ id: 'uncut-skill-gem-20', primaryValue: 3.32 }, { id: 'uncut-skill-gem-19', primaryValue: 0.02 }] };
+  const p = N.priceOf(gem, { exchange: [ans] }, 'poe2');
+  assert.equal(p.eachDiv, 3.32);
+  assert.equal(N.currentLeague('Forbidden Rites', [{ name: 'Conquerors of Wraeclast' }, { name: 'Standard' }]), 'Conquerors of Wraeclast');
+  assert.equal(N.currentLeague('Standard', [{ name: 'Conquerors of Wraeclast' }, { name: 'Standard' }]), 'Standard');
+});
+
+test('ninja: a tablet is priced on its base and rarity, and a wombgift on its item level', () => {
+  const rare = parseItem('Item Class: Tablet\nRarity: Rare\nDoom\nAbyss Tablet\n--------\nItem Level: 80');
+  const magic = parseItem('Item Class: Tablet\nRarity: Magic\nChallenger Abyss Tablet of Knowledge\n--------\nItem Level: 79');
+  assert.deepStrictEqual(N.typesFor(rare, 'poe2'), { exchange: false, items: ['PrecursorTablets'] });
+  const lines = [
+    { name: 'Abyss Tablet', baseType: 'Abyss Tablet', variant: 'Rare', primaryValue: 0.42, listingCount: 10000 },
+    { name: 'Abyss Tablet', baseType: 'Abyss Tablet', variant: 'Magic', primaryValue: 0.3, listingCount: 8000 },
+    { name: 'Abyss Tablet', baseType: 'Abyss Tablet', variant: 'Normal', primaryValue: 0.2, listingCount: 1000 },
+  ];
+  assert.equal(N.priceOf(rare, { items: [{ core: { primary: 'divine', rates: { exalted: 400 } }, lines }] }, 'poe2').eachDiv, 0.42);
+  assert.equal(N.priceOf(magic, { items: [{ core: { primary: 'divine', rates: { exalted: 400 } }, lines }] }, 'poe2').eachDiv, 0.3);
+  const gift = parseItem('Item Class: Wombgifts\nRarity: Currency\nAncient Wombgift\n--------\nItem Level: 75');
+  assert.deepStrictEqual(N.typesFor(gift, 'poe1').items, ['Wombgift']);
+  const gifts = { lines: [
+    { name: 'Ancient Wombgift', levelRequired: 40, chaosValue: 22, listingCount: 10 },
+    { name: 'Ancient Wombgift', levelRequired: 75, chaosValue: 9, listingCount: 7198 },
+  ] };
+  assert.equal(N.priceOf(gift, { items: [gifts] }, 'poe1').each, 9);
+  const valdo = parseItem("Item Class: Maps\nRarity: Unique\nDream Swathe\nValdo Map\n--------\nMap Tier: 16");
+  assert.ok(N.typesFor(valdo, 'poe1').items.includes('ValdoMap'));
 });

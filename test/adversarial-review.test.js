@@ -164,6 +164,29 @@ test('build import: switching while Path of Building loads keeps the link on the
   assert.strictEqual(s.store.equipped['Ring 1'].name, 'Build Ring');
 });
 
+test('a Mobalytics page is imported only when it contains a pobb.in link', async () => {
+  const dir = tmpDir();
+  const store = new Store(dir);
+  const pobFile = () => path.join(dir, `${store.data.activeProfile}.xml`);
+  const C = {
+    store, UA: 'x', tg: () => 'poe2', G: () => ({ short: 'PoE2' }), log() {}, pobFile, guideFile: () => pobFile().replace('.xml', '.build'),
+    pobXml: () => { try { return fs.readFileSync(pobFile(), 'utf8'); } catch (_) { return null; } },
+    pobSync() {}, refreshAll() {}, notifySettings() {}, buildTrayMenu() {}, liveResists: () => null, RES_EL: {}, pobOn: () => false,
+    pobEngine: () => ({ ensureLoaded: async () => ({ stats: {}, gearTypes: {} }) }),
+  };
+  const net = { fetch: async (url) => ({
+    ok: true,
+    text: async () => (/pobb\.in/.test(url) ? POB : /blocked/.test(url) ? 'Just a moment challenge-platform' : 'Guide text https://pobb.in/abcDEF123 more text'),
+  }) };
+  const s = feature('build', C, { net, app: { getPath: () => dir } });
+  const ok = await s.call('pob:import', 'https://mobalytics.gg/poe-2/builds/screamhearts-shadow-daggers-build-guide');
+  assert.strictEqual(ok.ok, true, ok.error);
+  assert.strictEqual(store.equipped['Ring 1'].name, 'Build Ring');
+  const no = await s.call('pob:import', 'https://mobalytics.gg/poe-2/builds/blocked');
+  assert.strictEqual(no.ok, false);
+  assert.match(no.error, /cannot be read directly/);
+});
+
 // ---------- for sale ----------
 const COPY = 'Item Class: Rings\nRarity: Rare\nGale Loop\nRuby Ring\n--------\nItem Level: 80\n--------\n+30% to Fire Resistance\n+40 to maximum Life\n+12% to Cold Resistance\n';
 test('for sale: priced above the listings that were read is not "sold"', () => {

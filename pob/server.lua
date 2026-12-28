@@ -156,6 +156,7 @@ local function pick(o)
   local m = o.Minion or {}
   local r = {
     FullDPS = num(o.FullDPS), CombinedDPS = num(o.CombinedDPS), TotalDPS = num(o.TotalDPS),
+    ImpaleChance = num(o.ImpaleChance), ImpaleDPS = num(o.ImpaleDPS),
     MinionDPS = num(m.CombinedDPS) or num(m.TotalDPS), AverageHit = num(o.AverageHit) or num(o.MainHand and o.MainHand.AverageHit), MinionAverageHit = num(m.AverageHit) or num(m.MainHand and m.MainHand.AverageHit), MinionLife = num(m.Life), MinionES = num(m.EnergyShield),
     Life = num(o.Life), EnergyShield = num(o.EnergyShield), Mana = num(o.Mana), Ward = num(o.Ward),
     TotalEHP = num(o.TotalEHP), Armour = num(o.Armour), Evasion = num(o.Evasion),
@@ -305,12 +306,17 @@ end
 local function equip(list)
   local done = {}
   for _, e in ipairs(list or {}) do
-    local item = makeItem(e.text)
     local slot = build.itemsTab.slots[pobSlot(e.slot)]
-    if item and slot then
-      build.itemsTab:AddItem(item, true)
-      slot:SetSelItemId(item.id)
+    if e.clear and slot then
+      slot:SetSelItemId(0)
       done[#done + 1] = e.slot
+    else
+      local item = e.text and makeItem(e.text)
+      if item and slot then
+        build.itemsTab:AddItem(item, true)
+        slot:SetSelItemId(item.id)
+        done[#done + 1] = e.slot
+      end
     end
   end
   build.itemsTab:PopulateSlots()

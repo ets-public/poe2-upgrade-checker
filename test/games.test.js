@@ -71,6 +71,7 @@ test('games: item text tells the game when the window can\'t', () => {
   assert.strictEqual(G.gameFromItemText(POE2_ARMOUR), 'poe2');
   assert.strictEqual(G.gameFromItemText(RING), null); // a ring looks the same in both
   assert.strictEqual(G.gameFromItemText('Item Class: Charms\nRarity: Magic\nX'), 'poe2');
+  assert.strictEqual(G.gameFromItemText('Rarity: Currency\nUncut Skill Gem\n--------\nLevel: 9'), 'poe2');
   assert.strictEqual(G.gameFromItemText('Item Class: Claws\nRarity: Rare\nX'), 'poe1');
   assert.strictEqual(G.gameFromItemText('Item Class: Rings\nRarity: Rare\nX\n--------\nEater of Worlds Item'), 'poe1');
 });
@@ -223,6 +224,10 @@ test('trade: PoE1 item classes find their categories', () => {
     { id: 'jewel.base', text: 'Base Jewel' }, { id: 'jewel.abyss', text: 'Abyss Jewel' }, { id: 'flask', text: 'Flask' }, { id: 'weapon.twoaxe', text: 'Two-Handed Axe' },
   ] } }] }] };
   assert.strictEqual(t.categoryFor('Thrusting One Hand Swords', fd), 'weapon.onesword');
+  assert.strictEqual(t.categoryFor('Thrusting One Hand Swords', { result: [{ filters: [{ id: 'category', option: { options: [
+    { id: 'weapon.onesword', text: 'Any One-Handed Sword' }, { id: 'weapon.rapier', text: 'Rapier' },
+  ] } }] }] }), 'weapon.rapier');
+  assert.strictEqual(t.categoryFor('Thrusting One Hand Swords', null), 'weapon.rapier');
   assert.strictEqual(t.categoryFor('Rune Daggers', fd), 'weapon.runedagger');
   assert.strictEqual(t.categoryFor('Daggers', fd), 'weapon.dagger');
   assert.strictEqual(t.categoryFor('Abyss Jewels', fd), 'jewel.abyss');

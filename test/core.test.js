@@ -94,6 +94,33 @@ test('parses header, slot and properties', () => {
   assert.equal(it.stats['# to maximum Life'], 89);
 });
 
+test('a Fox Idol counts the other idols bonded mods on that item', () => {
+  const { setBonded } = require('../src/core/parser');
+  setBonded(false);
+  const text = ['Item Class: Body Armours', 'Rarity: Rare', 'A', 'Rusted Cuirass', '--------', 'Other Idols socketed in this item gain the benefits of their Bonded modifiers (rune)', 'Bonded: +5% to Quality of all Skills (rune)', 'Bonded: 20% reduced Slowing Potency of Debuffs on You (rune)', 'Bonded: +6% to all Elemental Resistances (rune)'].join('\n');
+  const it = parseItem(text);
+  assert.equal(it.stats['#% to Quality of all Skills'], undefined);
+  assert.equal(it.stats['#% increased Slowing Potency of Debuffs on You'], -20);
+  assert.equal(it.stats['#% to Fire Resistance'], undefined);
+});
+
+test('bonded rune lines count only when the build can use them', () => {
+  const { setBonded } = require('../src/core/parser');
+  const text = 'Item Class: Spears\nRarity: Rare\nDoom Edge\nSoaring Spear\n--------\nItem Level: 82\n--------\n6% increased Attack Speed (rune)\nBonded: +6% to all Elemental Resistances (rune)\n--------\n+20 to maximum Life';
+  setBonded(false);
+  const off = parseItem(text);
+  assert.equal(off.stats['#% to Fire Resistance'], undefined);
+  assert.equal(off.stats['#% increased Attack Speed'], 6);
+  assert.equal(off.lines.find((l) => /all Elemental/.test(l.text)).bonded, true);
+  assert.equal(off.bondedStats['#% to Fire Resistance'], 6);
+  setBonded(true);
+  const on = parseItem(text);
+  assert.equal(on.stats['#% to Fire Resistance'], 6);
+  assert.equal(on.stats['#% to Cold Resistance'], 6);
+  assert.equal(on.stats['#% to Lightning Resistance'], 6);
+  setBonded(false);
+});
+
 test('expands all-res and sums rune + explicit', () => {
   const it = parseItem(HELMET_NEW);
   assert.equal(it.stats['#% to Fire Resistance'], 43);
@@ -335,6 +362,16 @@ test('Mageblood Legacies become stats, with the duplicate bonus', () => {
   assert.strictEqual(b.stats['#% to Maximum Fire Resistance'], 7.5);
 });
 
+test('changing a jewel moves your resistance totals', () => {
+  const R = require('../src/core/resists');
+  const helm = { stats: { '#% to Fire Resistance': 20 } };
+  const jewel = { stats: { '#% to Fire Resistance': 12 } };
+  const weaker = { stats: { '#% to Fire Resistance': 1 } };
+  const rec = R.snapshot({ fire: 75 }, { Helmet: helm, 'Jewel 1': jewel }, 'pob');
+  assert.equal(rec.gear.fire, 32);
+  assert.equal(R.live(rec, { Helmet: helm, 'Jewel 1': weaker }).fire, 64);
+});
+
 test('re-copying the same item does not move your resistance totals', () => {
   const R = require('../src/core/resists');
   const old = { name: 'Mageblood', baseType: 'Utility Belt', stats: {} };
@@ -454,6 +491,7 @@ test('a new empty character has nothing of the one you were on; Start again clea
   s.setSetting('build', 'djinn-varashta');
   s.setSetting('resists', { fire: 80, cold: 80, lightning: 80, cap: 75, source: 'pob' });
   s.setSetting('ignoreStats', ['# to Accuracy Rating']);
+  s.setSetting('mustHave', { Weapon: [{ key: 'Inflicts Bleeding on Hit', min: null }] });
   s.setBuildSource({ type: 'pobbin', url: 'https://pobb.in/abc' });
   s.setSetting('pobCI', { main: true });
   const fresh = s.createProfile('League starter', false);
@@ -462,10 +500,12 @@ test('a new empty character has nothing of the one you were on; Start again clea
   assert.equal(s.settings.build, 'life-res'); // the default gear score profile, not the old character's
   assert.equal(s.settings.resists, null);
   assert.deepStrictEqual(s.settings.ignoreStats, []);
+  assert.deepStrictEqual(s.settings.mustHave, {});
   assert.equal(s.buildSource(), null);
   assert.ok(!(fresh in s.settings.pobCI));
   // a copy takes everything, the linked build too
   s.switchProfile('main');
+  assert.deepStrictEqual(s.settings.mustHave, { Weapon: [{ key: 'Inflicts Bleeding on Hit', min: null }] });
   const copy = s.createProfile('Copy', true);
   assert.ok(s.equipped.Helmet);
   assert.equal(s.settings.build, 'djinn-varashta');

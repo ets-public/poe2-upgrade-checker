@@ -65,6 +65,15 @@ test('.build: your own copied items keep their slots', () => {
   assert.deepStrictEqual(r.report.gear, []);
 });
 
+test('.build: a unique with several bases uses the current one', () => {
+  const got = BP.uniqueForGuide(D.uniques.Pragmatism);
+  assert.equal(got.base, 'Maji Platemail');
+  assert.doesNotMatch(got.base, /version/);
+  const xml = BP.toPob({ passives: [ids[0]], skills: [], ascendancy: 'Witch1', inventory_slots: [{ inventory_id: 'BodyArmour1', unique_name: 'Pragmatism' }] }).xml;
+  assert.match(xml, /Pragmatism\nMaji Platemail/);
+  assert.doesNotMatch(xml, /\{version:1\}Explorer Armour/);
+});
+
 test('.build: ascendancy by name, class alone, unknown refused', () => {
   const base = { passives: [ids[0]], skills: [] };
   assert.match(BP.toPob({ ...base, ascendancy: 'Infernalist' }).xml, /ascendancyInternalId="Witch1"/);

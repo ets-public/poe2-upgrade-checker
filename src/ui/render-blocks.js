@@ -134,7 +134,7 @@
   // Gear score block: "78 A · for your build · yours 56 (+22)" + why? details
   window.gearBlock = function (g, yours, idSuffix) {
     if (!g) return '';
-    if (g.unique) return '<div class="gear dim">Gear score: uniques aren\'t rated (their mods are fixed).</div>';
+    if (g.unique) return '<div class="gear dim">With a build loaded, Path of Building rates this unique against your gear. Without a build, a unique has no gear score.</div>';
     const diff = yours != null ? g.score - yours : null;
     const cmp = diff == null ? '' : ` · yours ${yours} <b class="${diff > 0 ? 'pos' : diff < 0 ? 'neg' : ''}">(${diff > 0 ? '+' : ''}${diff})</b>`;
     const contrib = (g.contributions || []).slice(0, 8).map((c) => `<div class="gc"><span>${R.esc(c.label)}${c.source === 'socket' ? ' (rune)' : ''}</span><span class="dim">${c.quality}% roll</span><b>+${c.points}</b></div>`).join('');
@@ -156,7 +156,7 @@
         <li><span class="vchip up">UPGRADE</span> clearly better · <span class="vchip up">SMALL UPGRADE</span> a little better · <span class="vchip same">SIDEGRADE</span> about the same · <span class="vchip down">DOWNGRADE</span> worse ·
           <span class="vchip risky">UPGRADE, BUT…</span> better, but it costs reservation, links or a resistance below the cap ·
           <span class="vchip down">LOSES RESISTANCE</span> a resistance drops off the cap (turn off <b>Lost resistance decides the verdict</b> on My gear → Priorities to get the overall verdict with the loss as a warning) · <span class="vchip down">LOSES DAMAGE</span> your damage drops. Both go to the bottom of the results.</li>
-        <li>Rings are compared with your weakest ring, jewels in each of your sockets, flasks in your flask slots. Cluster and timeless jewels aren't judged yet (the ones in your build are counted).</li>
+        <li>Rings are compared with your weakest ring, jewels with the jewel already in that socket, flasks in your flask slots. An empty jewel socket is the comparison only when it has no jewel. Cluster and timeless jewels aren't judged yet (the ones in your build are counted).</li>
         ${opts.pobOn ? '' : '<li><b>No build loaded:</b> paste your Path of Building Community export on My gear, or items get no verdict.</li>'}
       </ul></div>`;
     }
@@ -167,7 +167,7 @@
         <li><b>How it's worked out:</b> every stat your build cares about counts by how important it is (Build &amp; stats page) × how good the roll is. A 50% roll of an important stat beats a perfect roll of a minor one.</li>
         <li><b>What doesn't count:</b> stats your build doesn't use, stats you've ignored, and resistance past your cap. Rune bonuses count half, because you can swap runes. Conditional mods (<b>"…if you've Hit Recently"</b>) count a bit less.</li>
         <li><b>Grades:</b> <span class="gs g-S">S</span> 85+ <span class="gs g-A">A</span> 70+ <span class="gs g-B">B</span> 55+ <span class="gs g-C">C</span> 40+ <span class="gs g-D">D</span> below. Uniques aren't rated.</li>
-        <li><b>The verdict</b> compares it with what you wear in that slot (for rings, charms and jewels, your weakest one):
+        <li><b>The verdict</b> compares it with what you wear in that slot (for rings and charms, your weakest one; for a jewel, the jewel already in that socket):
           <span class="vchip up">UPGRADE</span> +6 or more ·
           <span class="vchip up">SMALL UPGRADE</span> +3 to +5 ·
           <span class="vchip same">SIDEGRADE</span> within 2 ·

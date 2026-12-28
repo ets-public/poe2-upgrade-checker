@@ -71,7 +71,7 @@
             <p>In Path of Building (<b>Path of Building 2</b> for PoE2, <b>Path of Building Community</b> for PoE1): Import/Export Build → Generate → Copy. Following a guide without a PoB link? Link its Build Planner file (<b>.build</b>) below.</p>
             <p>The app looks at what an item does to your damage (or your minions'), effective HP, resistances and <span class="p2">Spirit</span><span class="p1">mana and life reservation</span>. Make sure PoB's gear, tree, skills and Configuration match how you really play. Items you copy in game replace PoB's, so it always uses what you're wearing.</p></details>
           <div class="row">
-            <input id="pobInput" class="grow" placeholder="https://pobb.in/abc123  or  eNrtXd…">
+            <input id="pobInput" class="grow" placeholder="https://pobb.in/abc123, a Mobalytics guide, or eNrtXd…">
             <button id="pobImport" class="primary">Import</button>
           </div>
           <div class="row"><button id="pobLinkFile" class="link" title="Pick the build file Path of Building saves (Documents\Path of Building\Builds), or a guide's .build file (Documents\My Games\Path of Exile 2\BuildPlanner). The app reads it again whenever it changes.">Or link a build file (PoB, or a guide's .build)…</button></div>
@@ -229,6 +229,18 @@
               <button id="findUniques" title="Every unique that fits this slot, tried in your Path of Building build, best first (the trade searches above leave uniques out)">Best uniques</button>
             </div>
             <div class="row"><span id="findMsg" class="note"></span></div>
+          </div>
+          <div class="card-p" id="mustHaveCard">
+            <h3>Must have</h3>
+            <div class="help" id="mustHaveHelp">Find upgrades still looks for the best item for your build. Every listing also has to have these stats. Saved for this character and this slot.</div>
+            <table class="list" id="mustHaveList"></table>
+            <div class="row">
+              <input id="mustHaveAdd" list="tradeStats" placeholder="A stat every listing must have, e.g. Inflicts Bleeding on Hit" class="grow">
+              <input id="mustHaveMin" type="number" placeholder="min" class="num">
+              <button id="mustHaveAddBtn">Add</button>
+              <button id="mustHaveBrowse">Browse stats…</button>
+            </div>
+            <div class="row"><span id="mustHaveMsg" class="note"></span></div>
           </div>
           <div class="card-p hidden" id="uniqueCard"></div>
           <div class="card-p">

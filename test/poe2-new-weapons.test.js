@@ -84,6 +84,17 @@ test('new weapons: every 1.0 base imported from a build gets its class', () => {
   assert.strictEqual(itemClassFor('Weapon 1', 'Montante'), 'Two Hand Swords');
   assert.strictEqual(itemClassFor('Weapon 1', 'Kopis'), 'One Hand Swords');
   assert.strictEqual(itemClassFor('Weapon 1', 'Jaw Trap'), 'Traps');
+  // 1.0.1 Verisium upgrades: names that do not say dagger or sword
+  assert.strictEqual(itemClassFor('Weapon 1', 'Runeforged Glass Shank'), 'Daggers');
+  assert.strictEqual(itemClassFor('Weapon 1', 'Runeforged Crone Knife'), 'Daggers');
+  assert.strictEqual(itemClassFor('Weapon 1', 'Runeforged Shortsword'), 'One Hand Swords');
+  assert.strictEqual(itemClassFor('Weapon 1', 'Runeforged Sanctuary Sword'), 'One Hand Swords');
+  assert.strictEqual(itemClassFor('Weapon 1', 'Runeforged Bloodletting Dagger'), 'Daggers');
+  assert.strictEqual(itemClassFor('Weapon 1', 'Smithing Hammer'), 'One Hand Maces');
+  assert.strictEqual(itemClassFor('Weapon 1', 'Light Halberd'), 'Two Hand Axes');
+  assert.strictEqual(itemClassFor('Weapon 1', 'Splitting Greataxe'), 'Two Hand Axes');
+  assert.strictEqual(itemClassFor('Weapon 1', 'Trarthan Cannon'), 'Crossbows');
+  assert.strictEqual(itemClassFor('Weapon 1', 'Aberrant Sledge'), 'Two Hand Maces');
 });
 
 test('new weapons: trap builds get the ranged gear score, and poe.ninja knows them as weapons', () => {

@@ -1,8 +1,8 @@
 {
  "game": "poe2",
- "for": "1.0 (Conquerors of Wraeclast)",
- "checked": "2026-12-22",
- "note": "Acts 1–4 follow Splitstone's route, with 1.0's changes. Acts 5 and 6 are new in 1.0 (they replaced the interludes): this route is the app's own, in story order, with every zone that gives passive points, Spirit, life or resistance.",
+ "for": "1.0.1 (Conquerors of Wraeclast)",
+ "checked": "2026-12-27",
+ "note": "Acts 1–4 follow Splitstone's route, with the 1.0 and 1.0.1 changes. Acts 5 and 6 are new in 1.0 (they replaced the interludes): this route is the app's own, in story order, with every zone that gives weapon set points, Spirit, life or resistance.",
  "sources": [
   {
    "name": "Splitstone",
@@ -21,7 +21,7 @@
  ],
  "totals": {
   "passives": 24,
-  "note": "from books and quests in the six acts"
+  "note": "weapon set points from books and quests in the six acts"
  },
  "acts": [
   {
@@ -122,9 +122,9 @@
      "in": "g1_7"
     },
     {
-     "t": "Kill The Crowbell (+2 passive points), activate Ogham Farmlands WP, go to Freythorn",
+     "t": "Kill The Crowbell (+2 weapon set points), activate Ogham Farmlands WP, go to Freythorn",
      "l": "7-8",
-     "r": "+2 Passive Points: Book of Specialisation (Crowbell)",
+     "r": "+2 Weapon Set Passive Skill Points: Book of Specialisation (Crowbell)",
      "p": 2,
      "in": "g1_11"
     },
@@ -160,8 +160,8 @@
      "in": "g1_13_2"
     },
     {
-     "t": "Hand Una's Lute to Una (+2 passive points), collect Leitis' Lv5 gem, give Smithing Tools + Blank Rune to Renly",
-     "r": "+2 Passive Points: Book of Specialisation (Una, The Lost Lute)",
+     "t": "Hand Una's Lute to Una (+2 weapon set points), collect Leitis' Lv5 gem, give Smithing Tools + Blank Rune to Renly",
+     "r": "+2 Weapon Set Passive Skill Points: Book of Specialisation (Una, The Lost Lute)",
      "p": 2,
      "in": "g1_town"
     },
@@ -255,9 +255,9 @@
      "in": "g2_5_2"
     },
     {
-     "t": "Kill Kabala, Constrictor Queen (+2 passive points); collect the Kabala Clan Relic from snakes",
+     "t": "Kill Kabala, Constrictor Queen (+2 weapon set points); collect the Kabala Clan Relic from snakes",
      "l": "21-22",
-     "r": "+2 Passive Points: Book of Specialisation (Kabala)",
+     "r": "+2 Weapon Set Passive Skill Points: Book of Specialisation (Kabala)",
      "p": 2,
      "in": "g2_4_1"
     },
@@ -330,8 +330,8 @@
      "in": "g2_9_2"
     },
     {
-     "t": "Hand the Final Letter to Shambrin (+2 passive points); Zarka → Desert Map → Trial of the Sekhemas",
-     "r": "+2 Passive Points: Book of Specialisation (Shambrin, Tradition's Toll)",
+     "t": "Hand the Final Letter to Shambrin (+2 weapon set points); Zarka → Desert Map → Trial of the Sekhemas",
+     "r": "+2 Weapon Set Passive Skill Points: Book of Specialisation (Shambrin, Tradition's Toll)",
      "p": 2,
      "in": "g2_town"
     },
@@ -375,9 +375,9 @@
      "in": "g3_town"
     },
     {
-     "t": "Kill Mighty Silverfist (+2 passive points), follow snakes to the Venom Crypts",
+     "t": "Kill Mighty Silverfist (+2 weapon set points), follow snakes to the Venom Crypts",
      "l": "29-31",
-     "r": "+2 Passive Points: Book of Specialisation (Mighty Silverfist)",
+     "r": "+2 Weapon Set Passive Skill Points: Book of Specialisation (Mighty Silverfist)",
      "p": 2,
      "in": "g3_3"
     },
@@ -491,9 +491,9 @@
      "in": "g3_14"
     },
     {
-     "t": "Sacrifice the Sacrificial Heart at the blood altar (+2 passive points), enter The Black Chambers",
+     "t": "Sacrifice the Sacrificial Heart at the blood altar (+2 weapon set points), enter The Black Chambers",
      "l": "39-40",
-     "r": "+2 Passive Points: Sacrificial Heart",
+     "r": "+2 Weapon Set Passive Skill Points: Sacrificial Heart",
      "p": 2,
      "in": "g3_16"
     },
@@ -556,9 +556,9 @@
      "o": true
     },
     {
-     "t": "Tujen → kill Captain Hartlin → Verisium → Dannig's Verisium Spikes → free Freya → kill Omniphobia; Tujen: +2 passive points",
+     "t": "Tujen → kill Captain Hartlin → Verisium → Dannig's Verisium Spikes → free Freya → kill Omniphobia; Tujen: +2 weapon set points",
      "o": 1,
-     "r": "+2 Passive Points: Mist-shrouded Tome (Tujen, Dark Mists)",
+     "r": "+2 Weapon Set Passive Skill Points: Mist-shrouded Tome (Tujen, Dark Mists)",
      "p": 2,
      "in": "g4_2_2",
      "f": 1
@@ -616,9 +616,9 @@
      "f": 1
     },
     {
-     "t": "Talk to Navali → Tattoo of Hinekora (+2 passive points)",
+     "t": "Talk to Navali → Tattoo of Hinekora (+2 weapon set points)",
      "o": 1,
-     "r": "+2 Passive Points: Tattoo of Hinekora (Navali)",
+     "r": "+2 Weapon Set Passive Skill Points: Tattoo of Hinekora (Navali)",
      "p": 2,
      "in": "g4_4_3",
      "f": 1
@@ -712,10 +712,10 @@
      "o": true
     },
     {
-     "t": "The Grand Arena: kill Thrax, bring Veronica back to town → Book of Specialisation (+2 passive points)",
+     "t": "The Grand Arena: kill Thrax, bring Veronica back to town → Book of Specialisation (+2 weapon set points)",
      "l": "53-55",
      "o": 1,
-     "r": "+2 Passive Points: Book of Specialisation (Veronica, the Grand Arena)",
+     "r": "+2 Weapon Set Passive Skill Points: Book of Specialisation (Veronica, the Grand Arena)",
      "p": 2,
      "in": "g5_6",
      "f": 1
@@ -761,10 +761,10 @@
      "in": "g5_10"
     },
     {
-     "t": "Den of Pleasure (side exit of the Fallen Estates): kill Armando, the Showman → Book of Specialisation (+2 passive points) and 5 Rogue's Markers",
+     "t": "Den of Pleasure (side exit of the Fallen Estates): kill Armando, the Showman → Book of Specialisation (+2 weapon set points) and 5 Rogue's Markers",
      "l": "56-57",
      "o": 1,
-     "r": "+2 Passive Points: Book of Specialisation (Armando, Den of Pleasure)",
+     "r": "+2 Weapon Set Passive Skill Points: Book of Specialisation (Armando, Den of Pleasure)",
      "p": 2,
      "in": "g5_4",
      "f": 1
@@ -844,9 +844,9 @@
      "in": "g6_4"
     },
     {
-     "t": "Oriana's Dream (opens after the other three): finish it for +2 passive points",
+     "t": "Oriana's Dream (opens after the other three): finish it for +2 weapon set points",
      "l": "62-63",
-     "r": "+2 Passive Points (Oriana's Dream)",
+     "r": "+2 Weapon Set Passive Skill Points (Oriana's Dream)",
      "p": 2,
      "in": "g6_5"
     },
@@ -861,9 +861,9 @@
      "in": "g6_6_2"
     },
     {
-     "t": "World Map → The Ziggurat Refuge. Doryani: Book of Specialisation (+2 passive points)",
+     "t": "World Map → The Ziggurat Refuge. Doryani: Book of Specialisation (+2 weapon set points)",
      "l": "64-65",
-     "r": "+2 Passive Points: Book of Specialisation (Doryani, after the campaign)",
+     "r": "+2 Weapon Set Passive Skill Points: Book of Specialisation (Doryani, after the campaign)",
      "p": 2,
      "in": "g_endgame_town"
     }
@@ -884,7 +884,7 @@
   {
    "title": "Permanent bonuses after the campaign",
    "items": [
-    "Expedition's bosses each give one, once: Olroth +1 passive point, Vorana +5% to all elemental resistances, Uhtred +10 Spirit, Medved +5% maximum life and mana."
+    "Expedition's bosses each give one, once: Olroth +1 weapon set point, Vorana +5% to all elemental resistances, Uhtred +10 Spirit, Medved +5% maximum life and mana."
    ]
   },
   {

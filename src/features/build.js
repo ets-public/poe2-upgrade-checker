@@ -7,7 +7,7 @@ const fs = require('fs');
 const { app, ipcMain, net } = require('electron');
 const gamesLib = require('../core/games');
 const planner = require('../core/buildplanner');
-const { parseItem } = require('../core/parser');
+const { parseItem, setBonded, bondedEnabled, reread } = require('../core/parser');
 const resLib = require('../core/resists');
 const pobVerdict = require('../core/pobverdict');
 const gearLib = require('../core/gearscore');
@@ -43,6 +43,34 @@ module.exports = function (C) {
 
   // ---------- Path of Building import ----------
   const pobLib = require('../core/pob');
+  // A public guide page is used only when it itself contains a Path of Building code or a pobb.in link.
+  // Mobalytics often answers with a Cloudflare check instead of the guide; that is not bypassed.
+  function guidePageUrl(input) {
+    try {
+      const u = new URL(String(input || '').trim());
+      return u.protocol === 'https:' && /(^|\.)mobalytics\.gg$/i.test(u.hostname) && u.pathname.startsWith('/poe-2/');
+    } catch (_) { return false; }
+  }
+  function exportInPage(html) {
+    const text = String(html || '');
+    const pobb = text.match(/https:\/\/(?:www\.)?pobb\.in\/(?:u\/[A-Za-z0-9_-]+\/)?[A-Za-z0-9_-]+/);
+    if (pobb) return pobb[0];
+    const code = text.match(/\beN[A-Za-z0-9+/_-]{80,}={0,2}/);
+    return code ? code[0] : null;
+  }
+  async function buildLinkFromPage(url) {
+    if (!guidePageUrl(url)) return null;
+    const blocked = 'A Mobalytics page cannot be read directly. Open the guide, copy its Path of Building code or pobb.in link, and paste that here.';
+    try {
+      const res = await net.fetch(url, { headers: { 'User-Agent': C.UA, Accept: 'text/html' } });
+      const html = await res.text();
+      if (!res.ok || /cf-mitigated|challenge-platform|Just a moment/i.test(html)) return { error: blocked };
+      const found = exportInPage(html);
+      if (!found) return { error: 'That Mobalytics page has no Path of Building code or pobb.in link. Copy the export from the guide and paste it here.' };
+      return { code: found };
+    } catch (_) { return { error: blocked }; }
+  }
+
   // opts.source: where the build came from, kept so it can be read again later
   // ({ type: 'pobbin', url } or { type: 'file', path }); opts.sync: an update of the same build
   async function importBuild(input, opts = {}) {
@@ -64,7 +92,22 @@ module.exports = function (C) {
         if (C.store.data.activeProfile !== owner) return MOVED;
         if (code.length > 10 * 1024 * 1024) return { ok: false, error: "That pobb.in page is too big to be a build." };
       } else if (/^https?:/i.test(code)) {
-        return { ok: false, error: 'Only pobb.in links can be read directly – for other sites, copy the export code instead.' };
+        const found = await buildLinkFromPage(code);
+        if (C.store.data.activeProfile !== owner) return MOVED;
+        if (found && found.code) {
+          code = found.code;
+          const rawPage = pobLib.pobbinRawUrl(code);
+          if (rawPage) {
+            if (!source) source = { type: 'pobbin', url: code };
+            const res = await net.fetch(rawPage, { headers: { 'User-Agent': C.UA } });
+            if (C.store.data.activeProfile !== owner) return MOVED;
+            if (!res.ok) return { ok: false, error: `pobb.in said ${res.status} – check the link.` };
+            code = (await res.text()).trim();
+            if (C.store.data.activeProfile !== owner) return MOVED;
+            if (code.length > 10 * 1024 * 1024) return { ok: false, error: "That pobb.in page is too big to be a build." };
+          } else if (!source) source = { type: 'page', url: String(input || '').trim() };
+        } else if (found && found.error) return { ok: false, error: found.error };
+        else return { ok: false, error: 'Only pobb.in links can be read directly. For other sites, copy the Path of Building export code instead.' };
       }
       // a Build Planner file (.build, from a guide): turned into a Path of Building build at the stage
       // you picked (or your level), keeping the slots you've copied your own items into
@@ -357,7 +400,20 @@ module.exports = function (C) {
   }
   // after an import: weapon classes only the engine knows, and the gear score (used when PoB can't judge
   // something) gets a profile that fits this build
+  // bonded rune and idol mods count only while this build has Wisdom of the Maji
+  let bondedSynced = false;
+  function syncBonded(info) {
+    const on = !!(info && info.tree && (info.tree.ascendancy || []).includes('Wisdom of the Maji'));
+    if (bondedSynced && bondedEnabled() === on) return;
+    bondedSynced = true;
+    setBonded(on);
+    for (const it of Object.values(C.store.equipped || {})) if (it && it.raw) reread(it);
+    const rec = C.store.settings.resists;
+    // the remembered gear totals move with the bonded rule, so the entered resistances stay put
+    if (rec && rec.gear) C.store.setSetting('resists', { ...rec, gear: resLib.gearRes(C.store.equipped) });
+  }
   function useBuildInfo(info) {
+    syncBonded(info);
     fixPobWeapons(info);
     const engine = pobSummary(info);
     if (!C.store.settings.buildPicked && engine && C.tg() === 'poe2') {
@@ -482,5 +538,6 @@ module.exports = function (C) {
     syncBuild,
     pobSummary,
     pobLastSummary,
+    syncBonded,
   };
 };
