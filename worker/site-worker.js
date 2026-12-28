@@ -10,7 +10,7 @@ const ALLOWED = /^\/ninja\/(poe1|poe2)\/(leagues|exchange\/current\/overview|sta
 // /ninja/<game>/exchange/all?league=… : every exchange list of the game in one answer
 const ALL = /^\/ninja\/(poe1|poe2)\/exchange\/all$/;
 const EXCHANGE_TYPES = {
-  poe2: ['Currency', 'Fragments', 'Abyss', 'UncutGems', 'LineageSupportGems', 'Essences', 'SoulCores', 'Idols', 'Runes', 'Ritual', 'Expedition', 'Delirium', 'Breach', 'Verisium'],
+  poe2: ['Currency', 'Fragments', 'Abyss', 'UncutGems', 'LineageSupportGems', 'Essences', 'SoulCores', 'Idols', 'Runes', 'Ritual', 'Expedition', 'Delirium', 'Breach', 'Verisium', 'Forgemarks'],
   poe1: ['Currency', 'Fragment', 'Runegraft', 'AllflameEmber', 'Tattoo', 'Omen', 'DjinnCoin', 'Ducat', 'EnshroudingCrystal', 'DivinationCard', 'Artifact', 'Oil', 'DeliriumOrb', 'Scarab', 'Thread', 'SoulCore', 'Astrolabe', 'Fossil', 'Resonator', 'Essence'],
 };
 const QUERY = ['league', 'type'];
@@ -19,8 +19,8 @@ const QUERY = ['league', 'type'];
 // app then asks poe.ninja itself.
 const ITEM_TYPES = {
   poe2: ['UniqueWeapons', 'UniqueArmours', 'UniqueAccessories', 'UniqueFlasks', 'UniqueCharms', 'UniqueJewels', 'UniqueSanctumRelics', 'UniqueTablets', 'PrecursorTablets'],
-  poe1: ['UniqueWeapon', 'UniqueArmour', 'UniqueAccessory', 'UniqueFlask', 'UniqueJewel', 'UniqueTincture', 'UniqueRelic', 'UniqueMap', 'ForbiddenJewel',
-    'SkillGem', 'ImbuedGem', 'Map', 'BlightedMap', 'BlightRavagedMap', 'Incubator', 'Memory', 'Vial', 'Invitation', 'ScryingOrb'],
+  poe1: ['UniqueWeapon', 'UniqueArmour', 'UniqueAccessory', 'UniqueFlask', 'UniqueJewel', 'UniqueTincture', 'UniqueRelic', 'UniqueMap', 'ValdoMap', 'ForbiddenJewel',
+    'SkillGem', 'ImbuedGem', 'Map', 'BlightedMap', 'BlightRavagedMap', 'Incubator', 'Memory', 'Vial', 'Invitation', 'ScryingOrb', 'Wombgift'],
 };
 function typeAllowed(game, what, type) {
   if (what === 'leagues') return true;

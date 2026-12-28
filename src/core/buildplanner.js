@@ -12,7 +12,8 @@
 //   - the passive tree at the stage you pick (weapon-set passives into Path of Building's weapon sets)
 //   - the skills with their supports, at a gem level that fits the stage
 //   - the guide's uniques by name, and rares the guide spells out ("Base\n1. mod\n2. mod") - only
-//     in slots you haven't copied your own item into (yours always win)
+//     in every slot the guide names. Copied items stay on My gear and replace
+//     these in the calculation; the guide's item stays listed as the target.
 // and a report of anything it couldn't place.
 
 const MAX_FILE = 5 * 1024 * 1024;
@@ -23,6 +24,30 @@ const data = () => DATA || (DATA = require('./buildplanner-data.json'));
 const isBuildFile = (text) => { const s = String(text || '').replace(/^﻿/, '').trim(); return s.startsWith('{') && /"(passives|skills|inventory_slots|ascendancy)"\s*:/.test(s); };
 
 const idOf = (e) => (typeof e === 'string' ? e : e && typeof e.id === 'string' ? e.id : null);
+// Path of Building unique text can list several bases as {version:N} lines. A guide wants the current one.
+function uniqueForGuide(text) {
+  const lines = String(text || '').split('\n');
+  const name = lines[0] || '';
+  const versions = lines.filter((l) => /^Version:/i.test(l)).length;
+  const current = versions || 1;
+  const applies = (l) => {
+    const m = String(l).match(/^\{version:([^}]+)\}/i);
+    return !m || m[1].split(',').map((n) => Number(n.trim())).includes(current);
+  };
+  const strip = (l) => String(l).replace(/^\{version:[^}]+\}/i, '');
+  const bases = [];
+  let i = 1;
+  for (; i < lines.length; i++) {
+    const l = lines[i];
+    if (/^(Version|League|Source|Implicits|Variant|Requires|LevelReq|Sockets|Talisman Tier):/i.test(l) || /^\{/.test(strip(l)) || /^[+-]/.test(strip(l)) || /\d/.test(strip(l)) && /%| to /.test(strip(l))) break;
+    if (/^\{version:/i.test(l) || !/:/.test(l)) bases.push(l);
+    else break;
+  }
+  const chosen = bases.filter(applies).pop() || bases[bases.length - 1] || '';
+  const base = strip(chosen);
+  const rest = lines.slice(i).filter(applies).map(strip);
+  return { name, base, text: [name, base, ...rest].filter(Boolean).join('\n') };
+}
 function interval(e) {
   const li = e && typeof e === 'object' ? e.level_interval : null;
   if (Array.isArray(li) && li.length) return [Number(li[0]) || 0, li.length > 1 && Number.isFinite(Number(li[1])) ? Number(li[1]) : 100];
@@ -197,19 +222,23 @@ function toPob(b, opts = {}) {
   if (gemsUnknown) report.missing.push(`${gemsUnknown} gem${gemsUnknown === 1 ? '' : 's'} the bundled Path of Building doesn't know`);
   if (!groups.length) report.notes.push('No skills for this stage: damage can\'t be judged until you set a skill in Path of Building.');
 
-  // the guide's gear, where you haven't copied your own
+  // the guide's gear for this stage, including slots you have already copied
   const items = []; const slots = []; const fromGuide = []; const uniques = [];
   for (const inv of b.inventory_slots || []) {
     if (!inv || !at(inv, level)) continue;
     const slot = SLOTS[inv.inventory_id];
     if (!slot || slots.includes(slot)) continue;
-    if (opts.have && opts.have[APP_SLOT[slot]]) continue;
     let text = null;
     if (inv.unique_name && d.uniques[inv.unique_name]) {
-      const u = d.uniques[inv.unique_name].split('\n');
-      const variants = u.filter((l) => /^Variant:/i.test(l)).length;
-      text = ['Rarity: UNIQUE', u[0], u[1], ...(variants ? [`Selected Variant: ${variants}`] : []), ...u.slice(2)].join('\n');
-      uniques.push({ slot: APP_SLOT[slot] || slot, name: u[0], base: u[1] });
+      const u = uniqueForGuide(d.uniques[inv.unique_name]);
+      const body = u.text.split('\n').slice(2);
+      const grouped = body.some((l) => /^Selected Variant Group:/i.test(l) || /\{group:/i.test(l));
+      const picked = body.some((l) => /^Selected (?:Alt )?Variant\b/i.test(l));
+      const variants = body.filter((l) => /^Variant:/i.test(l)).length;
+      // a grouped unique already names the variant in each group; a plain list uses the last one
+      // unless the unique text already chose its variants
+      text = ['Rarity: UNIQUE', u.name, u.base, ...(!grouped && !picked && variants ? [`Selected Variant: ${variants}`] : []), ...body].join('\n');
+      uniques.push({ slot: APP_SLOT[slot] || slot, name: u.name, base: u.base });
     } else if (inv.unique_name) { report.missing.push(`the unique ${inv.unique_name} (not in the bundled Path of Building)`); continue; } else {
       const r = rareFromText(inv.additional_text);
       if (r) text = ['Rarity: RARE', `Guide ${r.base}`, r.base, ...r.mods].join('\n');
@@ -224,8 +253,8 @@ function toPob(b, opts = {}) {
   report.uniques = uniques;
   for (const inv of b.inventory_slots || []) {
     if (!inv || !at(inv, level) || !inv.unique_name || !d.uniques[inv.unique_name]) continue;
-    const u = d.uniques[inv.unique_name].split('\n');
-    if (!uniques.some((x) => x.name === u[0])) uniques.push({ slot: APP_SLOT[SLOTS[inv.inventory_id]] || SLOTS[inv.inventory_id] || null, name: u[0], base: u[1] });
+    const u = uniqueForGuide(d.uniques[inv.unique_name]);
+    if (!uniques.some((x) => x.name === u.name)) uniques.push({ slot: APP_SLOT[SLOTS[inv.inventory_id]] || SLOTS[inv.inventory_id] || null, name: u.name, base: u.base });
   }
 
   // "+5 to any attribute" passives: the build's gem colours decide (most of them go to the colour
@@ -277,4 +306,4 @@ function summary(report) {
   return bits.join(', ');
 }
 
-module.exports = { isBuildFile, parse, stages, toPob, summary, rareFromText, interval, resPenalty };
+module.exports = { isBuildFile, parse, stages, toPob, summary, rareFromText, interval, resPenalty, uniqueForGuide };

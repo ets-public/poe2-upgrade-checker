@@ -28,6 +28,7 @@ test('each new shield class is an offhand item of PoE2', () => {
 test('a build\'s shield gets the class its base belongs to; PoE1 still has one', () => {
   for (const [cls, base] of Object.entries(CLASSES)) assert.strictEqual(itemClassFor('Offhand', base, 'poe2'), cls);
   assert.strictEqual(itemClassFor('Offhand', 'Runemastered Glacial Fortress', 'poe2'), 'Tower Shields');
+  assert.strictEqual(itemClassFor('Offhand', 'Golden Shield', 'poe2'), 'Tower Shields');
   assert.strictEqual(itemClassFor('Offhand', 'Venerable Defender', 'poe2'), 'Targes');
   assert.strictEqual(itemClassFor('Offhand', 'Iron Buckler', 'poe2'), 'Bucklers');
   assert.strictEqual(itemClassFor('Offhand', 'Ebony Tower Shield', 'poe1'), 'Shields');
@@ -36,8 +37,11 @@ test('a build\'s shield gets the class its base belongs to; PoE1 still has one',
 test('trade category: the site\'s own class first, then shields, never one the site doesn\'t have', () => {
   const own = filters(['armour', 'Any Armour'], ['armour.targe', 'Targe'], ['armour.shield', 'Shield']);
   assert.strictEqual(T.categoryFor('Targes', own), 'armour.targe');
-  assert.strictEqual(T.categoryFor('Tower Shields', own), 'armour.shield');
-  assert.strictEqual(T.categoryFor('Tower Shields', null), 'armour.shield');
+  assert.strictEqual(T.categoryFor('Tower Shields', own), 'armour');
+  assert.strictEqual(T.categoryFor('Tower Shields', null), 'armour.towershield');
+  assert.strictEqual(T.categoryFor('Tower Shields', filters(['armour.towershield', 'Tower Shield'], ['armour.shield', 'Any Shield'])), 'armour.towershield');
+  assert.strictEqual(T.categoryFor('Precursor Tablets', null), 'map.tablet');
+  assert.strictEqual(T.categoryFor('Tablet', null), 'map.tablet');
   assert.strictEqual(T.categoryFor('Crest Shields', filters(['armour', 'Any Armour'])), 'armour');
   assert.strictEqual(T.categoryFor('Traps', filters(['armour', 'Any Armour'])), null);
 });

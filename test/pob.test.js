@@ -84,6 +84,15 @@ test('decodes a PoB code and reads the active item set', () => {
   assert.equal(r.missingBase, 2); // gloves + weapon have no base values in PoB text
 });
 
+test('item sets keep the titles Path of Building saved', () => {
+  const sets = P.parseItemSets(P.decodeCode(code));
+  assert.equal(sets.length, 2);
+  assert.equal(sets[0].id, '1');
+  assert.equal(sets[1].id, '2');
+  assert.ok(!sets[0].items.Gloves);
+  assert.equal(parseItem(sets[1].items.Gloves).name, 'Doom Vise');
+});
+
 test('raw XML and pobb.in links', () => {
   assert.equal(Object.keys(P.parsePob(P.decodeCode(XML)).items).length, 4);
   assert.equal(P.pobbinRawUrl('https://pobb.in/AbC_12-x'), 'https://pobb.in/AbC_12-x/raw');
@@ -101,6 +110,56 @@ test('a crafted item-set id can\'t hang the import, and a zip bomb is refused', 
   assert.ok(Date.now() - t < 1000, 'took ' + (Date.now() - t) + ' ms');
   const bomb = zlib.deflateSync(Buffer.alloc(25 * 1024 * 1024, 32)).toString('base64');
   assert.throws(() => P.decodeCode(bomb), /too big/);
+});
+
+test('PoB rune lines survive import, including the Rune: names Path of Building writes', () => {
+  const raw = [
+    'Rarity: RARE', 'Doom Vise', 'Sorcerer Gloves', 'Item Level: 81', 'Quality: 20',
+    'Sockets: S S', 'Rune: Lesser Iron Rune', 'Rune: Lesser Glacial Rune', 'LevelReq: 65',
+    'Implicits: 2', '{rune}+12% to Cold Resistance', '{rune}Bonded: +8% to Fire Resistance',
+    '+39% to Lightning Resistance', '+33 to maximum Life',
+  ].join('\n');
+  const text = P.convertItem(raw, 'Gloves', 'poe2').text;
+  const gloves = parseItem(text);
+  assert.equal(gloves.stats['#% to Cold Resistance'], 12);
+  assert.equal(gloves.stats['#% to Fire Resistance'], undefined);
+  assert.equal(gloves.bondedStats['#% to Fire Resistance'], 8);
+  assert.equal(gloves.lines.find((l) => /Cold/.test(l.text)).tag, 'rune');
+  assert.equal(gloves.lines.find((l) => /Fire/.test(l.text)).tag, 'rune');
+  assert.match(text, /Sockets: S S/);
+  assert.match(text, /Quality: 20/);
+  assert.match(text, /Rune: Lesser Iron Rune/);
+  assert.match(text, /Bonded: \+8% to Fire Resistance/);
+  const { setBonded } = require('../src/core/parser');
+  setBonded(true);
+  assert.equal(parseItem(text).stats['#% to Fire Resistance'], 8);
+  setBonded(false);
+});
+
+test('a disabled Path of Building mod is left out of the import', () => {
+  const text = P.convertItem('Rarity: RARE\nDoom Vise\nSorcerer Gloves\nImplicits: 0\n{disabled}+12% to Cold Resistance\n+39% to Lightning Resistance', 'Gloves', 'poe2').text;
+  assert.doesNotMatch(text, /Cold Resistance/);
+  assert.match(text, /Lightning Resistance/);
+});
+
+test('a versioned unique keeps only the selected version', () => {
+  const raw = ['Rarity: UNIQUE', 'Seeing Stars', 'Marching Mace', 'Version: Pre 0.1.1', 'Version: Pre 0.4.0', 'Version: Pre 1.0.0', 'Version: Current', 'Selected Version: 4', 'Implicits: 1', '{version:4}23% Surpassing chance for Empowered Slams to cause an Aftershock', '{version:1}Adds 11 to 20 Cold Damage', '{version:2}Adds 14 to 24 Cold Damage', '{version:3,4}Adds 28 to 41 Cold Damage'].join('\n');
+  const text = P.convertItem(raw, 'Weapon', 'poe2').text;
+  const it = parseItem(text);
+  assert.equal(it.stats['Adds # to # Cold Damage'], 34.5);
+  assert.doesNotMatch(text, /Adds 11 to 20|Adds 14 to 24|Version:/);
+});
+
+test('a grouped unique keeps the variant chosen in each group', () => {
+  const BP = require('../src/core/buildplanner');
+  const xml = BP.toPob({ passives: [1], skills: [], ascendancy: 'Witch1', inventory_slots: [{ inventory_id: 'Weapon1', unique_name: 'The Unborn Lich' }] }).xml;
+  const raw = xml.match(/<Item id="1">([\s\S]*?)<\/Item>/)[1].replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+  const text = P.convertItem(raw, 'Weapon', 'poe2').text;
+  assert.match(text, /His Foul Emergence/);
+  assert.doesNotMatch(text, /His Grave Command|His Scattering Calamity|Selected Variant: 28/);
+  assert.match(text, /increased Chaos Damage/);
+  assert.match(text, /Block chance/);
+  assert.match(text, /Archon Buff/);
 });
 
 test('a unique with variants keeps only the selected variant', () => {

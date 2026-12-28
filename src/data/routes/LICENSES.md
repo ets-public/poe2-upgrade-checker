@@ -10,7 +10,7 @@ licence. Thank you to their authors.
   **exile-leveling**'s gem data (same project, commit b7b2dd0), trimmed to the quests and fields the app
   uses. Copyright (c) 2025 HeartofPhos.
 - `poe2.json`: the route, area ids, level targets and permanent rewards of Acts 1-4 come from **Splitstone**
-  (https://github.com/noman-omen/poe2-splitstone), patch 0.5.5 (Forbidden Rites), with 1.0's changes
+  (https://github.com/noman-omen/poe2-splitstone), patch 0.5.5 (Forbidden Rites), with the 1.0 and 1.0.1 changes
   worked in. Copyright (c) 2026 Splitstone contributors. Acts 5 and 6 (new in PoE2 1.0) are written by
   this app from the quests' facts (areas, bosses, rewards); their area ids and levels come from
   **Path of Building 2** (https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2), MIT licence.

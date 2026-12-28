@@ -7,6 +7,7 @@ const rates = require('../core/rates');
 const gearLib = require('../core/gearscore');
 const { SLOT_GROUPS, WEAKEST_OF } = require('../core/slots');
 const pobVerdict = require('../core/pobverdict');
+const musthave = require('../core/musthave');
 
 module.exports = function (C) {
   // ---------- divine -> exalted rate (poe.ninja) ----------
@@ -35,13 +36,12 @@ module.exports = function (C) {
   async function ninjaLeague() {
     // the league searches use (a chosen league that has ended, or another game's, isn't used)
     try { const d = await C.loadTradeData(false); return C.pickLeague(d); } catch (_) { /* fall through */ }
-    if (C.store.settings.league) return C.store.settings.league;
     try {
       const l = await C.getJson(`https://poe.ninja/${C.G().ninja}/api/economy/leagues`);
-      const first = Array.isArray(l) ? l[0] : (l && (l.economyLeagues || l.leagues || [])[0]);
-      if (first) return first.name || first.id;
+      const list = Array.isArray(l) ? l : (l && (l.economyLeagues || l.leagues)) || [];
+      return C.ninjaLib.currentLeague(C.store.settings.league, list);
     } catch (_) { /* ignore */ }
-    return 'Standard';
+    return C.store.settings.league || 'Standard';
   }
 
   async function refreshDivineRate(force) {
@@ -98,6 +98,7 @@ module.exports = function (C) {
     if (!C.sameGame()) return C.SWITCHED();
     if (extra && extra.league && C.leagueOk(d, extra.league)) C.setGameSetting('league', extra.league);
     if (extra && extra.status) C.store.setSetting('status', extra.status);
+    const findUpgrade = mode === 'upgrade';
     const league = C.pickLeague(d, extra && extra.league);
     const armourOrWeapon = ['Weapon', 'Offhand', 'Helmet', 'Body Armour', 'Gloves', 'Boots'].includes(item.slot);
     const opts = {
@@ -128,7 +129,8 @@ module.exports = function (C) {
     // otherwise better for your build by gear score
     const pobSlot = (() => {
       if (item.slot === 'Jewel') return 'Jewel'; // PoB picks the socket (pobJewelSocket)
-      const sl = WEAKEST_OF.includes(item.slot) ? (C.resolveSlotOf(item) || (SLOT_GROUPS[item.slot] || [])[0]) : item.slot; return pobVerdict.SLOT_TO_POB[sl] ? sl : null;
+      const saved = typeof target === 'string' && C.store.equipped[target] ? target : null;
+      const sl = saved || (WEAKEST_OF.includes(item.slot) ? (C.resolveSlotOf(item) || (SLOT_GROUPS[item.slot] || [])[0]) : item.slot); return pobVerdict.SLOT_TO_POB[sl] ? sl : null;
     })();
     if (mode === 'upgrade' && C.pobOn() && pobSlot) mode = 'pob';
     if (mode === 'upgrade') mode = !C.gearScoreOn() || /unique/i.test(item.rarity || '') ? 'similar' : 'gear';
@@ -150,7 +152,7 @@ module.exports = function (C) {
     }
     if (mode === 'gear') {
       const go = C.gearOpts();
-      const slot = WEAKEST_OF.includes(item.slot) ? (C.resolveSlotOf(item) || SLOT_GROUPS[item.slot][0]) : item.slot;
+      const slot = (typeof target === 'string' && C.store.equipped[target]) ? target : (WEAKEST_OF.includes(item.slot) ? (C.resolveSlotOf(item) || SLOT_GROUPS[item.slot][0]) : item.slot);
       const weights = gearLib.searchWeights(item.slot, { ...go, resNeed: C.resNeedFor(slot) });
       if (!weights.length) return { ok: false, error: 'Your build has no weighted stats for this slot.' };
       const g = C.gearOf(item, slot);
@@ -169,6 +171,10 @@ module.exports = function (C) {
         for (;;) {
           q = trade.buildGearQuery(item, { ...opts, weights, ...LEVELS[level], ...SIZES[size] });
           if (!q.filters) return { ok: false, error: 'None of your build\'s stats for this slot could be matched on the trade site.' };
+          if (findUpgrade) {
+            const must = musthave.requireOn(q.body, C.store.settings.mustHave, item, target, opts);
+            if (must.error) return { ok: false, error: must.error };
+          }
           trade.applyBudget(q.body, budget, C.tg());
           r = await C.runSearch(league, q.body, `gear L${level}${size ? ` size${size}` : ''}`, { shrinkable: size < SIZES.length - 1 });
           if (!(r && r.tooComplex) || size >= SIZES.length - 1) break;
@@ -190,11 +196,12 @@ module.exports = function (C) {
         await C.openIfAny(r, {
           item, mode: 'gear', body: q.body, searchKey: C.searchKey(q.body),
           title: `Better for your build than ${item.name}${g && g.score != null ? ` (gear score ${g.score})` : ''}`,
-          note: q.countOnly ? `The trade site only allowed a simple search${(await C.signedIn()) ? '' : ' (sign in under Settings for better ones)'}: items with ${q.body.query.stats[0].value.min}+ of ${q.keyStats.join(', ')} at a good roll, cheapest first. Use Upgrades only / Best gear score to see which beat yours.`
+          note: (q.countOnly ? `The trade site only allowed a simple search${(await C.signedIn()) ? '' : ' (sign in under Settings for better ones)'}: items with ${q.body.query.stats[0].value.min}+ of ${q.keyStats.join(', ')} at a good roll, cheapest first. Use Upgrades only / Best gear score to see which beat yours.`
             : shrunk && level === 0 ? `Scored with your build's main weights (the trade site limits filters${(await C.signedIn()) ? '' : ' – signing in under Settings allows more'}). Best for your build first.`
             : level === 1 ? 'No clear upgrade is listed right now, so these are the ones a little better than yours.'
             : level > 1 ? `Nothing beats it yet, so these come close (${LEVELS[level].label}). Sorted cheapest first; sort by Best gear score to compare.`
-            : `Scored with your build's weights (${q.parts.slice(0, 5).join(', ')}${q.parts.length > 5 ? '…' : ''})${q.needCore ? `, with at least ${q.needCore} of: ${q.keyStats.join(', ')}` : ''}. Best for your build first.`,
+            : `Scored with your build's weights (${q.parts.slice(0, 5).join(', ')}${q.parts.length > 5 ? '…' : ''})${q.needCore ? `, with at least ${q.needCore} of: ${q.keyStats.join(', ')}` : ''}. Best for your build first.`)
+            + (findUpgrade && musthave.forItem(C.store.settings.mustHave, item, target).length ? ` Every listing must have ${musthave.describe(musthave.forItem(C.store.settings.mustHave, item, target))}.` : ''),
         });
       }
       if (!refused) return { ...base, ...r, mode: 'gear', level, levelLabel: LEVELS[level].label, score: g && g.score, filters: q.filters, excluded: q.excluded };
@@ -220,6 +227,10 @@ module.exports = function (C) {
       if (!q.body.query.stats.length && !q.body.query.filters.equipment_filters && !q.body.query.name) {
         return { ok: false, error: 'None of this item\'s stats could be matched on the trade site.' };
       }
+      if (findUpgrade) {
+        const must = musthave.requireOn(q.body, C.store.settings.mustHave, item, target, opts);
+        if (must.error) return { ok: false, error: must.error };
+      }
       trade.applyBudget(q.body, budget, C.tg());
       r = await C.runSearch(league, q.body, `similar L${level}`);
       if (!r.ok || r.total == null || r.total > 0) break;
@@ -233,6 +244,7 @@ module.exports = function (C) {
         note: [
           refused ? `The trade site refused the search for your build as too complex, so these are items with the same stats as yours or better, each checked with your build.${(await C.signedIn()) ? '' : ' Signing in to pathofexile.com (Settings → Trade site account) allows bigger searches.'}` : null,
           q.level > 0 ? `Nothing matched your exact values, so this shows ${q.levelLabel} (${q.need} of ${q.total} stats).` : null,
+          findUpgrade && musthave.forItem(C.store.settings.mustHave, item, target).length ? `Every listing must have ${musthave.describe(musthave.forItem(C.store.settings.mustHave, item, target))}.` : null,
         ].filter(Boolean).join(' ') || null,
       });
     }

@@ -9,6 +9,8 @@ const path = require('path');
 const crypto = require('crypto');
 const games = require('./games');
 const { shieldClass } = require('./poe2bases');
+const { pinJewelRes } = require('./resists');
+const { reread } = require('./parser');
 
 const DEFAULT_WEIGHTS = {
   '# to maximum Life': 1,
@@ -96,8 +98,8 @@ class Store {
 
   // ---------- characters (profiles) ----------
   // Each character has its own gear, weights, build, build tweaks, ignored
-  // stats and resistances. The active one lives in the usual places; the
-  // others are kept in data.profiles.
+  // stats, must-have stats and resistances. The active one lives in the usual
+  // places; the others are kept in data.profiles.
   initProfiles() {
     if (!this.data.profiles || !Object.keys(this.data.profiles).length) {
       this.data.profiles = { main: { name: 'My character' } };
@@ -118,6 +120,29 @@ class Store {
         it.itemClass = cls;
         if (typeof it.raw === 'string') it.raw = it.raw.replace(/^Item Class:.*$/m, `Item Class: ${cls}`);
       }
+    }
+    // saved items are read again, so a bonded rule or another parser fix reaches gear already stored
+    const refresh = (eq) => { for (const it of Object.values(eq || {})) if (it && typeof it.raw === 'string') reread(it); };
+    refresh(this.data.equipped);
+    for (const p of Object.values(this.data.profiles)) { refresh(p.equipped); refresh(p.buildGear); }
+    // gear that came in with a build is a recommendation, not what you wear
+    const lift = (eq, profile) => {
+      if (!eq || !profile) return;
+      const gear = profile.buildGear || {};
+      for (const [slot, it] of Object.entries(eq)) {
+        if (!it || !(it.fromPob || it.fromGuide)) continue;
+        if (!gear[slot]) gear[slot] = it;
+        delete eq[slot];
+      }
+      if (Object.keys(gear).length) profile.buildGear = gear;
+    };
+    lift(this.data.equipped, this.profileOf(this.data.activeProfile));
+    for (const [id, p] of Object.entries(this.data.profiles)) if (id !== this.data.activeProfile) lift(p.equipped, p);
+    const { resistGear } = require('./baseline');
+    const pin = (rec, eq, build) => (rec ? pinJewelRes(rec, resistGear(eq, build)) : rec);
+    if (this.data.settings) this.data.settings.resists = pin(this.data.settings.resists, this.data.equipped, this.buildGear());
+    for (const [id, p] of Object.entries(this.data.profiles)) {
+      p.resists = pin(p.resists, id === this.data.activeProfile ? this.data.equipped : p.equipped, p.buildGear);
     }
     // the character you last used in each game, so the app can switch when you change game
     const by = this.data.activeByGame = this.data.activeByGame || {};
@@ -179,8 +204,8 @@ class Store {
   snapshot() {
     const s = this.data.settings;
     return {
-      equipped: this.data.equipped, weights: this.data.weights,
-      ignoreStats: s.ignoreStats || [], build: s.build || DEFAULT_BUILD, buildTweaks: s.buildTweaks || {}, resists: s.resists || null,
+      equipped: this.data.equipped, weights: this.data.weights, buildGear: this.buildGear(), buildSet: this.buildSet(),
+      ignoreStats: s.ignoreStats || [], mustHave: s.mustHave || {}, build: s.build || DEFAULT_BUILD, buildTweaks: s.buildTweaks || {}, resists: s.resists || null,
     };
   }
 
@@ -260,7 +285,7 @@ class Store {
     this.data.equipped = next.equipped || {};
     this.data.weights = next.weights || { ...DEFAULT_WEIGHTS };
     Object.assign(this.data.settings, {
-      ignoreStats: next.ignoreStats || [], build: next.build || DEFAULT_BUILD, buildTweaks: next.buildTweaks || {}, resists: next.resists || null,
+      ignoreStats: next.ignoreStats || [], mustHave: next.mustHave || {}, build: next.build || DEFAULT_BUILD, buildTweaks: next.buildTweaks || {}, resists: next.resists || null,
     });
     this.save();
     return true;
@@ -276,7 +301,7 @@ class Store {
     const g = games.isGame(game) ? game : this.activeGame();
     // the gear score is for PoE2 builds; a new PoE2 character never inherits a PoE1 character's 'off'
     const build = g === 'poe1' ? 'off' : DEFAULT_BUILD;
-    const base = copyCurrent ? JSON.parse(JSON.stringify(this.snapshot())) : { equipped: {}, weights: { ...DEFAULT_WEIGHTS }, ignoreStats: [], build, buildTweaks: {}, resists: null };
+    const base = copyCurrent ? JSON.parse(JSON.stringify(this.snapshot())) : { equipped: {}, weights: { ...DEFAULT_WEIGHTS }, ignoreStats: [], mustHave: {}, build, buildTweaks: {}, resists: null };
     if (copyCurrent && g !== this.activeGame()) base.build = build;
     const from = this.profileOf(this.data.activeProfile);
     if (copyCurrent && from && from.buildSource) base.buildSource = JSON.parse(JSON.stringify(from.buildSource));
@@ -383,6 +408,20 @@ class Store {
 
   get weights() { return this.data.weights; }
   get equipped() { return this.data.equipped; }
+  buildGear() { const p = this.profileOf(this.data.activeProfile); return (p && p.buildGear) || {}; }
+  setBuildGear(gear) {
+    const p = this.profileOf(this.data.activeProfile);
+    if (!p) return;
+    if (gear && Object.keys(gear).length) p.buildGear = gear; else delete p.buildGear;
+    this.save();
+  }
+  buildSet() { const p = this.profileOf(this.data.activeProfile); return (p && p.buildSet) || ''; }
+  setBuildSet(id) {
+    const p = this.profileOf(this.data.activeProfile);
+    if (!p) return;
+    if (id) p.buildSet = String(id); else delete p.buildSet;
+    this.save();
+  }
   get settings() { return this.data.settings; }
 
   setWeight(key, value) {

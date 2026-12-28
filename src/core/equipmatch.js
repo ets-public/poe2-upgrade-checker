@@ -60,9 +60,18 @@ function slotToSave(equipped, item, groups) {
   const saved = findSaved(equipped, item);
   if (saved) return saved.slot;
   const group = (groups && groups[item.slot]) || [item.slot];
-  // dual wielding: a one-handed weapon could be for either hand, so the popup asks
-  const { offhandWeapon, dualWielding } = require('./slots');
-  if (offhandWeapon(item) && dualWielding(equipped)) return null;
+  if (item.slot === 'Weapon' && !item.twoHanded) {
+    const eq = equipped || {};
+    if (!eq.Weapon) return 'Weapon';
+    // a free off hand only when the main hand already holds a one-hand weapon
+    if (!eq.Offhand && eq.Weapon && !eq.Weapon.twoHanded) return 'Offhand';
+    if (eq.Offhand && eq.Offhand.slot === 'Weapon') return null;
+    return 'Weapon';
+  }
+  if (item.slot === 'Weapon' && item.twoHanded && require('./slots').twoHandInOneHand(item.itemClass)) {
+    const off = (equipped || {}).Offhand;
+    if (off && off.slot === 'Weapon') return null;
+  }
   if (item.slot === 'Weapon' || item.slot === 'Offhand') return group[0];
   if (group.length === 1) return group[0];
   if (item.slot === 'Jewel') return null;

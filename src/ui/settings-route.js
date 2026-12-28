@@ -2,7 +2,7 @@
 /* global window, document */
 
 // Settings window: the League start tab. The campaign route for the game you're on, the step
-// you're on, what you've collected (passive points, ascendancy, resistances, Spirit), following your
+// you're on, what you've collected (passive points, or weapon set points in PoE2, ascendancy, resistances, Spirit), following your
 // zones from the game's log (off until you switch it on), the overlay, and the first endgame steps.
 (function () {
   const { esc, tags, rewardLine, pos, who, xpText, fmtTime, actClock } = window.routeUi;
@@ -22,7 +22,7 @@
     const gameName = v.game === 'poe1' ? 'Path of Exile' : 'Path of Exile 2';
     const total = v.totalsOf && v.totalsOf.passives;
     const sum = [
-      `<span>Passive points <b>${v.totals.passives}</b>${total ? ` of ${total}` : ''}</span>`,
+      `<span>${v.game === 'poe2' ? 'Weapon set points' : 'Passive points'} <b>${v.totals.passives}</b>${total ? ` of ${total}` : ''}</span>`,
       v.game === 'poe1' ? `<span>Trials <b>${v.totals.trials}</b> of 12 · Labyrinths <b>${v.totals.labs}</b> of 3</span>` : `<span>Ascendancy trials <b>${v.totals.trials}</b> of 2</span>`,
       v.game === 'poe2' && v.totals.spirit ? `<span>Spirit <b>+${v.totals.spirit}</b></span>` : '',
       v.level ? `<span>${esc(v.character || 'Level')} <b>${esc(v.level)}</b></span>` : '',
@@ -31,7 +31,7 @@
     ].filter(Boolean).join('');
     const nowCard = `<div class="card-p route-top"><div>
         <div class="dim small">${esc(gameName)} · ${cur ? `${esc(v.acts[cur.act].name)}, step ${pos(v, v.current).n} of ${pos(v, v.current).of}` : 'campaign done'}</div>
-        <div class="route-now">${cur ? `${cur.o ? '<span class="dim">Optional: </span>' : ''}${esc(cur.t)}${tags(cur)}${cur.l ? ` <span class="dim small">(level ${esc(cur.l)})</span>` : ''}` : 'Campaign done: the endgame steps are below.'}</div>
+        <div class="route-now">${cur ? `${cur.o ? '<span class="dim">Optional: </span>' : ''}${esc(cur.t)}${tags(cur, v.game)}${cur.l ? ` <span class="dim small">(level ${esc(cur.l)})</span>` : ''}` : 'Campaign done: the endgame steps are below.'}</div>
         ${cur && cur.h ? `<div class="dim small">${esc(cur.h)}</div>` : ''}${cur && rewardLine(cur) ? `<div class="small">${esc(rewardLine(cur))}</div>` : ''}${cur && cur.gems ? `<div class="small route-gems">${esc(cur.gems)}</div>` : ''}
         ${next ? `<div class="dim small route-next">Next: ${esc(next.t)}</div>` : ''}
         <label class="small route-rush"><input type="checkbox" id="routeFollow" ${v.follow ? 'checked' : ''}> <b>Follow my zones</b>: move on by itself as I enter each area. Reads only the game's own log file.</label>
@@ -58,7 +58,7 @@
     } else {
       const rows = v.steps.map((s, idx) => ({ s, idx })).filter((x) => x.s.act === shownAct && (!x.s.hide || x.idx === v.current));
       list = `<div class="card-p"><ul class="route-steps">${rows.map(({ s, idx }) => `<li data-i="${idx}" class="${idx < v.current ? 'done' : idx === v.current ? 'cur' : ''}${s.o ? ' opt' : ''}" title="Make this the current step">
-          <span class="rn">${pos(v, idx).n}</span><span><span class="rt">${esc(s.t)}</span>${tags(s)}${s.h ? `<span class="rh">${esc(s.h)}</span>` : ''}${rewardLine(s) ? `<span class="rh">${esc(rewardLine(s))}</span>` : ''}${s.gems ? `<span class="rh route-gems">${esc(s.gems)}</span>` : ''}</span><span class="rl">${s.l ? `lvl ${esc(s.l)}` : ''}</span></li>`).join('')}</ul></div>`;
+          <span class="rn">${pos(v, idx).n}</span><span><span class="rt">${esc(s.t)}</span>${tags(s, v.game)}${s.h ? `<span class="rh">${esc(s.h)}</span>` : ''}${rewardLine(s) ? `<span class="rh">${esc(rewardLine(s))}</span>` : ''}${s.gems ? `<span class="rh route-gems">${esc(s.gems)}</span>` : ''}</span><span class="rl">${s.l ? `lvl ${esc(s.l)}` : ''}</span></li>`).join('')}</ul></div>`;
     }
     const credit = `<div class="route-credit">Route for ${esc(gameName)} ${esc(v.for)}, checked ${esc(v.checked)}. ${esc(v.note || '')} Route data: ${(v.sources || []).map((x) => `${esc(x.name)} by ${esc(x.by)} (${esc(x.licence)})`).join(', ')}; endgame notes${v.game === 'poe1' ? ' and the optional side quests (facts from poedb.tw)' : ''} are our own.${v.game === 'poe1' ? (v.gemsFor ? ` Quest gems for your build (${esc(v.gemsFor)}) from exile-leveling's gem data (MIT).` : ' Import your Path of Building build on My gear to see which quest gems to take and buy for it.') : ''}</div>`;
     body().innerHTML = nowCard + follow + acts + list + credit;

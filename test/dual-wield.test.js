@@ -13,7 +13,7 @@ const weapon = (cls, name, base, mods) => parseItem(`Item Class: ${cls}\nRarity:
 const W = { '#% increased Physical Damage': 1 };
 const dagger = (name, pct) => weapon('Daggers', name, 'Simple Dagger', [`${pct}% increased Physical Damage`]);
 
-test('a one-handed weapon can be set as your offhand; bows, two-handers and shields cannot', () => {
+test('a one-handed weapon can be set as your offhand; bows and shields cannot', () => {
   assert.deepStrictEqual(slotChoices(dagger('A', 50)), ['Weapon', 'Offhand', 'Weapon 2', 'Offhand 2']);
   assert.ok(offhandWeapon(weapon('One Hand Swords', 'S', 'Shortsword', ['10% increased Physical Damage'])));
   assert.ok(offhandWeapon(weapon('Wands', 'W', 'Withered Wand', ['10% increased Spell Damage'])));
@@ -21,6 +21,7 @@ test('a one-handed weapon can be set as your offhand; bows, two-handers and shie
   assert.ok(!offhandWeapon(weapon('Two Hand Swords', 'T', 'Greatsword', ['10% increased Physical Damage'])));
   assert.ok(!offhandWeapon(weapon('Traps', 'T', 'Clamping Trap', ['10% increased Physical Damage'])));
   assert.deepStrictEqual(slotChoices(weapon('Bows', 'B', 'Crude Bow', ['10% increased Physical Damage'])), ['Weapon', 'Weapon 2']);
+  assert.deepStrictEqual(slotChoices(weapon('Two Hand Swords', 'T', 'Greatsword', ['10% increased Physical Damage'])), ['Weapon', 'Offhand', 'Weapon 2', 'Offhand 2']);
   assert.deepStrictEqual(slotChoices(weapon('Foci', 'F', 'Twig Focus', ['+10 to maximum Energy Shield'])), ['Offhand', 'Offhand 2']);
 });
 
@@ -44,5 +45,5 @@ test('one weapon and a shield: a dagger is still compared with your weapon only'
 test('the save-as-equipped key asks which hand while dual wielding', () => {
   const eq = { Weapon: dagger('Main', 80), Offhand: dagger('Off', 20) };
   assert.strictEqual(slotToSave(eq, dagger('New', 50), SLOT_GROUPS), null);
-  assert.strictEqual(slotToSave({ Weapon: dagger('Main', 80) }, dagger('New', 50), SLOT_GROUPS), 'Weapon');
+  assert.strictEqual(slotToSave({ Weapon: dagger('Main', 80) }, dagger('New', 50), SLOT_GROUPS), 'Offhand');
 });

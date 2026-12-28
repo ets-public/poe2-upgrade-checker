@@ -59,10 +59,20 @@ test('.build -> Path of Building: the stage\'s passives, weapon sets, skills, gu
   assert.match(BP.summary(late.report), /passives, 1 skill with 2 supports, the guide's Amulet, Gloves/);
 });
 
-test('.build: your own copied items keep their slots', () => {
+test('.build: copied slots stay on the guide, so the Build tab can still show them', () => {
   const r = BP.toPob(BP.parse(JSON.stringify(LEVELLING)), { level: 90, have: { Gloves: true, Amulet: true } });
-  assert.ok(!/Vaal Gloves/.test(r.xml) && !/Rarity: UNIQUE/.test(r.xml));
-  assert.deepStrictEqual(r.report.gear, []);
+  assert.match(r.xml, /Guide Vaal Gloves/);
+  assert.match(r.xml, /Rarity: UNIQUE/);
+  assert.ok(r.report.gear.length > 0);
+});
+
+test('.build: a unique with several bases uses the current one', () => {
+  const got = BP.uniqueForGuide(D.uniques.Pragmatism);
+  assert.equal(got.base, 'Maji Platemail');
+  assert.doesNotMatch(got.base, /version/);
+  const xml = BP.toPob({ passives: [ids[0]], skills: [], ascendancy: 'Witch1', inventory_slots: [{ inventory_id: 'BodyArmour1', unique_name: 'Pragmatism' }] }).xml;
+  assert.match(xml, /Pragmatism\nMaji Platemail/);
+  assert.doesNotMatch(xml, /\{version:1\}Explorer Armour/);
 });
 
 test('.build: ascendancy by name, class alone, unknown refused', () => {

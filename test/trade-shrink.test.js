@@ -56,6 +56,21 @@ test('shrinkQuery always ends: every step has fewer stat filters or groups', () 
   assert.deepStrictEqual(T.shrinkQuery(two).query.stats.map((g) => g.type), ['weight']);
 });
 
+test('shrinkQuery never drops a must-have stat', () => {
+  let b = { mustHaveIds: ['bleed'], query: { stats: [
+    { type: 'weight', value: { min: 1 }, filters: [f('a', 1), f('b', 4), f('c', 2), f('d', 3)] },
+    { type: 'and', filters: [f('bleed')] },
+  ] } };
+  for (let i = 0; i < 12; i++) {
+    const s = T.shrinkQuery(b);
+    if (!s) break;
+    b = s;
+    assert.ok(b.query.stats.some((g) => (g.filters || []).some((x) => x.id === 'bleed')), 'the required stat stays');
+  }
+  assert.ok(b.query.stats.some((g) => (g.filters || []).some((x) => x.id === 'bleed')));
+  assert.strictEqual(T.shrinkQuery(b), null, 'nothing else is left to drop');
+});
+
 test('searchArea names the part of the app from a search label, never the search', () => {
   assert.strictEqual(T.searchArea('price L0'), 'price');
   assert.strictEqual(T.searchArea('pob Ring 2 size5'), 'pob');

@@ -24,6 +24,13 @@ const RESULT = {
   },
 };
 
+test('a PoE2 listing keeps its rune sockets', () => {
+  const it = L.listingToItem({ item: { ...RESULT.item, sockets: [{ group: 0, type: 'rune' }, { group: 0, type: 'rune' }] } }, 'Gloves');
+  assert.match(it.raw, /^Sockets: S S$/m);
+  const poe1 = L.listingToItem({ item: { typeLine: 'Vaal Regalia', rarity: 'Rare', sockets: [{ group: 0, sColour: 'R' }, { group: 0, sColour: 'G' }], explicitMods: ['+10 to maximum Life'] } }, 'Body Armours');
+  assert.match(poe1.raw, /^Sockets: R-G$/m);
+});
+
 test('listing -> item with markup cleaned and tags kept', () => {
   const it = L.listingToItem(RESULT, 'Gloves');
   assert.equal(it.slot, 'Gloves');

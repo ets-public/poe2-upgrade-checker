@@ -241,6 +241,7 @@ const C = {
   get store() { return store; },
   get SWITCHED() { return M.pob.SWITCHED; },
   get syncBuild() { return M.build.syncBuild; },
+  get syncBonded() { return M.build.syncBonded; },
   get tg() { return M.pob.tg; },
   get toggleResults() { return M.results.toggleResults; },
   get trade() { return trade; },
@@ -404,7 +405,7 @@ app.whenReady().then(() => {
   }
   // older resistance records: pin them to the gear worn now so later swaps move the totals
   if (store.settings.resists && !store.settings.resists.gear) {
-    store.setSetting('resists', { ...store.settings.resists, gear: resLib.gearRes(store.equipped), source: store.settings.resists.source || 'pob' });
+    store.setSetting('resists', { ...store.settings.resists, gear: resLib.gearRes(require('./core/baseline').resistGear(store.equipped, store.buildGear())), source: store.settings.resists.source || 'pob' });
   }
   // the gear-score profile used to default to the Djinn summoner: keep it for people already using it
   if (!store.settings.build) store.setSetting('build', store.settings.wizardDone || Object.keys(store.equipped || {}).length ? 'djinn-varashta' : gearLib.DEFAULT_BUILD);
@@ -412,7 +413,7 @@ app.whenReady().then(() => {
   C.watchBuildFile();
   // start Path of Building for the game you're on a little after launch, so the first F2 doesn't
   // wait for it to load (it still stops by itself after a while unused)
-  if (store.settings.warmPob !== false) setTimeout(() => { if (C.pobOn()) C.pobEngine().ensureLoaded().then(() => { log('pob: ready before the first F2'); return C.finishImport(); }).catch((err) => log('pob warm-up: ' + err.message)); }, 6000);
+  if (store.settings.warmPob !== false) setTimeout(() => { if (C.pobOn()) C.pobEngine().ensureLoaded().then((info) => { if (info && C.syncBonded) C.syncBonded(info); log('pob: ready before the first F2'); return C.finishImport(); }).catch((err) => log('pob warm-up: ' + err.message)); }, 6000);
   process.on('uncaughtException', (err) => log('error: ' + (err && err.stack || err)));
   process.on('unhandledRejection', (err) => log('error (promise): ' + (err && err.stack || err)));
   C.registerHotkey();

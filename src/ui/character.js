@@ -200,7 +200,7 @@
       const it = (st.equipped || {})[slot]; const pobName = (s.gear || {})[POB_SLOT[slot] || slot];
       const name = it ? it.name : pobName; if (!name) return '';
       const g = gs[slot];
-      return row(slot, `${esc(name)}${over.has(POB_SLOT[slot] || slot) ? ' <small>copied in game</small>' : it && it.fromPob ? ' <small>from PoB</small>' : ''}${g && g.score != null ? ` <span class="gs g-${esc(g.grade)}">${g.score} ${esc(g.grade)}</span>` : ''}`);
+      return row(slot, `${esc(name)}${over.has(POB_SLOT[slot] || slot) ? ' <small>copied in game</small>' : !it && pobName ? ' <small>from the build</small>' : ''}${g && g.score != null ? ` <span class="gs g-${esc(g.grade)}">${g.score} ${esc(g.grade)}</span>` : ''}`);
     })) + (s.sockets && s.sockets.length ? `<h4 class="small">Jewel sockets on your tree</h4>${table(s.sockets.map((j) => row(j.label, j.jewel ? esc(j.jewel) : '<span class="neg">empty</span>')))}` : '')
       + '<div class="row"><button class="link" data-goto="gear">Change gear on My gear →</button></div>');
 

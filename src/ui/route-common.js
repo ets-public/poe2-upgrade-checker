@@ -5,9 +5,12 @@
 (function () {
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   // the rewards of a step as small tags: "+1 passive", "Ascendancy", "−30% res", "+30 Spirit"
-  function tags(s) {
+  // PoE2 campaign books give Weapon Set Passive Skill Points, not ordinary passives.
+  function tags(s, game) {
     const out = [];
-    if (s.p) out.push(`<span class="rtag" title="Passive skill points">+${s.p} passive</span>`);
+    if (s.p) out.push(game === 'poe2'
+      ? `<span class="rtag" title="Weapon Set Passive Skill Points">+${s.p} set</span>`
+      : `<span class="rtag" title="Passive skill points">+${s.p} passive</span>`);
     const k = s.k || [];
     if (k.includes('trial')) out.push(`<span class="rtag trial" title="${esc(s.r || 'Labyrinth trial: needed for the Labyrinth')}">${s.r && /Ascendancy/.test(s.r) ? 'Ascendancy' : 'Trial'}</span>`);
     if (k.includes('lab')) out.push(`<span class="rtag lab" title="${esc(s.r || '')}">Ascendancy</span>`);

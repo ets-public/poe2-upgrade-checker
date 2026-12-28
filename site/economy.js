@@ -6,9 +6,9 @@
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var NAMES = { // poe.ninja's list names, as players say them
     Currency: 'Currency', Fragments: 'Fragments', Fragment: 'Fragments', Abyss: 'Abyss', UncutGems: 'Uncut gems', LineageSupportGems: 'Lineage gems', Essences: 'Essences', Essence: 'Essences',
-    SoulCores: 'Soul cores', Idols: 'Idols', Runes: 'Runes', Ritual: 'Omens & ritual', Expedition: 'Expedition', Delirium: 'Delirium', Breach: 'Breach', Verisium: 'Verisium',
+    SoulCores: 'Soul cores', Idols: 'Idols', Runes: 'Runes', Ritual: 'Omens & ritual', Expedition: 'Expedition', Delirium: 'Delirium', Breach: 'Breach', Verisium: 'Verisium', Forgemarks: 'Forgemarks',
     Runegraft: 'Runegrafts', AllflameEmber: 'Allflame embers', Tattoo: 'Tattoos', Omen: 'Omens', DjinnCoin: 'Djinn coins', Ducat: 'Ducats', EnshroudingCrystal: 'Crystals',
-    DivinationCard: 'Divination cards', Artifact: 'Artifacts', Oil: 'Oils', DeliriumOrb: 'Delirium orbs', Scarab: 'Scarabs', Astrolabe: 'Astrolabes', Fossil: 'Fossils', Resonator: 'Resonators',
+    DivinationCard: 'Divination cards', Artifact: 'Artifacts', Oil: 'Oils', DeliriumOrb: 'Delirium orbs', Scarab: 'Scarabs', Thread: 'Threads', SoulCore: 'Soul cores', Astrolabe: 'Astrolabes', Fossil: 'Fossils', Resonator: 'Resonators',
   };
   var st = { game: 'poe2', league: null, cat: null, sort: 'value', dir: -1, q: '', data: null };
   try { var saved = JSON.parse(localStorage.getItem('eco') || '{}'); if (saved.game === 'poe1' || saved.game === 'poe2') st.game = saved.game; } catch (e) { /* no storage */ }
@@ -91,7 +91,7 @@
       return st.dir * ((x == null ? -Infinity : x) - (y == null ? -Infinity : y));
     });
     document.querySelectorAll('#ecoTable th').forEach(function (th) { th.setAttribute('aria-sort', th.dataset.sort === st.sort ? (st.dir > 0 ? 'ascending' : 'descending') : 'none'); });
-    $('#ecoTable tbody').innerHTML = list.length ? list.slice(0, 400).map(function (r) {
+    $('#ecoTable tbody').innerHTML = list.length ? list.map(function (r) {
       return '<tr><td>' + esc(r.name) + (q ? ' <span class="dim small">' + esc(NAMES[r.cat] || r.cat) + '</span>' : '') + '</td><td class="r">' + num(r.value) + ' <span class="dim">' + esc(unitName(r.primary)) + '</span></td>' +
         '<td class="r">' + (r.div == null ? '–' : num(r.div)) + '</td><td class="r">' + spark(r.spark) + ' ' + chg(r.change) + '</td><td class="r dim">' + (r.volume ? num(r.volume) : '–') + '</td></tr>';
     }).join('') : '<tr><td colspan="5" class="dim">' + (st.data && st.data.error ? esc(st.data.error) : 'Nothing found.') + '</td></tr>';

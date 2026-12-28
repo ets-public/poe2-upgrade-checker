@@ -14,6 +14,16 @@ test('route: reads the area and level lines of Client.txt, nothing else', () => 
   assert.strictEqual(R.parseLine('[INFO Client 1] #Someone: hello'), null);
 });
 
+test('route: PoE2 campaign books give weapon set points, not ordinary passives', () => {
+  const steps = R.flatten(R.load('poe2')).filter((s) => s.p);
+  assert.strictEqual(steps.length, 12);
+  assert.ok(steps.every((s) => s.p === 2 && /Weapon Set Passive Skill Points/.test(s.r) && /\+2 weapon set points/.test(s.t)));
+  assert.ok(steps.every((s) => !/Passive Points/.test(s.r) || /Weapon Set Passive Skill Points/.test(s.r)));
+  const endgame = R.load('poe2').endgame.flatMap((g) => g.items || []).join('\n');
+  assert.match(endgame, /Olroth \+1 weapon set point/);
+  assert.doesNotMatch(endgame, /Olroth \+1 passive point/);
+});
+
 test('route: both games load, with the passive points the campaign gives', () => {
   for (const [g, want] of [['poe1', 23], ['poe2', 24]]) {
     const route = R.load(g);

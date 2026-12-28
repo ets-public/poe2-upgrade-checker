@@ -5,6 +5,7 @@
 const { app, ipcMain } = require('electron');
 const trade = require('../core/trade');
 const ignoreLib = require('../core/ignore');
+const musthave = require('../core/musthave');
 const gamesLib = require('../core/games');
 const gearLib = require('../core/gearscore');
 const { parseItem } = require('../core/parser');
@@ -79,13 +80,20 @@ module.exports = function (C) {
   });
   // the popup's "Try again" after Path of Building failed: a fresh start now (not after the 10-minute wait)
   ipcMain.handle('pob:retry', () => { C.pobEngine().resetFailure(); C.pobSync(); C.refreshAll(); return C.pobOn(); });
-  ipcMain.handle('pob:enable', (_e, on) => { C.store.setSetting('usePob', !!on); if (on) { C.pobEngine().resetFailure(); C.pobSync(); } C.refreshAll(); return C.pobOn(); });
+  ipcMain.handle('pob:enable', (_e, on) => { C.store.setSetting('usePob', !!on); if (on) { C.pobEngine().resetFailure(); C.pobSync(); } else if (C.syncBonded) C.syncBonded(null); C.refreshAll(); return C.pobOn(); });
 
   ipcMain.handle('ignore:set', (_e, rules) => {
     C.store.setSetting('ignoreStats', ignoreLib.cleanRules(rules));
     C.log('ignored stats: ' + JSON.stringify(C.store.settings.ignoreStats));
     C.refreshAll();
     return C.store.settings.ignoreStats;
+  });
+
+  ipcMain.handle('musthave:set', (_e, map) => {
+    C.store.setSetting('mustHave', musthave.cleanMustHave(map));
+    C.log('must have: ' + JSON.stringify(C.store.settings.mustHave));
+    C.refreshAll();
+    return C.store.settings.mustHave;
   });
 
   ipcMain.handle('state:get', () => JSON.parse(JSON.stringify({
@@ -104,12 +112,16 @@ module.exports = function (C) {
       ? { ...(gearLib.buildInfo(C.store.settings.buildLast) || gearLib.buildInfo(gearLib.DEFAULT_BUILD)), id: 'off', custom: true, name: 'Custom (my own stat weights)' }
       : gearLib.buildInfo(C.store.settings.build),
     gearScores: Object.fromEntries(Object.entries(C.store.equipped).map(([slot, it]) => [slot, C.gearOf(it, slot)])),
+    buildScores: Object.fromEntries(Object.entries(C.store.buildGear()).map(([slot, it]) => [slot, C.gearOf(it, slot)])),
     mainSlots: MAIN_SLOTS,
     ignorePresets: Object.entries(ignoreLib.PRESETS).map(([id, p]) => ({ id, label: p.label })),
     budgetLabel: trade.budgetLabel(C.budgetNow(), C.tg()),
     charLevel: C.pobOn() ? ((C.pobEngine().info() || {}).level || null) : null,
     weights: C.store.weights,
     equipped: C.store.equipped,
+    buildGear: C.store.buildGear(),
+    buildSet: C.store.buildSet(),
+    buildSets: (() => { const xml = C.pobXml && C.pobXml(); if (!xml) return []; try { return require('../core/pob').parseItemSets(xml).map((s) => ({ id: s.id, title: s.title })); } catch (_) { return []; } })(),
     seenStats: Object.keys(C.store.data.seenStats),
     settings: C.store.settings,
     liveResists: C.liveResists(),
@@ -132,7 +144,7 @@ module.exports = function (C) {
     const r = C.evaluate(item);
     // the same Path of Building verdict the popup gives, so "Check an item" agrees with it
     if (!(r && r.ok && !r.isEquipped && C.pobOn() && C.pobCanJudge(item, r.targetSlot))) return C.serialise(r);
-    return C.pobJudge([{ item, slot: r.targetSlot }]).then((res) => { if (res[0]) C.applyPob(r, res[0]); else r.pobError = C.pobErrorOf(res, 0); })
+    return C.pobJudge([{ item, slot: r.targetSlot }]).then((res) => { if (res[0]) C.applyPob(r, res[0], item); else r.pobError = C.pobErrorOf(res, 0); })
       .catch((err) => { r.pobError = err.message; C.log('pob: ' + err.message); })
       .then(() => C.serialise(r));
   });

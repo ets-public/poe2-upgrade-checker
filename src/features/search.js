@@ -93,7 +93,8 @@ module.exports = function (C) {
 
   ipcMain.handle('find:rows', (_e, target) => {
     const item = C.resolveItem(target);
-    return item ? { item: JSON.parse(JSON.stringify(item)), rows: trade.statSources(item) } : { item: null, rows: [] };
+    const musthave = require('../core/musthave');
+    return item ? { item: JSON.parse(JSON.stringify(item)), rows: trade.statSources(item), mustSlot: musthave.slotKey(item, target) } : { item: null, rows: [], mustSlot: '' };
   });
 
   ipcMain.handle('items:recent', () => Array.from(C.recentItems.values()).filter((i) => !i.game || i.game === C.tg()).reverse().slice(0, 8)
@@ -222,11 +223,19 @@ module.exports = function (C) {
     return false;
   }
 
+  // mustHaveIds is for shrinking, not for the trade site
+  function tradeBody(body) {
+    if (!body || body.mustHaveIds == null) return body;
+    const out = { ...body };
+    delete out.mustHaveIds;
+    return out;
+  }
+
   async function postSearch(league, body, game) {
     const res = await net.fetch(trade.searchUrl(league, game), {
       method: 'POST',
       headers: { 'User-Agent': UA, 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify(body),
+      body: JSON.stringify(tradeBody(body)),
     });
     const json = await res.json().catch(() => ({}));
     learnLimits((h) => res.headers.get(h));
@@ -266,7 +275,7 @@ module.exports = function (C) {
   async function postSearchViaPage(league, body, game) {
     const wc = await tradePage(trade.pageUrl(game, league));
     const js = `fetch(${JSON.stringify(trade.searchUrl(league, game))}, { method: 'POST', credentials: 'include',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: ${JSON.stringify(JSON.stringify(body))} })
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: ${JSON.stringify(JSON.stringify(tradeBody(body)))} })
     .then(async (r) => ({ status: r.status, json: await r.json().catch(() => ({})),
       h: Object.fromEntries(['x-rate-limit-ip', 'x-rate-limit-ip-state', 'x-rate-limit-account', 'x-rate-limit-account-state', 'retry-after'].map((k) => [k, r.headers.get(k)])) }))`;
     const r = await Promise.race([
@@ -303,7 +312,7 @@ module.exports = function (C) {
     if (!o.anyGame && game !== C.store.activeGame()) { C.log(`search ${label || ''}: stopped, you changed game`); return C.SWITCHED(); }
     trade.adaptQuery(body, game);
     if (statusBroken[game] && body.query.status && body.query.status.option === 'available') body.query.status.option = 'online';
-    C.log(`search ${label || ''} ${C.G(game).short} league=${league} body=${JSON.stringify(body)}`);
+    C.log(`search ${label || ''} ${C.G(game).short} league=${league} body=${JSON.stringify(tradeBody(body))}`);
     const errors = []; const fails = []; let complex = 0;
     // signed in, the trade site allows bigger searches: send it from your signed-in page first. Not signed
     // in, only the app's own request: when the trade site refuses it, that's its answer (we don't retry the
@@ -355,7 +364,7 @@ module.exports = function (C) {
       }
       return { ok: false, league, tooComplex: true, weightRefused: true, error: WEIGHT_SIGN_IN };
     }
-    const smaller = complex && !o.shrinkable && !o.background && tries < 4 ? trade.shrinkQuery(body) : null;
+    const smaller = complex && !o.shrinkable && !o.background && tries < 4 ? trade.shrinkQuery(body, body && body.mustHaveIds) : null;
     if (smaller) {
       C.log(`search ${label || ''}: too many filters (${trade.statFilterCount(body)} stat filters), trying ${trade.statFilterCount(smaller)}`);
       const r = await runSearch(league, smaller, label, { ...o, shrunk: tries + 1 });

@@ -6,8 +6,11 @@ const path = require('path');
 const fs = require('fs');
 const { app } = require('electron');
 const trade = require('../core/trade');
+const musthave = require('../core/musthave');
 const gamesLib = require('../core/games');
-const { SLOT_GROUPS, offhandWeapon, dualWielding } = require('../core/slots');
+const { SLOT_GROUPS, JEWEL_SLOTS } = require('../core/slots');
+const { jewelChoices } = require('../core/jewelsockets');
+const { tradeBodyFromPob } = require('../core/pobquery');
 const resLib = require('../core/resists');
 const { shieldClass } = require('../core/poe2bases');
 const ROOT = path.join(__dirname, '..'); // src
@@ -82,7 +85,16 @@ module.exports = function (C) {
     for (const [slot, pobSlot] of Object.entries(pobVerdict.SLOT_TO_POB)) {
       const it = C.store.equipped[slot];
       const text = it && !it.fromPob ? itemText(it) : null;
+      // copied items replace the build's. A slot you have not copied is cleared, so the
+      // check uses what you wear. The build's item stays on the Build tab as the target.
       if (text) out.push({ slot: pobSlot, text });
+      else out.push({ slot: pobSlot, clear: true });
+    }
+    // jewels are not in SLOT_TO_POB: the engine puts each copied jewel into a tree socket
+    for (const slot of JEWEL_SLOTS) {
+      const it = C.store.equipped[slot];
+      const text = it && !it.fromPob ? itemText(it) : null;
+      if (text) out.push({ slot, text, jewel: true, name: it.name, abyss: !!it.abyss });
     }
     return out;
   }
@@ -111,9 +123,12 @@ module.exports = function (C) {
       if (x.item.slot === 'Flask') { req.push({ slot: 'Flask', text }); idx.push([i, 'Flask']); return; }
       // PoE1: a third ring slot (The Unseen Hand) when your build has a ring there
       if (tg() === 'poe1' && x.item.slot === 'Ring' && (((pobEngine().info() || {}).gear) || {})['Ring 3']) { req.push({ slot: 'Ring 3', text }); idx.push([i, 'Ring 3']); }
-      // dual wielding: a one-hand weapon is also tried in place of the weapon in your other hand
-      // (the gear score's choice of hand doesn't matter: Path of Building tries both)
-      if ((!x.slot || x.slot === 'Weapon' || x.slot === 'Offhand') && offhandWeapon(x.item) && dualWielding(C.store.equipped)) {
+      // dual wielding: Path of Building tries the weapon in both hands
+      const slotsLib = require('../core/slots');
+      const off = C.store.equipped.Offhand;
+      const offWeapon = off && slotsLib.slotForClass(off.itemClass) === 'Weapon' && (!off.twoHanded || slotsLib.twoHandInOneHand(off.itemClass));
+      const canOff = x.item.slot === 'Weapon' && (!x.item.twoHanded || slotsLib.twoHandInOneHand(x.item.itemClass));
+      if ((!x.slot || x.slot === 'Weapon' || x.slot === 'Offhand') && canOff && offWeapon) {
         req.push({ slot: 'Weapon 1', text }); idx.push([i, 'Weapon']);
         req.push({ slot: 'Weapon 2', text }); idx.push([i, 'Offhand']);
         return;
@@ -155,7 +170,11 @@ module.exports = function (C) {
           const own = r.multi.filter((m) => nm && m.replacing === nm);
           // PoE1: taking out a cluster jewel would remove its passives, which PoB's quick calculation
           // keeps: a result in a cluster jewel's socket would overstate, so those sockets aren't tried
-          const usable = own.length ? own : r.multi.filter((m) => !m.replacingCluster);
+          // Find upgrades and F2 on a jewel you already wear compare with that jewel.
+          // An empty socket is the comparison only when that socket has no jewel.
+          // Where to spend passes jewelEmpty so a free socket can still count.
+          const worn = /^Jewel \d+$/.test(list[idx[k][0]].slot || '') ? C.store.equipped[list[idx[k][0]].slot] : null;
+          const usable = own.length ? own : jewelChoices(r.multi, { replace: worn && worn.name, allowEmpty: !!list[idx[k][0]].jewelEmpty });
           // "Limited to: 1" (Watcher's Eye...): PoB ignores a second copy, so one you have is only swapped for itself
           const lim = list[idx[k][0]].item && list[idx[k][0]].item.limitedTo;
           if (!usable.length) { errs[idx[k][0]] = errs[idx[k][0]] || 'Your only jewel sockets this fits hold cluster jewels, which the app can\'t judge a swap for yet.'; return; }
@@ -167,7 +186,7 @@ module.exports = function (C) {
         }
         const j = pobVerdict.judge(r.before, r.after, pobWeights());
         // Path of Building's own list of what changes (its item tooltip's lines), shown under the verdict
-        if (j) { j.slot = idx[k][1]; if (r.lines) j.lines = r.lines; gearBreaks(j, list[idx[k][0]].item, req[k].slot); per[idx[k][0]].push(j); }
+        if (j) { j.slot = idx[k][1]; if (r.lines) j.lines = r.lines; gearBreaks(j, list[idx[k][0]].item, req[k].slot); impaleGap(j, list[idx[k][0]].item, r.before, r.after, idx[k][1]); per[idx[k][0]].push(j); }
       });
     }
     const out = per.map((arr) => pobVerdict.best(arr));
@@ -201,6 +220,21 @@ module.exports = function (C) {
     const rec = [part('life', 'life'), part('mana', 'mana')].filter(Boolean);
     if (!rec.length) return null;
     return `Recovers ${rec.join(' and ')}${a.duration ? ` over ${a.duration}s` : ''}`;
+  }
+  // PoE2 Impale lines such as Belmund's Bane are not in this Path of Building's calculation.
+  // Say so when the item, or the weapon it replaces, has one and PoB counted no Impale chance.
+  function impaleGap(j, item, before, after, slot) {
+    if (!j || tg() !== 'poe2') return;
+    const text = (it) => String((it && (it.raw || it.listingText)) || ((it && it.lines) || []).map((l) => l.text).join('\n'));
+    const worn = slot && C.store.equipped[slot];
+    const blob = `${text(item)}\n${text(worn)}`;
+    const chance = Math.max(Number(before && before.ImpaleChance) || 0, Number(after && after.ImpaleChance) || 0);
+    const missed = [];
+    if (/impale/i.test(blob) && chance <= 0) missed.push('Impale');
+    if (/Projectile Attacks Chain an additional time/i.test(blob)) missed.push('the extra projectile chain');
+    if (!missed.length) return;
+    j.breaks.push(`Path of Building does not count ${missed.join(' or ')} on this item, so this verdict leaves that part out`);
+    if (j.verdict === 'upgrade' || j.verdict === 'small') j.verdict = 'risky';
   }
   // PoE1 checks Path of Building's quick calculation can't make: it keeps your gems linked whatever
   // the new item's sockets are, and judges a quiver as if any weapon could use it
@@ -292,7 +326,8 @@ module.exports = function (C) {
     if (hit && Date.now() - hit.at < 15 * 60000) return hit.r;
     const t0 = Date.now();
     const r = await eng.makeQuery({ slot: pobSlotName, weights, jewelType });
-    r.query = typeof r.query === 'string' ? JSON.parse(r.query) : r.query;
+    r.query = tradeBodyFromPob(r.query);
+    if (!r.query) throw new Error('Path of Building did not return a trade search.');
     C.log(`pob: built a ${slot} search in ${Date.now() - t0} ms (${((r.query.query.stats || []).find((g) => g.type === 'weight') || { filters: [] }).filters.length} weighted stats)`);
     pobQueries.set(ck, { at: Date.now(), r });
     return r;
@@ -401,6 +436,8 @@ module.exports = function (C) {
       g.filters = g.filters.slice(0, SIZES[size]);
       body.query.status = { option: trade.statusOpt(opts.status) };
       delete body.engine;
+      const must = musthave.requireOn(body, C.store.settings.mustHave, item, slot, opts);
+      if (must.error) return { ok: false, error: must.error };
       trade.applyBudget(body, budget, tg());
       r = await C.runSearch(league, body, `pob ${slot}${size ? ` size${size}` : ''}`, { shrinkable: size < SIZES.length - 1 });
       // signed out, the trade site refuses any weighted search: a smaller one would be refused too
@@ -422,7 +459,7 @@ module.exports = function (C) {
     const ctx = {
       item, mode: 'pob', body, searchKey: C.searchKey(body),
       title: `Best for your build: ${item.slot === 'Ring' ? 'rings' : slot === 'Jewel' ? (tg() !== 'poe1' && isRadiusJewel(item) ? 'radius jewels' : item.abyss ? 'abyss jewels' : 'jewels') : slot}`,
-      note: `Path of Building weighted this search by what each stat does to your build (${used} stats${used < wg.filters.length ? `, the trade site allowed ${used} of ${wg.filters.length}` : ''})${boosted.length ? ', with extra weight on the resistances you still need' : ''}${narrowed}. Every listing below is then checked with your build: items that lose resistance, damage or movement speed are marked and go to the bottom.`,
+      note: `Path of Building weighted this search by what each stat does to your build (${used} stats${used < wg.filters.length ? `, the trade site allowed ${used} of ${wg.filters.length}` : ''})${boosted.length ? ', with extra weight on the resistances you still need' : ''}${narrowed}. Every listing below is then checked with your build: items that lose resistance, damage or movement speed are marked and go to the bottom.${musthave.forItem(C.store.settings.mustHave, item, slot).length ? ` ${musthave.describe(musthave.forItem(C.store.settings.mustHave, item, slot))} is required on every listing.` : ''}`,
     };
     if (opts.noOpen) return { ok: true, r, body, ctx, filters: used }; // "where to spend" looks at the listings itself
     const res = await C.openIfAny(r, ctx);
@@ -430,7 +467,7 @@ module.exports = function (C) {
   }
 
   // put a PoB verdict onto a comparison (popup result or listing compare)
-  function applyPob(r, j) {
+  function applyPob(r, j, item) {
     if (!r || !j) return r;
     r.pob = j;
     // which skill the damage was judged on (Full DPS adds several up: then it's said as such)
@@ -440,7 +477,27 @@ module.exports = function (C) {
     r.scoreMode = 'pob';
     r.delta = j.byRecovery ? null : j.score; // a flask judged by its recovery: no "0% for your build"
     r.pct = null;
-    if (j.socket) { r.replacing = [j.socket.replacing ? `${j.socket.replacing} (${j.socket.label})` : `an empty ${j.socket.kind === 'flask' ? 'flask slot' : 'jewel socket'} (${j.socket.label})`]; if (j.socket.kind === 'flask') r.targetSlot = j.socket.label; }
+    if (j.socket) {
+      r.replacing = [j.socket.replacing ? `${j.socket.replacing} (${j.socket.label})` : `an empty ${j.socket.kind === 'flask' ? 'flask slot' : 'jewel socket'} (${j.socket.label})`];
+      if (j.socket.kind === 'flask') r.targetSlot = j.socket.label;
+      // the change lines follow the jewel Path of Building replaced, not an empty socket
+      const wornName = j.socket.replacing;
+      const checked = item || r.item;
+      if (wornName && checked && checked.stats) {
+        const worn = JEWEL_SLOTS.map((slot) => C.store.equipped[slot]).find((it) => it && it.name === wornName);
+        if (worn && worn.stats) {
+          const ignore = (k) => require('../core/ignore').isIgnored(C.ignoreRules(), k);
+          let rows = require('../core/scorer').diffStats(checked.stats, worn.stats, C.store.weights, ignore);
+          if (C.gearOpts) {
+            const go = C.gearOpts();
+            const gearLib = require('../core/gearscore');
+            rows = rows.map((row) => ({ ...row, useful: gearLib.usefulness(checked.slot, row.key, go) }))
+              .sort((a, b) => Math.abs(b.diff * b.useful) - Math.abs(a.diff * a.useful) || Math.abs(b.diff) - Math.abs(a.diff));
+          }
+          r.rows = rows;
+        }
+      }
+    }
     else if (j.slot === 'Ring 3') { const g3 = (((pobEngine().info() || {}).gear) || {})['Ring 3']; r.targetSlot = 'Ring 3'; r.replacing = [g3 ? `${g3} (Ring 3)` : 'Ring 3']; }
     else if (j.slot && j.slot !== r.targetSlot && C.store.equipped[j.slot]) { r.targetSlot = j.slot; r.replacing = [C.store.equipped[j.slot].name]; }
     if (j.flaskNote) r.flaskNote = j.flaskNote;
@@ -449,12 +506,12 @@ module.exports = function (C) {
     r.resRank = j.resRank;
     return r;
   }
-  function liveResists() { return resLib.live(C.store.settings.resists, C.store.equipped); }
+  function liveResists() { return resLib.live(C.store.settings.resists, require('../core/baseline').resistGear(C.store.equipped, C.store.buildGear())); }
   function resNeedFor(slot) {
     const rs = liveResists();
     if (!rs || !slot) return null;
     // resistance keeps counting until you're over the cap by the safety buffer
-    const cur = C.store.equipped[slot];
+    const cur = require('../core/baseline').resistGear(C.store.equipped, C.store.buildGear())[slot];
     const out = {};
     let any = false;
     for (const [El, el] of Object.entries(C.RES_EL)) {
