@@ -28,11 +28,9 @@ function gameWords() {
 }
 let foldedFor = null; // the Path of Building state the folds were last set for (a click you make stays)
 async function load() {
-  // filled below; the recommend page redraws from the same state
   state = await window.api.getState();
   gameWords();
   renderSlots();
-  if (typeof renderRecommend === 'function') renderRecommend();
   renderWeights();
   $('#weightsJson').value = JSON.stringify(state.weights, null, 2);
   $('#autoHide').value = state.settings.autoHideSeconds;
@@ -149,7 +147,7 @@ function renderSlots() {
     await window.api.clearSlot(b.dataset.clear); load();
   }));
   // the full mods of an item: click its line
-  document.querySelectorAll('#slots .mods-line').forEach((m) => m.addEventListener('click', () => m.classList.toggle('open')));
+  document.querySelectorAll('.mods-line').forEach((m) => m.addEventListener('click', () => m.classList.toggle('open')));
   // the answer shows right under the button you clicked (the table's last row is often off screen)
   document.querySelectorAll('[data-quick]').forEach((b) => b.addEventListener('click', async () => {
     document.querySelectorAll('.slot-msg').forEach((x) => x.remove());

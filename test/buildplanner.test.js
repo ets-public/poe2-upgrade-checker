@@ -59,11 +59,10 @@ test('.build -> Path of Building: the stage\'s passives, weapon sets, skills, gu
   assert.match(BP.summary(late.report), /passives, 1 skill with 2 supports, the guide's Amulet, Gloves/);
 });
 
-test('.build: copied slots stay on the guide, so the Build tab can still show them', () => {
+test('.build: your own copied items keep their slots', () => {
   const r = BP.toPob(BP.parse(JSON.stringify(LEVELLING)), { level: 90, have: { Gloves: true, Amulet: true } });
-  assert.match(r.xml, /Guide Vaal Gloves/);
-  assert.match(r.xml, /Rarity: UNIQUE/);
-  assert.ok(r.report.gear.length > 0);
+  assert.ok(!/Vaal Gloves/.test(r.xml) && !/Rarity: UNIQUE/.test(r.xml));
+  assert.deepStrictEqual(r.report.gear, []);
 });
 
 test('.build: a unique with several bases uses the current one', () => {

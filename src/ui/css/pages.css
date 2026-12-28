@@ -133,12 +133,6 @@ table.gs-table td { border-bottom: 1px solid var(--iron-lo); font-variant-numeri
 .skill-group.off { opacity: .5; }
 .skill-group .gems { font-size: 13px; color: var(--ash); margin-top: 2px; }
 .skill-group .gems .sup { color: #9fb2d9; }
-.build-sections { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 10px; }
-.build-sections button.on { color: var(--gold-hi); border-color: var(--gold); }
-#recommendSlots td { vertical-align: top; }
-tr.ahead td { color: var(--ash); }
-tr.ahead td .rar-unique, tr.ahead td .rar-rare, tr.ahead td .rar-magic, tr.ahead td .rar-normal { color: var(--ash); }
-tr.ahead td.status { color: var(--stone); }
 .chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 5px 0 9px; }
 .chips span { font-size: 13px; padding: 3px 9px; border-radius: 0; background: #0b0d11; border: 1px solid var(--iron-hi); color: var(--stone); }
 .chips.key span { border-color: var(--gold); color: var(--gold-hi); }

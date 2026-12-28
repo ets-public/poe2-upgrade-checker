@@ -10,16 +10,22 @@ const sockets = [
   { slot: 'Jewel 30', label: 'Socket #3', jewel: null },
 ];
 
-test('copied jewels fill tree sockets and an unsaved build jewel is cleared', () => {
+test('copied jewels fill empty sockets first and a build jewel you did not copy stays', () => {
   const placed = placeJewels(sockets, [
     { slot: 'Jewel 1', name: 'Cataclysm Shine', text: 'cataclysm' },
     { slot: 'Jewel 2', name: 'Vivid Splinter', text: 'vivid' },
   ]);
   assert.deepEqual(placed, [
     { slot: 'Jewel 10', text: 'cataclysm' },
-    { slot: 'Jewel 20', text: 'vivid' },
-    { slot: 'Jewel 30', clear: true },
+    { slot: 'Jewel 30', text: 'vivid' },
   ]);
+});
+
+test('with no empty socket left, a copied jewel takes the place of a build jewel', () => {
+  const placed = placeJewels(sockets, [
+    { slot: 'Jewel 1', name: 'A', text: 'a' }, { slot: 'Jewel 2', name: 'B', text: 'b' }, { slot: 'Jewel 3', name: 'C', text: 'c' },
+  ]);
+  assert.deepEqual(placed, [{ slot: 'Jewel 10', text: 'a' }, { slot: 'Jewel 30', text: 'b' }, { slot: 'Jewel 20', text: 'c' }]);
 });
 
 test('a copied jewel stays in the socket that already holds it', () => {
@@ -27,10 +33,7 @@ test('a copied jewel stays in the socket that already holds it', () => {
     [{ slot: 'Jewel 10', jewel: null }, { slot: 'Jewel 20', jewel: 'Vivid Splinter' }],
     [{ slot: 'Jewel 1', name: 'Vivid Splinter', text: 'vivid' }],
   );
-  assert.deepEqual(placed, [
-    { slot: 'Jewel 20', text: 'vivid' },
-    { slot: 'Jewel 10', clear: true },
-  ]);
+  assert.deepEqual(placed, [{ slot: 'Jewel 20', text: 'vivid' }]);
 });
 
 test('an upgrade search for a worn jewel compares with that jewel, not an empty socket', () => {

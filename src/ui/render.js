@@ -55,8 +55,7 @@
     const item = r.item;
     let slots;
     const groups = (r.slots && r.slotGroups) || {};
-    if (item.slot === 'Weapon' && (!item.twoHanded || /^(Two Hand Swords|Two Hand Axes|Two Hand Maces)$/i.test(item.itemClass || ''))) slots = ['Weapon', 'Offhand', 'Weapon 2', 'Offhand 2'];
-    else if (groups[item.slot]) slots = groups[item.slot];
+    if (groups[item.slot]) slots = groups[item.slot];
     else if (item.slot === 'Ring') slots = ['Ring 1', 'Ring 2'];
     else slots = [item.slot];
     return slots.map((s) => `<button class="equip" data-slot="${esc(s)}">Set as ${esc(s)}</button>`).join('');

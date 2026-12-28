@@ -405,7 +405,7 @@ app.whenReady().then(() => {
   }
   // older resistance records: pin them to the gear worn now so later swaps move the totals
   if (store.settings.resists && !store.settings.resists.gear) {
-    store.setSetting('resists', { ...store.settings.resists, gear: resLib.gearRes(require('./core/baseline').resistGear(store.equipped, store.buildGear())), source: store.settings.resists.source || 'pob' });
+    store.setSetting('resists', { ...store.settings.resists, gear: resLib.gearRes(store.equipped), source: store.settings.resists.source || 'pob' });
   }
   // the gear-score profile used to default to the Djinn summoner: keep it for people already using it
   if (!store.settings.build) store.setSetting('build', store.settings.wizardDone || Object.keys(store.equipped || {}).length ? 'djinn-varashta' : gearLib.DEFAULT_BUILD);

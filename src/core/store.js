@@ -124,25 +124,11 @@ class Store {
     // saved items are read again, so a bonded rule or another parser fix reaches gear already stored
     const refresh = (eq) => { for (const it of Object.values(eq || {})) if (it && typeof it.raw === 'string') reread(it); };
     refresh(this.data.equipped);
-    for (const p of Object.values(this.data.profiles)) { refresh(p.equipped); refresh(p.buildGear); }
-    // gear that came in with a build is a recommendation, not what you wear
-    const lift = (eq, profile) => {
-      if (!eq || !profile) return;
-      const gear = profile.buildGear || {};
-      for (const [slot, it] of Object.entries(eq)) {
-        if (!it || !(it.fromPob || it.fromGuide)) continue;
-        if (!gear[slot]) gear[slot] = it;
-        delete eq[slot];
-      }
-      if (Object.keys(gear).length) profile.buildGear = gear;
-    };
-    lift(this.data.equipped, this.profileOf(this.data.activeProfile));
-    for (const [id, p] of Object.entries(this.data.profiles)) if (id !== this.data.activeProfile) lift(p.equipped, p);
-    const { resistGear } = require('./baseline');
-    const pin = (rec, eq, build) => (rec ? pinJewelRes(rec, resistGear(eq, build)) : rec);
-    if (this.data.settings) this.data.settings.resists = pin(this.data.settings.resists, this.data.equipped, this.buildGear());
+    for (const p of Object.values(this.data.profiles)) refresh(p.equipped);
+    // resistance records now count jewels: pin older ones to the jewels worn now
+    if (this.data.settings) this.data.settings.resists = this.data.settings.resists ? pinJewelRes(this.data.settings.resists, this.data.equipped) : this.data.settings.resists;
     for (const [id, p] of Object.entries(this.data.profiles)) {
-      p.resists = pin(p.resists, id === this.data.activeProfile ? this.data.equipped : p.equipped, p.buildGear);
+      if (p.resists) p.resists = pinJewelRes(p.resists, id === this.data.activeProfile ? this.data.equipped : p.equipped);
     }
     // the character you last used in each game, so the app can switch when you change game
     const by = this.data.activeByGame = this.data.activeByGame || {};
@@ -204,7 +190,7 @@ class Store {
   snapshot() {
     const s = this.data.settings;
     return {
-      equipped: this.data.equipped, weights: this.data.weights, buildGear: this.buildGear(), buildSet: this.buildSet(),
+      equipped: this.data.equipped, weights: this.data.weights,
       ignoreStats: s.ignoreStats || [], mustHave: s.mustHave || {}, build: s.build || DEFAULT_BUILD, buildTweaks: s.buildTweaks || {}, resists: s.resists || null,
     };
   }
@@ -408,20 +394,6 @@ class Store {
 
   get weights() { return this.data.weights; }
   get equipped() { return this.data.equipped; }
-  buildGear() { const p = this.profileOf(this.data.activeProfile); return (p && p.buildGear) || {}; }
-  setBuildGear(gear) {
-    const p = this.profileOf(this.data.activeProfile);
-    if (!p) return;
-    if (gear && Object.keys(gear).length) p.buildGear = gear; else delete p.buildGear;
-    this.save();
-  }
-  buildSet() { const p = this.profileOf(this.data.activeProfile); return (p && p.buildSet) || ''; }
-  setBuildSet(id) {
-    const p = this.profileOf(this.data.activeProfile);
-    if (!p) return;
-    if (id) p.buildSet = String(id); else delete p.buildSet;
-    this.save();
-  }
   get settings() { return this.data.settings; }
 
   setWeight(key, value) {

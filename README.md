@@ -35,7 +35,7 @@ The whole setup, step by step (build import from Path of Building or poe.ninja, 
 ## Features
 
 - **Judged by Path of Building, for any build:**
-  - Paste your PoB2 export on *My gear*. The app bundles Path of Building's calculation engine and checks every item against your build: DPS / minion DPS, effective HP, resistances against the cap, Spirit, attribute requirements. The build's own items go to *Build*, where you pick a stage or item set when the file has more than one. They are not saved as your gear. Copy what you wear with F2. Upgrades are judged against those copied items. A suggestion fades when you already match it or wear a rare that scores at least as high.
+  - Paste your PoB2 export on *My gear*. The app bundles Path of Building's calculation engine and checks every item against your build: DPS / minion DPS, effective HP, resistances against the cap, Spirit, attribute requirements.
   - **The same numbers as Path of Building.** Under each verdict, *All changes in Path of Building* opens the list Path of Building shows when you hover the item there: every stat that changes, for you and your minions.
   - *Find upgrades* builds its trade search with Path of Building's own search generator (like PoB's Trader), then checks every listing exactly.
 - **Resistances come first:**
@@ -135,9 +135,9 @@ The whole setup, step by step (build import from Path of Building or poe.ninja, 
 
 The **setup guide** opens on first run. You can reopen it from **My gear → Setup guide**. The website has a longer [setup guide](https://poe2upgrade.com/setup/) too.
 
-1. **Paste your Path of Building export** (PoB2: *Import/Export Build → Generate*, or a pobb.in link) on *My gear*. This is what makes the verdicts exact, for **any class and skill**: the app runs Path of Building's calculations on your build. The build's items go to *Build*. They are not saved as your gear. If the file has stages or item sets, pick one there.
-2. **Copy what you wear:** open your character screen, hover each item, press **F2**, then click **Set as …** in the popup. Upgrades and Path of Building use the items you copied. A slot you have not copied is empty in that check. The build's item stays on *Build* as the target.
-3. Check your **resistances** on My gear. They're filled in from the loaded build. If PoB's numbers disagree with your character sheet, type the real numbers. My gear also says so when they disagree (usually a charm or buff ticked in PoB's Configuration tab).
+1. **Paste your Path of Building export** (PoB2: *Import/Export Build → Generate*, or a pobb.in link) on *My gear*. This is what makes the verdicts exact, for **any class and skill**: the app runs Path of Building's calculations on your build. It also fills your gear slots.
+2. **Copy what you wear:** open your character screen, hover each item, press **F2**, then click **Set as …** in the popup. Items copied in game replace PoB's in the calculation, so it uses exactly what you have on.
+3. Check your **resistances** on My gear. They're filled in from PoB; if PoB's numbers disagree with your character sheet, My gear tells you (usually a charm or buff ticked in PoB's Configuration tab).
 4. Check that PoB's **main skill** and **Configuration** match how you play: the verdicts are only as good as the build you give it.
 5. Set your **Priorities** on My gear (the defaults suit most builds) and, if you like, the damage vs survivability slider.
 

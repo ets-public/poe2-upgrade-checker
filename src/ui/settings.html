@@ -30,7 +30,6 @@
       <select id="profileSel"></select>
     </div>
     <nav class="tabs side-nav" aria-label="Pages">
-      <button data-tab="recommend"><i data-icon="star"></i>Build</button>
       <button data-tab="gear" class="active" aria-current="page"><i data-icon="sword"></i>My gear</button>
       <button data-tab="char"><i data-icon="user"></i>Character</button>
       <button data-tab="find"><i data-icon="search"></i>Find upgrades</button>
@@ -49,17 +48,6 @@
     <div class="res-loss-banner hidden" id="loadError" role="alert"></div>
     <div class="hk-problems hidden" id="hotkeyProblems" role="alert"></div>
     <div class="whatsnew-bar hidden" id="whatsNewBar"></div>
-    <section class="tab" id="tab-recommend">
-      <header class="page-head">
-        <div><h2>Build</h2><div class="sub">What the loaded build wants in each slot. These items are targets. They are not saved as your gear.</div></div>
-      </header>
-      <div class="card-p">
-        <div class="help">Import a Path of Building code, a pobb.in link or a guide on <button class="link" data-goto="gear">My gear</button>. If the build has stages or item sets, pick one here. Copy what you wear with F2. A suggestion fades when you already wear that item, or a rare that scores at least as high.</div>
-        <div id="buildSections" class="build-sections"></div>
-        <table class="list" id="recommendSlots"></table>
-      </div>
-    </section>
-
     <section class="tab active" id="tab-gear">
       <header class="page-head">
         <div><h2>My gear</h2><div class="sub"><span class="p2">What you're wearing, scored for your build (<button class="link gs-help">what's the gear score?</button>).</span><span class="p1">What you're wearing. Items are judged by Path of Building with your build (<button class="link gs-help">how?</button>).</span> Click a slot's <b>Find upgrades</b> to search for something better.</div></div>
@@ -81,7 +69,7 @@
           <div class="help">Paste your Path of Building export code or a <b>pobb.in</b> link. Every item is then judged by <b>Path of Building's own calculations</b> for your build.</div>
           <details class="more"><summary>Where to get it, and what it changes</summary>
             <p>In Path of Building (<b>Path of Building 2</b> for PoE2, <b>Path of Building Community</b> for PoE1): Import/Export Build → Generate → Copy. Following a guide without a PoB link? Link its Build Planner file (<b>.build</b>) below.</p>
-            <p>The app looks at what an item does to your damage (or your minions'), effective HP, resistances and <span class="p2">Spirit</span><span class="p1">mana and life reservation</span>. Make sure PoB's gear, tree, skills and Configuration match how you really play. The build's items are listed on Build. Items you copy in game are what the calculation uses. A slot you have not copied is empty in that check.</p></details>
+            <p>The app looks at what an item does to your damage (or your minions'), effective HP, resistances and <span class="p2">Spirit</span><span class="p1">mana and life reservation</span>. Make sure PoB's gear, tree, skills and Configuration match how you really play. Items you copy in game replace PoB's, so it always uses what you're wearing.</p></details>
           <div class="row">
             <input id="pobInput" class="grow" placeholder="https://pobb.in/abc123, a Mobalytics guide, or eNrtXd…">
             <button id="pobImport" class="primary">Import</button>
@@ -140,7 +128,7 @@
 
     <section class="tab" id="tab-char">
       <header class="page-head">
-        <div><h2 id="charTitle">Character</h2><div class="sub" id="charSub">Your character as Path of Building calculates it, with the items you copied. The build's items are on Build.</div></div>
+        <div><h2 id="charTitle">Character</h2><div class="sub" id="charSub">Your character as Path of Building calculates it, with the gear you copied in game.</div></div>
         <div class="page-actions"><button id="charRefresh">Recalculate</button></div>
       </header>
       <div id="charBody"><div class="card-p dim">Loading…</div></div>
@@ -548,7 +536,6 @@
   <script src="settings-stats.js"></script>
   <script src="settings-guide.js"></script>
   <script src="settings-build.js"></script>
-  <script src="settings-recommend.js"></script>
   <script src="settings-more.js"></script>
   <script src="character.js"></script>
   <script src="spend.js"></script>

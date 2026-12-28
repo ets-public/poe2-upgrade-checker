@@ -161,8 +161,7 @@ test('build import: switching while Path of Building loads keeps the link on the
   assert.strictEqual(s.store.buildSource(), null, 'the other character got the link');
   s.store.switchProfile(s.first);
   assert.strictEqual(s.store.buildSource().type, 'pobbin');
-  assert.strictEqual(s.store.equipped['Ring 1'], undefined);
-  assert.strictEqual(s.store.buildGear()['Ring 1'].name, 'Build Ring');
+  assert.strictEqual(s.store.equipped['Ring 1'].name, 'Build Ring');
 });
 
 test('a Mobalytics page is imported only when it contains a pobb.in link', async () => {
@@ -182,8 +181,7 @@ test('a Mobalytics page is imported only when it contains a pobb.in link', async
   const s = feature('build', C, { net, app: { getPath: () => dir } });
   const ok = await s.call('pob:import', 'https://mobalytics.gg/poe-2/builds/screamhearts-shadow-daggers-build-guide');
   assert.strictEqual(ok.ok, true, ok.error);
-  assert.strictEqual(store.equipped['Ring 1'], undefined);
-  assert.strictEqual(store.buildGear()['Ring 1'].name, 'Build Ring');
+  assert.strictEqual(store.equipped['Ring 1'].name, 'Build Ring');
   const no = await s.call('pob:import', 'https://mobalytics.gg/poe-2/builds/blocked');
   assert.strictEqual(no.ok, false);
   assert.match(no.error, /cannot be read directly/);

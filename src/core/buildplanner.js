@@ -12,8 +12,7 @@
 //   - the passive tree at the stage you pick (weapon-set passives into Path of Building's weapon sets)
 //   - the skills with their supports, at a gem level that fits the stage
 //   - the guide's uniques by name, and rares the guide spells out ("Base\n1. mod\n2. mod") - only
-//     in every slot the guide names. Copied items stay on My gear and replace
-//     these in the calculation; the guide's item stays listed as the target.
+//     in slots you haven't copied your own item into (yours always win)
 // and a report of anything it couldn't place.
 
 const MAX_FILE = 5 * 1024 * 1024;
@@ -222,12 +221,13 @@ function toPob(b, opts = {}) {
   if (gemsUnknown) report.missing.push(`${gemsUnknown} gem${gemsUnknown === 1 ? '' : 's'} the bundled Path of Building doesn't know`);
   if (!groups.length) report.notes.push('No skills for this stage: damage can\'t be judged until you set a skill in Path of Building.');
 
-  // the guide's gear for this stage, including slots you have already copied
+  // the guide's gear, where you haven't copied your own
   const items = []; const slots = []; const fromGuide = []; const uniques = [];
   for (const inv of b.inventory_slots || []) {
     if (!inv || !at(inv, level)) continue;
     const slot = SLOTS[inv.inventory_id];
     if (!slot || slots.includes(slot)) continue;
+    if (opts.have && opts.have[APP_SLOT[slot]]) continue;
     let text = null;
     if (inv.unique_name && d.uniques[inv.unique_name]) {
       const u = uniqueForGuide(d.uniques[inv.unique_name]);

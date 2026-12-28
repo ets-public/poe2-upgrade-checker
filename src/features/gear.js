@@ -34,9 +34,7 @@ module.exports = function (C) {
   }
 
   function resolveSlotOf(item) {
-    const bags = [C.store.equipped];
-    for (const bag of bags) for (const [sl, it] of Object.entries(bag || {})) if (it === item || (it && item && it.id && it.id === item.id)) return sl;
-    for (const bag of bags) for (const [sl, it] of Object.entries(bag || {})) if (it && item && it.name && it.name === item.name && it.itemClass === item.itemClass) return sl;
+    for (const [sl, it] of Object.entries(C.store.equipped || {})) if (it === item || (it && item && it.id && it.id === item.id)) return sl;
     return null;
   }
 
@@ -105,7 +103,7 @@ module.exports = function (C) {
     // another character now, or the slot has something else since: putting the old item back would be wrong
     const cur = C.store.equipped[slot];
     if (profile !== C.store.data.activeProfile || !cur || cur.name !== name) return false;
-    if (was) saveEquipped(slot, was); else { if (C.store.settings.resists) C.store.setSetting('resists', resLib.rebase(C.store.settings.resists, cur, C.store.buildGear()[slot])); C.store.setEquipped(slot, null); C.pobSync(); }
+    if (was) saveEquipped(slot, was); else { C.store.setEquipped(slot, null); C.pobSync(); }
     C.log(`equip ${slot}: undone${was ? ` (back to "${was.name}")` : ' (empty again)'}`);
     refreshAll();
     return true;
@@ -130,7 +128,7 @@ module.exports = function (C) {
     return suggestWeights(C.store.equipped, (k) => ignoreLib.isIgnored(rules, k));
   });
   ipcMain.handle('weights:reset', () => { C.store.resetWeights(); refreshAll(); return true; });
-  ipcMain.handle('slot:clear', (_e, slot) => { const was = C.store.equipped[slot]; if (was && C.store.settings.resists) C.store.setSetting('resists', resLib.rebase(C.store.settings.resists, was, C.store.buildGear()[slot])); C.store.setEquipped(slot, null); C.pobSync(); refreshAll(); return true; });
+  ipcMain.handle('slot:clear', (_e, slot) => { C.store.setEquipped(slot, null); C.pobSync(); refreshAll(); return true; });
   ipcMain.handle('setting:set', (_e, key, value) => {
     if (!require('../core/settable').settable(key)) { C.log(`setting ${String(key).slice(0, 40)}: refused, not one a page may set`); return false; }
     // a gear score profile: "off" (your own weights), a hand-made one or "damage/defence"
@@ -256,10 +254,9 @@ module.exports = function (C) {
     const prev = C.store.settings.resists;
     const hasRes = ['fire', 'cold', 'lightning', 'chaos'].some((k) => k in clean);
     // typed in = read off the character sheet with the gear you're wearing now
-    const worn = require('../core/baseline').resistGear(C.store.equipped, C.store.buildGear());
-    const changedRes = !prev || ['fire', 'cold', 'lightning', 'chaos'].some((k) => clean[k] !== (resLib.live(prev, worn) || {})[k]);
+    const changedRes = !prev || ['fire', 'cold', 'lightning', 'chaos'].some((k) => clean[k] !== (resLib.live(prev, C.store.equipped) || {})[k]);
     if (!hasRes) C.store.setSetting('resists', null);
-    else if (changedRes) C.store.setSetting('resists', resLib.snapshot(clean, worn, 'game', prev));
+    else if (changedRes) C.store.setSetting('resists', resLib.snapshot(clean, C.store.equipped, 'game', prev));
     else C.store.setSetting('resists', { ...prev, cap: clean.cap || prev.cap, ...(clean.buffer != null ? { buffer: clean.buffer, bufferSet: true } : {}) });
     refreshAll();
     return C.store.settings.resists;

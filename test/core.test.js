@@ -190,65 +190,6 @@ test('ring replaces the weaker ring / fills empty ring', () => {
   assert.equal(r2.verdict, 'new');
 });
 
-test('upgrades use copied gear, and build resists stay until a slot is copied', () => {
-  const { judgeGear, resistGear, aheadOf } = require('../src/core/baseline');
-  const R = require('../src/core/resists');
-  const build = { Weapon: { name: 'Build Dagger' } };
-  const mine = { Helmet: { name: 'My Helm' } };
-  const gear = judgeGear(mine);
-  assert.equal(gear.Weapon, undefined);
-  assert.equal(gear.Helmet.name, 'My Helm');
-  const gloves = { stats: { '#% to Fire Resistance': 30 } };
-  const rec = R.snapshot({ fire: 75, cold: 75, lightning: 75, chaos: 0 }, { Gloves: gloves }, 'pob');
-  assert.equal(R.live(rec, resistGear({}, { Gloves: gloves })).fire, 75);
-  assert.equal(R.live(rec, resistGear({ Gloves: { stats: { '#% to Fire Resistance': 10 } } }, { Gloves: gloves })).fire, 55);
-  assert.equal(aheadOf({ name: 'Build Dagger', baseType: 'Glass Shank', rarity: 'Unique' }, { name: 'Build Dagger', baseType: 'Glass Shank', rarity: 'Unique' }, null, null), true);
-  assert.equal(aheadOf({ name: 'Other', baseType: 'Glass Shank', rarity: 'Unique' }, { name: 'Build Dagger', baseType: 'Glass Shank', rarity: 'Unique' }, 90, 10), false);
-  assert.equal(aheadOf({ name: 'Mine', rarity: 'Rare' }, { name: 'Guide', rarity: 'Rare' }, 70, 60), true);
-  assert.equal(aheadOf({ name: 'Mine', rarity: 'Rare' }, { name: 'Guide', rarity: 'Rare' }, 40, 60), false);
-});
-
-test('an older import that saved build items as your gear moves them to the build', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'poe2uc-'));
-  const s = new Store(dir);
-  s.setEquipped('Weapon', { name: 'Build Dagger', fromPob: true, raw: 'Item Class: Daggers\nRarity: Unique\nBuild Dagger\nGlass Shank' });
-  s.setEquipped('Helmet', parseItem(HELMET_OLD));
-  const again = new Store(dir);
-  assert.equal(again.equipped.Weapon, undefined);
-  assert.equal(again.equipped.Helmet.name, parseItem(HELMET_OLD).name);
-  assert.equal(again.buildGear().Weapon.name, 'Build Dagger');
-});
-
-test('a two-handed sword can be compared in the off hand when both hands hold one', () => {
-  const sword = (name, dps) => parseItem(`Item Class: Two Hand Swords\nRarity: Rare\n${name}\nCurved Blade\n--------\nPhysical Damage: ${dps}-40\nAttacks per Second: 1.20`);
-  const worn = { Weapon: sword('Main', 20), Offhand: sword('Off', 18) };
-  const next = sword('New', 30);
-  const r = compare(next, worn, DEFAULT_WEIGHTS);
-  assert.ok(r.targetSlot === 'Weapon' || r.targetSlot === 'Offhand');
-  assert.ok(r.notes.some((n) => /weaker hand/.test(n)));
-  const M = require('../src/core/equipmatch');
-  const { SLOT_GROUPS } = require('../src/core/slots');
-  assert.equal(M.slotToSave(worn, next, SLOT_GROUPS), null);
-});
-
-test('a second one-hand weapon can fill the off hand', () => {
-  const worn = parseItem('Item Class: Daggers\nRarity: Rare\nMain\nGlass Shank\n--------\nPhysical Damage: 10-20\nAttacks per Second: 1.40');
-  const next = parseItem('Item Class: Daggers\nRarity: Rare\nOther\nGlass Shank\n--------\nPhysical Damage: 12-22\nAttacks per Second: 1.40');
-  const empty = compare(next, { Weapon: worn }, DEFAULT_WEIGHTS);
-  assert.equal(empty.targetSlot, 'Offhand');
-  const both = compare(next, { Weapon: worn, Offhand: worn }, DEFAULT_WEIGHTS);
-  assert.ok(both.targetSlot === 'Weapon' || both.targetSlot === 'Offhand');
-  assert.equal(compare(worn, { Weapon: next, Offhand: worn }, DEFAULT_WEIGHTS).isEquipped, true);
-  const M = require('../src/core/equipmatch');
-  const { SLOT_GROUPS } = require('../src/core/slots');
-  assert.equal(M.slotToSave({ Weapon: worn }, next, SLOT_GROUPS), 'Offhand');
-  const staff = parseItem('Item Class: Staves\nRarity: Rare\nPole\nLong Staff\n--------\nPhysical Damage: 20-40\nAttacks per Second: 1.10');
-  const withStaff = compare(next, { Weapon: staff }, DEFAULT_WEIGHTS);
-  assert.equal(withStaff.targetSlot, 'Weapon');
-  assert.equal(M.slotToSave({ Weapon: staff }, next, SLOT_GROUPS), 'Weapon');
-  assert.equal(M.slotToSave({ Weapon: worn, Offhand: worn }, next, SLOT_GROUPS), null);
-});
-
 test('two-hander compared against weapon + offhand', () => {
   const oneH = parseItem('Item Class: One Hand Maces\nRarity: Rare\nA\nB\n--------\nPhysical Damage: 10-20\nAttacks per Second: 1.50\n--------\n+30 to maximum Life');
   const shield = parseItem('Item Class: Shields\nRarity: Rare\nS\nT\n--------\nArmour: 200\n--------\n+50 to maximum Life');

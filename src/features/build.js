@@ -121,7 +121,9 @@ module.exports = function (C) {
         // (you're levelling), never the endgame's level 100
         const known = follow ? levelNow() : null;
         const level = follow ? (known ? known.level : (stages[0] && stages[0].to) || 1) : source && Number(source.stage) > 0 ? Number(source.stage) : 100;
-        plan = planner.toPob(b, { level, skills: source && source.skills });
+        const have = {};
+        for (const [slot, it] of Object.entries(C.store.equipped || {})) if (it && !it.fromPob) have[slot] = true;
+        plan = planner.toPob(b, { level, have, skills: source && source.skills });
         plan.stages = stages;
         // the .build itself is kept next to the PoB build (once we know which character it's for), so a
         // pasted guide can change stage or skills too
@@ -153,41 +155,49 @@ module.exports = function (C) {
         C.log(`pob import: a ${C.G(bg).short} build${newChar ? `, new character "${newChar}"` : ''}`);
       }
       const slots = Object.keys(r.items);
-      // the build's items are what it recommends. They are not saved as your gear: My gear stays
-      // what you copied in game. An older import that put those items on you is moved off here.
-      for (const [slot, it] of Object.entries(C.store.equipped || {})) if (it && (it.fromGuide || it.fromPob)) C.store.setEquipped(slot, null);
-      const recommended = {};
+      let kept = 0;
+      // a guide's gear from an earlier import (another stage) that this one doesn't have: taken off
+      // and items from an earlier Path of Building import that this build doesn't have (a two-hander
+      // build after a sword-and-shield one): taken off too, so the old shield isn't your offhand. Items
+      // you copied from the game stay.
+      for (const [slot, it] of Object.entries(C.store.equipped || {})) if (it && (it.fromGuide || it.fromPob) && !r.items[slot]) C.store.setEquipped(slot, null);
+      // the build as it was before this update (a linked build read again): a slot whose item is the
+      // same in both wasn't touched in Path of Building, so an item you've saved from the game there
+      // since is the newer one and stays. Pasting a build yourself always takes the build's gear.
+      let before = null;
+      if (opts.sync && !plan && !newChar) { try { const px = C.pobXml(); if (px) before = pobLib.parsePob(px).items; } catch (_) { before = null; } }
+      let newer = 0;
       for (const [slot, text] of Object.entries(r.items)) {
         const item = parseItem(text);
         if (!item) continue;
         item.fromPob = true;
         if (plan) item.fromGuide = true;
-        recommended[slot] = item;
+        const cur = C.store.equipped[slot];
+        // a copy from the game has base Armour/ES values PoB doesn't store: keep it if it's the same item
+        if (cur && cur.name === item.name && !cur.fromPob) { kept++; continue; }
+        if (pobLib.keepCopy(cur, before, r.items, slot)) { newer++; continue; }
+        C.store.setEquipped(slot, item);
         C.store.noteStats(item);
       }
-      C.store.setBuildGear(recommended);
-      const itemsTag = (xml.match(/<Items\b[^>]*>/) || [''])[0];
-      const activeId = ((itemsTag.match(/\bactiveItemSet="([^"]*)"/) || [])[1]) || '';
-      C.store.setBuildSet(activeId);
-      // the build's resistances belong to its recommended gear, not to the items you copied
-      const kept = Object.values(C.store.equipped || {}).filter((it) => it && !it.fromPob).length;
+      // numbers you typed from your character sheet beat PoB's
+      const typed = C.store.settings.resists && C.store.settings.resists.source === 'game';
+      if (r.resists && !typed) C.store.setSetting('resists', resLib.snapshot({ ...r.resists, cap: (C.store.settings.resists && C.store.settings.resists.cap) || 75 }, C.store.equipped, 'pob', C.store.settings.resists));
       // keep the build itself for the Path of Building engine
       try { fs.mkdirSync(path.dirname(C.pobFile()), { recursive: true }); fs.writeFileSync(C.pobFile(), xml); } catch (err) { C.log('pob: could not save the build: ' + err.message); }
       if (plan) try { fs.writeFileSync(C.guideFile(), plan.code); } catch (err) { C.log('guide: could not keep the .build: ' + err.message); }
       C.pobSync();
       C.refreshAll();
       const who = [r.character.ascendancy || r.character.className, r.character.level ? `level ${r.character.level}` : ''].filter(Boolean).join(', ');
-      let message = `Imported the build${who ? ` (${who})` : ''}. ${slots.length} recommended item${slots.length === 1 ? '' : 's'} ${slots.length === 1 ? 'is' : 'are'} on Build.`;
+      let message = `Imported ${slots.length} item${slots.length === 1 ? '' : 's'}${who ? ` (${who})` : ''}${r.resists ? ' and your resistances' : ''}.`;
       if (newChar) message = `New ${C.G(bg).short} character "${newChar}": ` + message.charAt(0).toLowerCase() + message.slice(1);
-      if (kept) message += ` Your ${kept} copied item${kept === 1 ? '' : 's'} stay on My gear.`;
-      else message += ' Copy what you wear with F2. Upgrades are judged against those items, not against the build.';
+      if (kept) message += ` Kept ${kept} you'd already copied from the game (same item, more detail).`;
+      if (newer) message += ` ${newer} item${newer === 1 ? '' : 's'} you saved from the game since ${newer === 1 ? 'stays' : 'stay'}: the build still has the old one${newer === 1 ? '' : 's'} in ${newer === 1 ? 'that slot' : 'those slots'}.`;
       if (plan) {
         const rp = plan.report;
         const stageTxt = plan.stages.length > 1 ? ` at ${rp.stage.label.toLowerCase()}` : '';
         message = `From the guide "${rp.name}"${rp.author ? ` by ${rp.author}` : ''}${stageTxt}: ${planner.summary(rp)}.`
           + (newChar ? ` New ${C.G(bg).short} character "${newChar}".` : '')
-          + ' The guide\'s items are on Build, not on My gear.'
-          + (Object.values(C.store.equipped || {}).some((it) => it && !it.fromPob) ? ' Your own copied items stay on My gear.' : ' Copy what you wear with F2. Upgrades are judged against those items.')
+          + (Object.values(C.store.equipped || {}).some((it) => it && !it.fromPob) ? ' Your own copied items are used in their slots.' : ' Copy your own items (F2 on each) so they\'re judged against what you really wear.')
           + (rp.missing.length ? ` Not placed: ${rp.missing.join('; ')}.` : '')
           + (rp.notes.length ? ` ${rp.notes.join(' ')}` : '');
       }
@@ -321,28 +331,6 @@ module.exports = function (C) {
       return { ok: true, dps: out, best: best && best[1].dps > 0 ? best[0] : null };
     } catch (err) { return { ok: false, error: err.message }; }
   });
-  // show another item set from the loaded Path of Building build. Your copied gear stays as it is.
-  ipcMain.handle('build:set', (_e, id) => {
-    const xml = C.pobXml();
-    if (!xml) return { ok: false, error: 'No build is loaded.' };
-    let sets;
-    try { sets = pobLib.parseItemSets(xml); } catch (err) { return { ok: false, error: err.message }; }
-    const hit = sets.find((s) => String(s.id) === String(id)) || sets[0];
-    if (!hit) return { ok: false, error: 'That item set is not in the build.' };
-    const guide = !!(C.store.buildSource() && C.store.buildSource().planner);
-    const shown = {};
-    for (const [slot, text] of Object.entries(hit.items || {})) {
-      const item = parseItem(text);
-      if (!item) continue;
-      item.fromPob = true;
-      if (guide) item.fromGuide = true;
-      shown[slot] = item;
-    }
-    C.store.setBuildSet(hit.id || '');
-    C.store.setBuildGear(shown);
-    C.refreshAll();
-    return { ok: true, title: hit.title };
-  });
   ipcMain.handle('pob:unlink', () => { C.store.setBuildSource(null); watchBuildFile(); return true; });
   ipcMain.handle('pob:linkFile', async () => {
     const { dialog } = require('electron');
@@ -386,10 +374,9 @@ module.exports = function (C) {
     const swapped = { 'Weapon 1': 'Weapon 2', 'Weapon 2': 'Offhand 2', 'Weapon 1 Swap': 'Weapon', 'Weapon 2 Swap': 'Offhand' }; // a build on weapon set II
     for (const [ps, t] of Object.entries(info.gearTypes)) {
       let slot = ours[ps];
-      const gear = C.store.buildGear();
-      const named = (sl) => { const x = gear[sl]; return x && t && t.name && x.name === noColours(t.name); };
+      const named = (sl) => { const x = C.store.equipped[sl]; return x && t && t.name && x.name === noColours(t.name); };
       if (!named(slot) && named(swapped[ps])) slot = swapped[ps];
-      const it = gear[slot];
+      const it = C.store.equipped[slot];
       if (!it || !it.fromPob || !t || !t.type) continue;
       let cls = (poe1 ? POE1_WEAPON_CLASS : POE2_WEAPON_CLASS)[t.type];
       if (poe1 && t.type === 'One Handed Sword' && /thrust/i.test(t.subType || '')) cls = 'Thrusting One Hand Swords';
@@ -400,8 +387,7 @@ module.exports = function (C) {
       if (!cls || cls === it.itemClass) continue;
       it.itemClass = cls; it.twoHanded = isTwoHanded(cls);
       if (it.raw) it.raw = it.raw.replace(/^Item Class:.*$/m, `Item Class: ${cls}`);
-      gear[slot] = it;
-      C.store.setBuildGear(gear);
+      C.store.setEquipped(slot, it);
     }
   }
 
@@ -421,11 +407,10 @@ module.exports = function (C) {
     if (bondedSynced && bondedEnabled() === on) return;
     bondedSynced = true;
     setBonded(on);
-    for (const bag of [C.store.equipped, C.store.buildGear()]) for (const it of Object.values(bag || {})) if (it && it.raw) reread(it);
-    if (Object.keys(C.store.buildGear() || {}).length) C.store.setBuildGear(C.store.buildGear());
+    for (const it of Object.values(C.store.equipped || {})) if (it && it.raw) reread(it);
     const rec = C.store.settings.resists;
     // the remembered gear totals move with the bonded rule, so the entered resistances stay put
-    if (rec && rec.gear) C.store.setSetting('resists', { ...rec, gear: resLib.gearRes(require('../core/baseline').resistGear(C.store.equipped, C.store.buildGear())) });
+    if (rec && rec.gear) C.store.setSetting('resists', { ...rec, gear: resLib.gearRes(C.store.equipped) });
   }
   function useBuildInfo(info) {
     syncBonded(info);
@@ -436,16 +421,6 @@ module.exports = function (C) {
       if (fit !== C.store.settings.build) { C.store.setSetting('build', fit); C.log(`gear score profile set to ${fit} from the PoB build`); }
     }
     C.store.setBuildUnread(C.store.data.activeProfile, false);
-    const rec = C.store.settings.resists;
-    const st = (info && info.pobStats) || (info && info.stats);
-    if (st && (!rec || rec.source !== 'game')) {
-      const totals = { cap: st.FireResistMax || 75 };
-      for (const [el, El] of [['fire', 'Fire'], ['cold', 'Cold'], ['lightning', 'Lightning'], ['chaos', 'Chaos']]) {
-        const v = st[`${El}ResistTotal`] != null ? st[`${El}ResistTotal`] : st[`${El}Resist`];
-        if (v != null) totals[el] = v;
-      }
-      if (totals.fire != null) C.store.setSetting('resists', resLib.snapshot(totals, C.store.buildGear(), 'pob', rec));
-    }
     return engine;
   }
   // back on a character whose import was cut short by a character switch: do the rest now

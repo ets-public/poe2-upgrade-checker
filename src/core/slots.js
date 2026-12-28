@@ -87,15 +87,6 @@ function isTwoHanded(itemClass) {
   const c = itemClass.trim().toLowerCase();
   return TWO_HANDED_PREFIXES.some((p) => c.startsWith(p));
 }
-// Giant's Blood and The Bringer of Rain let these be worn in one hand, so a second one can be the off hand
-function twoHandInOneHand(itemClass) {
-  return /^(two hand swords|two hand axes|two hand maces)$/i.test(String(itemClass || '').trim());
-}
-// a one-hand weapon can be worn in either hand, and in the weapon-swap set
-function oneHandWeapon(item) {
-  return !!item && item.slot === 'Weapon' && !item.twoHanded;
-}
-const WEAPON_HANDS = ['Weapon', 'Offhand', 'Weapon 2', 'Offhand 2'];
 
 // A one-handed weapon you can also hold in your other hand (dual wielding: two daggers, two
 // swords...): every one-handed weapon but a bow, which needs a quiver there.
@@ -109,11 +100,10 @@ function dualWielding(equipped) {
   const off = equipped && equipped.Offhand;
   return !!off && !off.twoHanded && slotForClass(off.itemClass) === 'Weapon';
 }
-// The slots "Set as …" offers for an item: a one-handed weapon can go in either hand,
-// and so can a two-handed sword, axe or mace that a build wears in one hand.
+// The slots "Set as …" offers for an item: a one-handed weapon can go in either hand
 function slotChoices(item) {
   if (!item || !item.slot) return [];
-  if (offhandWeapon(item) || (item.slot === 'Weapon' && item.twoHanded && twoHandInOneHand(item.itemClass))) return WEAPON_HANDS;
+  if (offhandWeapon(item)) return ['Weapon', 'Offhand', 'Weapon 2', 'Offhand 2'];
   return SLOT_GROUPS[item.slot] || [item.slot];
 }
 
@@ -131,4 +121,4 @@ function visibleJewels(equipped) {
   return JEWEL_SLOTS.slice(0, Math.min(JEWEL_MAX, Math.max(JEWEL_SHOWN, last + 1)));
 }
 
-module.exports = { SLOTS, JEWEL_SLOTS, JEWEL_MAX, JEWEL_SHOWN, visibleJewels, MAIN_SLOTS, EXTRA_SLOTS, SLOT_GROUPS, WEAKEST_OF, WEAPON_HANDS, slotForClass, isTwoHanded, twoHandInOneHand, oneHandWeapon, groupOf, offhandWeapon, dualWielding, slotChoices };
+module.exports = { SLOTS, JEWEL_SLOTS, JEWEL_MAX, JEWEL_SHOWN, visibleJewels, MAIN_SLOTS, EXTRA_SLOTS, SLOT_GROUPS, WEAKEST_OF, slotForClass, isTwoHanded, groupOf, offhandWeapon, dualWielding, slotChoices };

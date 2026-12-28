@@ -2,9 +2,10 @@
 
 // Copied jewels go into the passive tree before Path of Building judges anything.
 // The game text does not say which socket a jewel sits in, so a jewel already in
-// the build keeps its socket when the name matches, and the rest fill the free
-// sockets in slot order. A socket with no copied jewel is cleared: the check
-// uses what you copied, the same as every other slot.
+// the build keeps its socket when the name matches, and the rest fill empty
+// sockets first, then sockets holding a jewel of the build's, in slot order. A
+// socket with no copied jewel keeps the build's jewel, the same as every other
+// slot you have not copied.
 
 function placeJewels(sockets, jewels) {
   const list = (sockets || []).filter((s) => s && s.slot);
@@ -25,12 +26,11 @@ function placeJewels(sockets, jewels) {
   }
   for (const jewel of saved) {
     if (taken.has(jewel)) continue;
-    const hit = list.find((s) => !used.has(s.slot) && !s.cluster && fits(s, jewel));
+    const free = (s) => !used.has(s.slot) && !s.cluster && fits(s, jewel);
+    const hit = list.find((s) => free(s) && !s.jewel) || list.find(free);
     if (hit) take(hit, jewel);
   }
-
-  const clear = list.filter((s) => !s.cluster && !used.has(s.slot)).map((s) => ({ slot: s.slot, clear: true }));
-  return placed.concat(clear);
+  return placed;
 }
 
 function fits(sock, jewel) {

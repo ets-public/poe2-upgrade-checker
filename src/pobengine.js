@@ -173,8 +173,8 @@ function createEngine({ log = () => {}, appPath, resourcesPath, packaged, game =
           const e = await request({ cmd: 'equip', items: gear }, 60000);
           if (e.ok) { e.pobGear = r.gear; e.pobStats = r.stats; e.gearTypes = (e.gearTypes && Object.keys(e.gearTypes).length) ? e.gearTypes : r.gearTypes; r = e; }
         }
-        // copied jewels go into the tree sockets; a socket you have not copied a jewel for is emptied
-        if (jewels.length || (r.sockets || []).some((s) => s.jewel)) {
+        // copied jewels go into the tree sockets; a socket you have not copied a jewel for keeps the build's
+        if (jewels.length) {
           const items = require('./core/jewelsockets').placeJewels(r.sockets || [], jewels);
           if (items.length) {
             const e = await request({ cmd: 'equip', items }, 60000);

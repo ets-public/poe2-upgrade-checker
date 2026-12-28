@@ -14,7 +14,7 @@ function renderSetup() {
   const hk = esc((state.hotkeyStatus && state.hotkeyStatus.accelerator) || state.settings.hotkey || 'F2');
   const hkBad = state.hotkeyStatus && state.hotkeyStatus.ok === false;
   const steps = [
-    { done: state.pobOn, title: 'Load your build', text: state.pobOn ? 'Items are judged by Path of Building. The build\'s items are on Build.' : 'Paste your Path of Building code or pobb.in link, so items are judged for your build. Its items show on Build.', act: state.pobOn ? '' : '<button class="primary" id="setupBuild">Paste my build</button>' },
+    { done: state.pobOn, title: 'Load your build', text: state.pobOn ? 'Items are judged by Path of Building.' : 'Paste your Path of Building code or pobb.in link, so items are judged for your build. It brings your gear too.', act: state.pobOn ? '' : '<button class="primary" id="setupBuild">Paste my build</button>' },
     { done: gearDone, title: `Save what you wear <span class="dim small">${have.length} of ${SETUP_SLOTS.length}</span>`, text: gearDone ? 'Every slot is saved.' : `Open your character screen (C), hover each item, press <b>${hk}</b> and click <b>Set as …</b>.`,
       more: gearDone ? '' : `<div class="slotchips">${SETUP_SLOTS.map((s) => `<span class="chip ${state.equipped[s] ? 'done' : ''}">${state.equipped[s] ? window.ICON.check : window.ICON.circle} ${esc(s)}</span>`).join('')}</div>` },
     { done: state.checkedOnce, title: 'Check your first item', text: state.checkedOnce ? 'It works. Do the same with anything that drops.' : hkBad ? `<b>${hk}</b> isn't working: another program uses it. Pick another key in Settings.` : `In game, hover any item and press <b>${hk}</b>. The game has to be in Windowed Fullscreen for the popup to show.`,
@@ -72,7 +72,7 @@ const WIZ = [
   },
   {
     title: 'Your build',
-    body: () => (state.pobOn ? `<p class="ok-line">✓ Your Path of Building build is loaded for this character, so every item is judged with it.</p><p class="help">To use another build, paste its export or pobb.in link:</p>` : '') + `<p${state.pobOn ? ' class="hidden"' : ''}><b>Best:</b> paste your <b>Path of Building</b> export (in Path of Building: Import/Export Build → Generate; Path of Building 2 for PoE2, Path of Building Community for PoE1) or a pobb.in link. The app then judges every item with Path of Building's own calculations for <b>your</b> build – any class, any skill – and puts the build's items on Build, not on My gear.</p>
+    body: () => (state.pobOn ? `<p class="ok-line">✓ Your Path of Building build is loaded for this character, so every item is judged with it.</p><p class="help">To use another build, paste its export or pobb.in link:</p>` : '') + `<p${state.pobOn ? ' class="hidden"' : ''}><b>Best:</b> paste your <b>Path of Building</b> export (in Path of Building: Import/Export Build → Generate; Path of Building 2 for PoE2, Path of Building Community for PoE1) or a pobb.in link. The app then judges every item with Path of Building's own calculations for <b>your</b> build – any class, any skill – and loads your gear.</p>
       <div class="row"><input id="wizPob" class="grow" placeholder="https://pobb.in/…  or  eNrt…"><button id="wizPobBtn" class="primary gilded">Import</button></div><div class="note" id="wizPobMsg"></div>
       ${state.pobOn ? '' : state.game === 'poe1' ? '<p class="help">Path of Exile 1 items are judged by Path of Building only, so this step is what makes the popup work. You can also do it later on <b>My gear</b>.</p>'
     : `<p class="help">No PoB? Pick the closest profile for a rough gear score instead, and save your gear in the next steps:</p>
@@ -93,7 +93,7 @@ const WIZ = [
   },
   {
     title: 'Your gear',
-    body: () => `<p>${state.pobOn ? `<span class="ok-line">✓ Your build is loaded. Its items are on Build (${Object.keys(state.buildGear || {}).length}), not on My gear.</span> Hover what you wear, press the hotkey and click <b>Set as …</b>. Upgrades are judged against the items you copied.` : `${Object.keys(state.equipped || {}).length ? `You have <b>${Object.keys(state.equipped).length}</b> items saved.` : 'Save what you\'re wearing so the app can compare.'} In game, hover each equipped item, press the hotkey and click <b>Set as …</b> in the popup.`}</p>
+    body: () => `<p>${state.pobOn ? `<span class="ok-line">✓ Your build's gear is loaded (${Object.keys(state.equipped || {}).length} items).</span> If you wear something different now, hover it in game, press the hotkey and click <b>Set as …</b> in the popup: items you copy in game replace Path of Building's.` : `${Object.keys(state.equipped || {}).length ? `You have <b>${Object.keys(state.equipped).length}</b> items saved.` : 'Save what you\'re wearing so the app can compare.'} In game, hover each equipped item, press the hotkey and click <b>Set as …</b> in the popup.`}</p>
       <p class="help">The <b>My gear</b> tab shows a checklist.${state.pobOn ? '' : ' Without a Path of Building build, also type your resistances from the character sheet there.'}</p>`,
   },
   {

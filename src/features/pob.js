@@ -8,7 +8,7 @@ const { app } = require('electron');
 const trade = require('../core/trade');
 const musthave = require('../core/musthave');
 const gamesLib = require('../core/games');
-const { SLOT_GROUPS, JEWEL_SLOTS } = require('../core/slots');
+const { SLOT_GROUPS, JEWEL_SLOTS, offhandWeapon, dualWielding } = require('../core/slots');
 const { jewelChoices } = require('../core/jewelsockets');
 const { tradeBodyFromPob } = require('../core/pobquery');
 const resLib = require('../core/resists');
@@ -85,10 +85,7 @@ module.exports = function (C) {
     for (const [slot, pobSlot] of Object.entries(pobVerdict.SLOT_TO_POB)) {
       const it = C.store.equipped[slot];
       const text = it && !it.fromPob ? itemText(it) : null;
-      // copied items replace the build's. A slot you have not copied is cleared, so the
-      // check uses what you wear. The build's item stays on the Build tab as the target.
       if (text) out.push({ slot: pobSlot, text });
-      else out.push({ slot: pobSlot, clear: true });
     }
     // jewels are not in SLOT_TO_POB: the engine puts each copied jewel into a tree socket
     for (const slot of JEWEL_SLOTS) {
@@ -123,12 +120,9 @@ module.exports = function (C) {
       if (x.item.slot === 'Flask') { req.push({ slot: 'Flask', text }); idx.push([i, 'Flask']); return; }
       // PoE1: a third ring slot (The Unseen Hand) when your build has a ring there
       if (tg() === 'poe1' && x.item.slot === 'Ring' && (((pobEngine().info() || {}).gear) || {})['Ring 3']) { req.push({ slot: 'Ring 3', text }); idx.push([i, 'Ring 3']); }
-      // dual wielding: Path of Building tries the weapon in both hands
-      const slotsLib = require('../core/slots');
-      const off = C.store.equipped.Offhand;
-      const offWeapon = off && slotsLib.slotForClass(off.itemClass) === 'Weapon' && (!off.twoHanded || slotsLib.twoHandInOneHand(off.itemClass));
-      const canOff = x.item.slot === 'Weapon' && (!x.item.twoHanded || slotsLib.twoHandInOneHand(x.item.itemClass));
-      if ((!x.slot || x.slot === 'Weapon' || x.slot === 'Offhand') && canOff && offWeapon) {
+      // dual wielding: a one-hand weapon is also tried in place of the weapon in your other hand
+      // (the gear score's choice of hand doesn't matter: Path of Building tries both)
+      if ((!x.slot || x.slot === 'Weapon' || x.slot === 'Offhand') && offhandWeapon(x.item) && dualWielding(C.store.equipped)) {
         req.push({ slot: 'Weapon 1', text }); idx.push([i, 'Weapon']);
         req.push({ slot: 'Weapon 2', text }); idx.push([i, 'Offhand']);
         return;
@@ -506,12 +500,12 @@ module.exports = function (C) {
     r.resRank = j.resRank;
     return r;
   }
-  function liveResists() { return resLib.live(C.store.settings.resists, require('../core/baseline').resistGear(C.store.equipped, C.store.buildGear())); }
+  function liveResists() { return resLib.live(C.store.settings.resists, C.store.equipped); }
   function resNeedFor(slot) {
     const rs = liveResists();
     if (!rs || !slot) return null;
     // resistance keeps counting until you're over the cap by the safety buffer
-    const cur = require('../core/baseline').resistGear(C.store.equipped, C.store.buildGear())[slot];
+    const cur = C.store.equipped[slot];
     const out = {};
     let any = false;
     for (const [El, el] of Object.entries(C.RES_EL)) {
