@@ -55,10 +55,32 @@ async function renderPobSource() {
     const cur = src.stage;
     const opts = src.stages.map((x) => `<option value="${x.to}" ${cur !== 'level' && Number(cur) >= x.from && Number(cur) <= x.to ? 'selected' : ''}>${esc(x.label)}</option>`).join('');
     const from = { log: 'from the game', 'log-latest': 'from the game', typed: 'from Find upgrades' }[src.levelFrom] || '';
-    stageHtml = `<div class="row small">Stage <select id="pobStage">${opts}<option value="level" ${cur === 'level' ? 'selected' : ''}>Follow my level${src.levelNow ? ` (${src.levelNow}${from ? `, ${from}` : ''})` : ' (level not known yet)'}</option></select></div>`;
+    const penSel = src.resPenaltyMode == null ? 'auto' : String(src.resPenaltyMode);
+    const penOpts = [
+      ['auto', 'Auto'],
+      ['0', 'None (Act 1)'],
+      ['-10', '−10% (Act 2)'],
+      ['-20', '−20% (Act 3)'],
+      ['-30', '−30% (Act 4)'],
+      ['-40', '−40% (Act 5)'],
+      ['-50', '−50% (Act 6)'],
+      ['-60', '−60% (Endgame)'],
+    ].map(([v, label]) => `<option value="${v}" ${penSel === v ? 'selected' : ''}>${label}</option>`).join('');
+    stageHtml = `<div class="row small">Stage <select id="pobStage">${opts}<option value="level" ${cur === 'level' ? 'selected' : ''}>Follow my level${src.levelNow ? ` (${src.levelNow}${from ? `, ${from}` : ''})` : ' (level not known yet)'}</option></select> Resistance penalty <select id="pobResPenalty">${penOpts}</select></div>`;
     // what it's judged at: the level and the campaign's resistance penalty for it (PoE2: -10% an act)
     const pen = src.resPenalty != null ? `, resistance penalty ${src.resPenalty ? `−${Math.abs(src.resPenalty)}%` : 'none'}${src.resPenalty === -60 ? ' (endgame)' : ''}` : '';
-    if (src.levelUsed) stageHtml += `<div class="dim small">Judged at level ${src.levelUsed}${pen}.${cur === 'level' && !src.levelNow ? ' Your level isn\'t known yet, so it\'s the first stage: the app reads your level-ups from the game\'s log (Client.txt, found on League start), or type your level for levelling mode on Find upgrades.' : ''}</div>`;
+    let levelNote = '';
+    if (cur === 'level' && !src.levelNow) {
+      if (src.gameChar) {
+        const seenTxt = src.routeChar ? ` (the log currently sees "${esc(src.routeChar)}"${src.routeCharLevel ? ` at level ${src.routeCharLevel}` : ''})` : '';
+        const linkBtn = src.routeChar && src.profileId && src.routeChar.toLowerCase() !== String(src.gameChar).toLowerCase()
+          ? ` <button class="link" id="pobLinkRouteChar">Link to ${esc(src.routeChar)}</button>` : '';
+        levelNote = ` This character is linked to "${esc(src.gameChar)}" in game, which hasn't been seen in Client.txt yet${seenTxt}.${linkBtn}`;
+      } else {
+        levelNote = ' Your level isn\'t known yet, so it\'s the first stage: the app reads your level-ups from the game\'s log (Client.txt, found on League start), or type your level for levelling mode on Find upgrades.';
+      }
+    }
+    if (src.levelUsed) stageHtml += `<div class="dim small">Judged at level ${src.levelUsed}${pen}.${levelNote}</div>`;
   }
   el.innerHTML = (src.planner
     ? `Guide <b>${esc(src.title || src.name)}</b>${src.type === 'file' ? ` (<span title="${esc(src.name)}">${esc(src.name)}</span>): the file is followed, so a newer version of the guide updates this character` : ''}${when}.`
@@ -72,6 +94,21 @@ async function renderPobSource() {
   if (stg) stg.addEventListener('change', async () => {
     $('#pobMsg').textContent = 'Building that stage…';
     const r = await window.api.setPobStage(stg.value === 'level' ? 'level' : Number(stg.value));
+    $('#pobMsg').textContent = r.ok ? r.message : r.error;
+    if (r.ok) { await load(); renderPob(false); } else renderPobSource();
+  });
+  const penEl = $('#pobResPenalty');
+  if (penEl) penEl.addEventListener('change', async () => {
+    $('#pobMsg').textContent = 'Updating resistance penalty…';
+    const r = await window.api.setPobResPenalty(penEl.value === 'auto' ? 'auto' : Number(penEl.value));
+    $('#pobMsg').textContent = r.ok ? r.message : r.error;
+    if (r.ok) { await load(); renderPob(false); } else renderPobSource();
+  });
+  const linkBtn = $('#pobLinkRouteChar');
+  if (linkBtn) linkBtn.addEventListener('click', async () => {
+    $('#pobMsg').textContent = `Linking to ${src.routeChar}…`;
+    await window.api.linkProfile(src.profileId, src.routeChar);
+    const r = await window.api.setPobStage('level');
     $('#pobMsg').textContent = r.ok ? r.message : r.error;
     if (r.ok) { await load(); renderPob(false); } else renderPobSource();
   });

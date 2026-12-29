@@ -23,6 +23,21 @@ module.exports = function (C) {
     return myLevel({ leveling: C.store.settings.leveling, seen: (C.store.settings.routeChars || {})[g] || {}, gameChar: prof.gameChar || null, routeChar: prog.character || null });
   }
   const followsLevel = () => { const s = C.store.buildSource(); return !!(s && s.planner && s.stage === 'level'); };
+  function areaPenalty(known) {
+    if (C.tg() !== 'poe2' || !known || (known.from !== 'log' && known.from !== 'log-latest')) return null;
+    const prof = C.store.profileOf(C.store.data.activeProfile) || {};
+    const prog = (C.store.settings.routeProgress || {})[C.tg()] || {};
+    if (prof.gameChar && (!prog.character || prof.gameChar.toLowerCase() !== String(prog.character).toLowerCase())) return null;
+    return planner.resPenaltyForArea(prog.area);
+  }
+  function effectiveResPenalty(src, level, known) {
+    if (src && src.resPenaltyMode != null && Number.isFinite(Number(src.resPenaltyMode))) return Number(src.resPenaltyMode);
+    if ((src && src.stage === 'level') || known != null) {
+      const ap = areaPenalty(known);
+      if (ap != null) return ap;
+    }
+    return planner.resPenalty(level);
+  }
   // the log showed a level-up: a guide that follows your level moves to it, and levelling mode's
   // level (Find upgrades) goes up with it
   function levelFromLog(game) {
@@ -35,7 +50,8 @@ module.exports = function (C) {
       C.log(`levelling: level ${now.level} from the game's log (${now.name})`);
     }
     const s = C.store.buildSource();
-    if (followsLevel() && Number(s.levelUsed) !== now.level) {
+    const wantPen = effectiveResPenalty(s, now.level, now);
+    if (followsLevel() && (Number(s.levelUsed) !== now.level || Number(s.resPenalty) !== wantPen)) {
       clearTimeout(levelSyncTimer);
       levelSyncTimer = setTimeout(() => syncBuild('level').catch((err) => C.log('build sync: ' + err.message)), 1500);
     }
@@ -121,16 +137,17 @@ module.exports = function (C) {
         // (you're levelling), never the endgame's level 100
         const known = follow ? levelNow() : null;
         const level = follow ? (known ? known.level : (stages[0] && stages[0].to) || 1) : source && Number(source.stage) > 0 ? Number(source.stage) : 100;
+        const pen = effectiveResPenalty(source, level, known);
         const have = {};
         for (const [slot, it] of Object.entries(C.store.equipped || {})) if (it && !it.fromPob) have[slot] = true;
-        plan = planner.toPob(b, { level, have, skills: source && source.skills });
+        plan = planner.toPob(b, { level, have, skills: source && source.skills, resPenalty: pen });
         plan.stages = stages;
         // the .build itself is kept next to the PoB build (once we know which character it's for), so a
         // pasted guide can change stage or skills too
         plan.code = code;
         code = plan.xml;
         if (!source) source = { type: 'build' };
-        source = { ...source, planner: true, stages: stages.map((x) => ({ from: x.from, to: x.to, label: x.label })), stage: source.stage != null ? source.stage : follow ? 'level' : 100, levelUsed: level, levelFrom: follow ? (known ? known.from : 'unknown') : null, resPenalty: plan.report.resPenalty, title: plan.report.name, skillList: plan.report.skills, uniques: (plan.report.uniques || []).slice(0, 20) };
+        source = { ...source, planner: true, stages: stages.map((x) => ({ from: x.from, to: x.to, label: x.label })), stage: source.stage != null ? source.stage : follow ? 'level' : 100, levelUsed: level, levelFrom: follow ? (known ? known.from : 'unknown') : null, resPenalty: plan.report.resPenalty, resPenaltyMode: source && source.resPenaltyMode != null ? source.resPenaltyMode : null, title: plan.report.name, skillList: plan.report.skills, uniques: (plan.report.uniques || []).slice(0, 20) };
       }
       const xml = pobLib.decodeCode(code);
       const r = pobLib.parsePob(xml);
@@ -264,7 +281,9 @@ module.exports = function (C) {
       let xml;
       try { xml = readBuildFile(src.path); } catch (err) { return { ok: false, error: `Couldn't read ${path.basename(src.path)}: ${err.code === 'ENOENT' ? 'the file is gone' : err.message}` }; }
       sum = require('crypto').createHash('sha1').update(xml).digest('hex');
-      if (planner.isBuildFile(xml) ? sum === src.sum && why !== 'stage' && why !== 'skills' : xml.trim() === (C.pobXml() || '').trim()) return { ok: true, same: true, message: 'Your build is already up to date.' };
+      const forceRebuild = why === 'stage' || why === 'skills' || why === 'level' || why === 'penalty';
+      const staleGuide = why === 'asked' && (src.resPenalty == null || (followsLevel() && (() => { const nw = levelNow(); return !!(nw && (Number(src.levelUsed) !== nw.level || Number(src.resPenalty) !== effectiveResPenalty(src, nw.level, nw))); })()));
+      if (planner.isBuildFile(xml) ? sum === src.sum && !forceRebuild && !staleGuide : xml.trim() === (C.pobXml() || '').trim()) return { ok: true, same: true, message: 'Your build is already up to date.' };
       input = xml;
     } else if (src.type === 'pobbin') input = src.url;
     else if (src.type === 'build' && src.planner) {
@@ -280,9 +299,21 @@ module.exports = function (C) {
   ipcMain.handle('pob:source', () => {
     const s = C.store.buildSource();
     if (!s) return null;
+    const prof = C.store.profileOf(C.store.data.activeProfile) || {};
+    const prog = (C.store.settings.routeProgress || {})[C.tg()] || {};
     return { type: s.type, name: s.type === 'file' ? path.basename(s.path) : s.url || s.title || 'a guide', at: s.at || null, planner: !!s.planner, title: s.title || null,
       stages: s.stages || null, stage: s.stage == null ? 100 : s.stage, skillList: s.planner ? s.skillList || null : null, skills: s.planner ? s.skills || null : null,
-      levelNow: (levelNow() || {}).level || null, levelFrom: (levelNow() || {}).from || null, levelUsed: s.levelUsed || null, resPenalty: s.resPenalty != null ? s.resPenalty : null };
+      levelNow: (levelNow() || {}).level || null, levelFrom: (levelNow() || {}).from || null, levelUsed: s.levelUsed || null,
+      resPenalty: s.resPenalty != null ? s.resPenalty : null, resPenaltyMode: s.resPenaltyMode != null ? s.resPenaltyMode : null,
+      gameChar: prof.gameChar || null, routeChar: prog.character || null, routeCharLevel: prog.level || null, profileId: C.store.data.activeProfile };
+  });
+  ipcMain.handle('pob:resPenalty', async (_e, mode) => {
+    const s = C.store.buildSource();
+    if (!s || !s.planner) return { ok: false, error: 'This character has no guide build.' };
+    const allowed = [0, -10, -20, -30, -40, -50, -60];
+    const v = mode === 'auto' || mode == null || mode === '' ? null : (allowed.includes(Number(mode)) ? Number(mode) : null);
+    C.store.setBuildSource({ ...s, resPenaltyMode: v });
+    return syncBuild('penalty');
   });
   // a guide's stage: a level (its stage is used), or 'level' to follow your levelling level
   ipcMain.handle('pob:stage', async (_e, stage) => {

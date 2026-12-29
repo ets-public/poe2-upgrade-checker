@@ -207,6 +207,10 @@ module.exports = function (C) {
   ipcMain.handle('profiles:link', (_e, id, name) => {
     const ok = C.store.linkProfile(id, name);
     if (ok) C.log(`characters: ${id} is ${name ? `"${String(name).slice(0, 40)}" in game` : 'not linked to an in-game name'}`);
+    if (ok && id === C.store.data.activeProfile) {
+      if (C.levelFromLog) C.levelFromLog(C.tg());
+      C.notifySettings('settings:changed');
+    }
     C.notifySettings('route:update', C.routeView ? C.routeView() : null);
     return ok;
   });
