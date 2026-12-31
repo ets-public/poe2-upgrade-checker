@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.16 - 2026-12-31
 Fixes and features from other people's forks of the app, and cheaper price limits for levelling.
 - **From contributors:** **Price checks no longer lock you out for minutes after one search.** The trade site also reports how many searches you made in the last 6 hours, and the app counted all of those as made just now. After about 30 searches in 6 hours (in the app, your browser or another tool), restarting the app and searching once could block you for 5 minutes. They're now counted at the age the site gives them, with one search still kept spare (thanks drunkbad).
 - **From contributors:** **F2 no longer does nothing right after you click back into the game (Windows).** For a moment after the game comes to the front, Windows reports no active window. That read as the *Idle* process, so the copy was skipped as not going to the game. The app now waits for the window and checks the one that really gets the keystroke (thanks darksoon).
