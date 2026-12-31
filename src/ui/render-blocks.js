@@ -61,7 +61,7 @@
     const q = d.q20;
     const phys = q ? q.phys : d.phys;
     const parts = [phys ? `Phys ${n(phys)}` : '', d.ele ? `Ele ${n(d.ele)}` : '', d.chaos ? `Chaos ${n(d.chaos)}` : '', `${n(d.aps)} APS`, d.crit ? `${n(d.crit)}% crit` : '', q ? `now ${n(d.total)} at ${n(d.quality)}%` : ''].filter(Boolean);
-    return `<div class="weapon-dps small" title="This weapon's own damage per second, the way the trade site counts it: the average of each damage range times attacks per second${q ? ', with physical damage at 20% quality' : ''}. Your build's DPS is in Build impact."><b>${n(q ? q.total : d.total)} DPS</b>${q ? ' <span class="dim">at 20% quality</span>' : ''} <span class="dim">· ${R.esc(parts.join(' · '))}</span></div>`;
+    return `<div class="weapon-dps small" title="This weapon's own damage per second, the way the trade site counts it: the average of each damage range times attacks per second${q ? ', with physical damage at 20% quality' : ''}. Your build's DPS change is in the verdict above."><b>${n(q ? q.total : d.total)} DPS</b>${q ? ' <span class="dim">at 20% quality</span>' : ''} <span class="dim">· ${R.esc(parts.join(' · '))}</span></div>`;
   };
 
   // "At 20% quality: +6.1% (UPGRADE)": the same item judged again by Path of Building with 20% quality
