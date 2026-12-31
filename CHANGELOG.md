@@ -1,7 +1,7 @@
 # Changelog
 
-## Unreleased
-From Tiberia's fork of the app (Tiberius1OOO on GitHub, Tiberia on Discord).
+## 0.5.15 - 2026-12-31
+Price checks that work when you're not signed in, and new features from Tiberia's fork of the app (Tiberius1OOO on GitHub, Tiberia on Discord).
 - **Price checks no longer fail as "too many filters" when you're not signed in.** Signed out, the trade site counts every part of a search against its limit, not only the stats: the item's category, rarity, defences or DPS range, corruption and listing age too. A price check on a weapon or armour piece with several good mods went over, and making the stats smaller a few times wasn't always enough, so some checks failed after five searches. The app now works out what a search costs and trims it to fit before sending it, dropping the item's least important stats first and keeping its key ones and what the item is, so it goes out once and works. The result says when it searched on fewer stats; signing in to pathofexile.com still allows the full search.
 - **From contributors:** **Find upgrades uses Path of Building's weighted search again.** Path of Building now hands back only the inner trade search, and the app was reading a wrapper that is no longer there, so the build-weighted search failed and fell back to a plain gear search. It now reads either shape (thanks Tiberius1OOO).
 - **From contributors:** **Must have stats on Find upgrades.** Pick stats every listing for that slot has to have, such as *Inflicts Bleeding on Hit* on a weapon, with an optional minimum. The search still looks for the best item for your build, and the popup, My gear and Where to spend use the same requirement. A search the trade site won't take without dropping that stat isn't sent without it (thanks Tiberius1OOO).
