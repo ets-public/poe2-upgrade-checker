@@ -9,6 +9,7 @@ From Tiberia's fork of the app (Tiberius1OOO on GitHub, Tiberia on Discord).
 - **From contributors:** **Path of Building uniques keep the version and variants the build picked**, so an imported unique has only its chosen lines (thanks Tiberius1OOO).
 - **From contributors:** **Impale and Belmund's Bane.** When an item's Impale line or its extra projectile chain isn't counted by this Path of Building, the verdict says so (thanks Tiberius1OOO).
 - **From contributors:** **Mobalytics guide links.** Paste one on My gear and the build is imported when the page itself contains a Path of Building code or a pobb.in link. If the site blocks the page, copy the export from the guide and paste that (thanks Tiberius1OOO).
+- **From contributors:** **The Linux page's Proton steps match Steam's current menu.** Since Steam's October 2026 update the *Select compatibility tool* list is always shown, so there's no box to tick first; the steps and FAQ on poe2upgrade.com/linux now say so (thanks Cyclopesy, #63).
 
 ## 0.5.14 - 2026-12-27
 Dual wielding, from a player's question on Discord, and a Linux fix from a contributor.
