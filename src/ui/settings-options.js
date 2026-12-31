@@ -148,11 +148,14 @@ $('#testPopup').addEventListener('click', () => window.api.testPopup());
 $('#openLog').addEventListener('click', () => window.api.openLog());
 
 // ---------- budget ----------
-// PoE1 budgets are in divines or chaos (exalts aren't an everyday currency there)
+// PoE1 budgets are in divines or chaos (exalts aren't an everyday currency there). PoE2 also has
+// the cheap levelling currencies (Regal, Augmentation, Transmutation), searched as listings priced in them.
 function gameBudgetOptions() {
-  const o = document.querySelector('#budgetCurrency option[value="exalted"]');
-  if (o) o.hidden = !!(state && state.game === 'poe1');
-  if (o && o.hidden && $('#budgetCurrency').value === 'exalted') $('#budgetCurrency').value = 'divine';
+  const p1 = !!(state && state.game === 'poe1');
+  for (const o of document.querySelectorAll('#budgetCurrency option[value="exalted"], #budgetCurrency option[data-poe2]')) {
+    o.hidden = p1;
+    if (p1 && $('#budgetCurrency').value === o.value) $('#budgetCurrency').value = o.value === 'exalted' ? 'divine' : 'chaos';
+  }
 }
 function readBudget() {
   const n = (id) => { const v = Number($(id).value.trim()); return $(id).value.trim() && v > 0 ? v : null; };
@@ -165,7 +168,8 @@ function budgetHelp() {
   const b = readBudget();
   $('#rateWrap').classList.toggle('hidden', $('#budgetCurrency').value !== 'divine');
   if (!b) { $('#budgetHelp').textContent = 'No price limits. They apply to every trade search.'; return; }
-  const name = { divine: 'div', exalted: 'ex', chaos: 'chaos' }[b.currency];
+  const name = { divine: 'div', exalted: 'ex', chaos: 'chaos', regal: 'regal', aug: 'aug', transmute: 'transmute' }[b.currency];
+  const cheap = { regal: 'Regal Orbs', aug: 'Orbs of Augmentation', transmute: 'Orbs of Transmutation' }[b.currency];
   const range = b.min != null && b.max != null ? `between ${b.min} and ${b.max} ${name}` : b.max != null ? `up to ${b.max} ${name}` : `at least ${b.min} ${name}`;
   let t;
   const f = (x) => Number(x).toLocaleString();
@@ -181,6 +185,7 @@ function budgetHelp() {
   } else if (b.currency === 'divine' && b.max != null && b.max <= 2 && b.divineRate) t = `Listings priced in ${bw}, ${range} (${b.min != null ? f(Math.ceil(b.min * b.divineRate)) + '–' : 'up to '}${f(Math.floor(b.max * b.divineRate))} ${bs} at today's rate). At these prices almost everything is listed in ${bw}.`;
   else if (b.currency === 'divine') t = `Listings priced in Divine Orbs, ${range}. (Items priced only in ${bw} aren't included – at these prices almost everything is listed in divines.)`;
   else if (b.currency === 'exalted') t = `Listings priced in Exalted Orbs, ${range}.`;
+  else if (cheap) t = `Only listings priced in ${cheap}, ${range}: cheap levelling gear. Items listed for an Exalted Orb aren't included; for those, pick Exalted Orbs, up to 1.`;
   else t = `Only listings priced in Chaos Orbs, ${range}.`;
   if (b.min != null) t += ' Cheaper junk is filtered out.';
   $('#budgetHelp').textContent = t;

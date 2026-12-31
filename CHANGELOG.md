@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- **Cheaper price limits for levelling (PoE2).** Find upgrades' price range can now be in **Regal Orbs**, **Orbs of Augmentation** or **Orbs of Transmutation** as well as divines, exalts and chaos, so a levelling search finds the gear people sell for a few augs or a regal instead of starting at an exalt. The trade site searches one currency at a time, so it finds listings priced in the currency you pick; items listed for 1 exalt are still there with *Exalted Orbs, up to 1*. The price range applies to every upgrade search, Where to spend and alerts included. Asked for by SkullCandyEdit on Discord.
+
 ## 0.5.15 - 2026-12-31
 Price checks that work when you're not signed in, and new features from Tiberia's fork of the app (Tiberius1OOO on GitHub, Tiberia on Discord).
 - **Price checks no longer fail as "too many filters" when you're not signed in.** Signed out, the trade site counts every part of a search against its limit, not only the stats: the item's category, rarity, defences or DPS range, corruption and listing age too. A price check on a weapon or armour piece with several good mods went over, and making the stats smaller a few times wasn't always enough, so some checks failed after five searches. The app now works out what a search costs and trims it to fit before sending it, dropping the item's least important stats first and keeping its key ones and what the item is, so it goes out once and works. The result says when it searched on fewer stats; signing in to pathofexile.com still allows the full search.

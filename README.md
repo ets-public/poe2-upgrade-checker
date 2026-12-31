@@ -62,7 +62,7 @@ The whole setup, step by step (build import from Path of Building or poe.ninja, 
 - **Best anoint / instil:** on the Character page, Path of Building tries every notable that can go on your amulet and lists the best for your build, with the oils (PoE1) or distilled emotions (PoE2) each takes.
 - **Boss check (PoE1):** on the Character page, how many of each big boss hit you can take (Path of Building's boss presets, Pinnacle and Uber), e.g. "Shaper Slam: one-shot".
 - **Search strings:** on the Character page, a search to paste at vendors and in your stash (movement speed, the resistances you're short of, life, + gem levels, three linked sockets in PoE1), and one for the map device that leaves out maps or waystones with the mods you marked dangerous. The map card can copy that one too.
-- **Leveling mode** (Find upgrades): only items you can wear at your level, in every upgrade search.
+- **Leveling mode** (Find upgrades): only items you can wear at your level, in every upgrade search. In PoE2 the price range can be in Regal Orbs, Orbs of Augmentation or Orbs of Transmutation, for gear that costs less than an exalt.
 - **Search history** (Find upgrades): your last 30 trade searches, to run again or save.
 - **One per seller** (trade results): only each seller's best listing.
 - **Loot filter from your build** (My gear): highlights the uniques your guide uses that you don't have yet, the best runes for your sockets, better bases of the kinds you wear (more base defence or damage, usable now or within 5 levels), your own bases (from your level while levelling) and identified magic and rare items with two or more of the mods Path of Building values most for each slot (weapons and offhands too, by the affix names their base can roll). It's saved as a copy of your own filter with this section in front; My gear says when your gear or build has changed since, and **Remake** (or the notification you get when it goes out of date) writes it again in place with your filter read again.
@@ -76,7 +76,7 @@ The whole setup, step by step (build import from Path of Building or poe.ninja, 
 - **Trade search:**
   - *Better for my build*, *same stats or better*, *craftable bases*, or a custom search built from any of the trade site's ~3,600 stats.
   - When the trade site refuses a search as too complex, the app makes it smaller, then falls back to *same stats or better*, and says so. Every listing is still checked with your build.
-  - Price range in divines (or exalts, using poe.ninja's live rate), ignored and excluded stats, and saved searches with **new-listing alerts**.
+  - Price range in divines (or exalts, using poe.ninja's live rate), and for levelling in PoE2 as low as Regal Orbs, Orbs of Augmentation or Orbs of Transmutation; ignored and excluded stats, and saved searches with **new-listing alerts**.
 - **Your gear:**
   - Every slot, including weapon swap, jewels, flasks and charms.
   - **Dual wielding:** a one-handed weapon (dagger, sword, axe, mace, claw...) has **Set as Offhand** in the popup too. While you hold two weapons, a new one is compared with the weaker of them, and Path of Building tries it in both hands.

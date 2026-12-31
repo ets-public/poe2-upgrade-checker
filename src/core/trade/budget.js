@@ -3,7 +3,7 @@
 // Your budget as a trade-site price filter, and how it reads.
 
 const games = require('../games');
-const { CURRENCIES } = require('./similar');
+const { CURRENCIES, CHEAP_CURRENCIES } = require('./similar');
 
 function num(v) { const n = Number(v); return v !== '' && v != null && Number.isFinite(n) && n > 0 ? n : null; }
 
@@ -15,12 +15,16 @@ function priceFilter(budget, game) {
   let max = num(budget.max);
   if (min == null && max == null) return null;
   if (min != null && max != null && min > max) [min, max] = [max, min];
-  const currency = CURRENCIES[budget.currency] ? budget.currency : 'divine';
+  let currency = CURRENCIES[budget.currency] ? budget.currency : 'divine';
+  const poe1 = games.gameOf(game).id === 'poe1';
+  // Regal / Augmentation / Transmutation budgets are PoE2's (the form hides them in PoE1): a PoE1
+  // budget left on one counts in chaos
+  if (poe1 && CHEAP_CURRENCIES.includes(currency)) currency = 'chaos';
   const rate = Number(budget.divineRate);
   const out = {};
   // PoE1: no currency named means "Chaos Orb equivalent", which the PoE1 site works out close to the
   // market, so a divine budget also finds the items priced in chaos (and the other way round)
-  if (games.gameOf(game).id === 'poe1' && (currency === 'chaos' || (currency === 'divine' && Number.isFinite(rate) && rate > 0))) {
+  if (poe1 && (currency === 'chaos' || (currency === 'divine' && Number.isFinite(rate) && rate > 0))) {
     const c = (v) => (v == null ? null : currency === 'divine' ? Math.max(1, Math.round(v * rate)) : v);
     if (min != null) out.min = c(min);
     if (max != null) out.max = c(max);
@@ -67,6 +71,8 @@ function applyBudget(body, budget, game) {
   return body;
 }
 
+const CUR_SHORT = { divine: 'div', exalted: 'ex', chaos: 'chaos', regal: 'regal', aug: 'aug', transmute: 'transmute' };
+
 function budgetLabel(budget, game) {
   const lvl = (budget && Number(budget.maxLevel) > 0 ? ` · lvl ≤ ${Math.round(budget.maxLevel)}` : '') + (budget && budget.noCorrupted ? ' · not corrupted' : '');
   const r = priceLabel(budget, game);
@@ -75,7 +81,7 @@ function budgetLabel(budget, game) {
 function priceLabel(budget, game) {
   const price = priceFilter(budget, game);
   if (!price) return null;
-  const name = { divine: 'div', exalted: 'ex', chaos: 'chaos' }[budget.currency] || 'div';
+  const name = CUR_SHORT[games.gameOf(game).id === 'poe1' && CHEAP_CURRENCIES.includes(budget.currency) ? 'chaos' : budget.currency] || 'div';
   let min = num(budget.min); let max = num(budget.max);
   if (min != null && max != null && min > max) [min, max] = [max, min];
   const range = min != null && max != null ? `${min}–${max} ${name}` : max != null ? `≤ ${max} ${name}` : `≥ ${min} ${name}`;
@@ -83,7 +89,7 @@ function priceLabel(budget, game) {
   // the trade site takes one currency per search (its own "equivalent" uses a rate far from the
   // market's), so the label says which listings are in it: a 2 div budget searches exalt-priced
   // listings, a 10 div one divine-priced listings
-  const short = { exalted: 'ex', divine: 'div', chaos: 'chaos' }[price.option] || price.option;
+  const short = CUR_SHORT[price.option] || price.option;
   return `${range} (${short} listings only)`;
 }
 
