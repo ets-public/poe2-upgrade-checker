@@ -159,7 +159,7 @@ function priceInEx(price, rates, base = 'exalted') {
 
 function formatPrice(price) {
   if (!validPrice(price)) return 'no price';
-  const names = { divine: 'div', exalted: 'ex', chaos: 'chaos', mirror: 'mirror', annul: 'annul', regal: 'regal', alch: 'alch', vaal: 'vaal' };
+  const names = { divine: 'div', exalted: 'ex', chaos: 'chaos', mirror: 'mirror', annul: 'annul', regal: 'regal', alch: 'alch', vaal: 'vaal', aug: 'aug', transmute: 'transmute' };
   const cur = String(price.currency);
   return `${Number(price.amount)} ${names[cur.toLowerCase()] || cur}`;
 }

@@ -62,7 +62,7 @@ The whole setup, step by step (build import from Path of Building or poe.ninja, 
 - **Best anoint / instil:** on the Character page, Path of Building tries every notable that can go on your amulet and lists the best for your build, with the oils (PoE1) or distilled emotions (PoE2) each takes.
 - **Boss check (PoE1):** on the Character page, how many of each big boss hit you can take (Path of Building's boss presets, Pinnacle and Uber), e.g. "Shaper Slam: one-shot".
 - **Search strings:** on the Character page, a search to paste at vendors and in your stash (movement speed, the resistances you're short of, life, + gem levels, three linked sockets in PoE1), and one for the map device that leaves out maps or waystones with the mods you marked dangerous. The map card can copy that one too.
-- **Leveling mode** (Find upgrades): only items you can wear at your level, in every upgrade search. In PoE2 your own build is judged with your act's resistance penalty (from the zone the game's log last saw you in, else from your level), not Path of Building's endgame -60%, unless your build sets its own.
+- **Leveling mode** (Find upgrades): only items you can wear at your level, in every upgrade search. In PoE2 your own build is judged with your act's resistance penalty (from the zone the game's log last saw you in, else from your level), not Path of Building's endgame -60%, unless your build sets its own. The price range can be in Regal Orbs, Orbs of Augmentation or Orbs of Transmutation, for gear that costs less than an exalt.
 - **Search history** (Find upgrades): your last 30 trade searches, to run again or save.
 - **One per seller** (trade results): only each seller's best listing.
 - **No damage loss** (trade results): hides listings that lower your damage, by Path of Building's verdict with your main skill.
@@ -78,7 +78,7 @@ The whole setup, step by step (build import from Path of Building or poe.ninja, 
 - **Trade search:**
   - *Better for my build*, *same stats or better*, *craftable bases*, or a custom search built from any of the trade site's ~3,600 stats.
   - When the trade site refuses a search as too complex, the app makes it smaller, then falls back to *same stats or better*, and says so. Every listing is still checked with your build.
-  - Price range in divines (or exalts, using poe.ninja's live rate), ignored and excluded stats, and saved searches with **new-listing alerts**.
+  - Price range in divines (or exalts, using poe.ninja's live rate), and for levelling in PoE2 as low as Regal Orbs, Orbs of Augmentation or Orbs of Transmutation; ignored and excluded stats, and saved searches with **new-listing alerts**.
 - **Your gear:**
   - Every slot, including weapon swap, jewels, flasks and charms.
   - **Dual wielding:** a one-handed weapon (dagger, sword, axe, mace, claw...) has **Set as Offhand** in the popup too. While you hold two weapons, a new one is compared with the weaker of them, and Path of Building tries it in both hands.

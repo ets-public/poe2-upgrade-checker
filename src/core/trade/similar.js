@@ -6,7 +6,10 @@ const { expand } = require('../parser');
 const ignoreLib = require('../ignore');
 const { statusOpt, EQUIPMENT_FILTERS, matchStat, localFor, LOWER_BETTER, addExcludeGroup, categoryFor } = require('./stats');
 
-const CURRENCIES = { divine: 'Divine Orb', exalted: 'Exalted Orb', chaos: 'Chaos Orb' };
+const CURRENCIES = { divine: 'Divine Orb', exalted: 'Exalted Orb', chaos: 'Chaos Orb', regal: 'Regal Orb', aug: 'Orb of Augmentation', transmute: 'Orb of Transmutation' };
+// PoE2 only: budgets for levelling, below 1 exalt. The trade site's ids (trade2 price options);
+// listings priced in these are searched in that currency.
+const CHEAP_CURRENCIES = ['regal', 'aug', 'transmute'];
 
 // Splits an item's stats by where they come from, using the saved mod lines:
 // [{ key, value, source }] where source is 'mod' (explicit/crafted/fractured/
@@ -204,4 +207,4 @@ function buildCraftQuery(item, opts) {
 
 // Budget: { min?, max?, currency, divineRate? } - either end can be left empty.
 
-module.exports = { CURRENCIES, statSources, baseWithoutSockets, RELAX, buildSimilarQuery, buildCraftQuery };
+module.exports = { CURRENCIES, CHEAP_CURRENCIES, statSources, baseWithoutSockets, RELAX, buildSimilarQuery, buildCraftQuery };
