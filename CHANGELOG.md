@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- **Electron 45.8.3**, the latest patch of the app's runtime.
+
 ## 0.5.16 - 2026-12-31
 Fixes and features from other people's forks of the app, and cheaper price limits for levelling.
 - **From contributors:** **Price checks no longer lock you out for minutes after one search.** The trade site also reports how many searches you made in the last 6 hours, and the app counted all of those as made just now. After about 30 searches in 6 hours (in the app, your browser or another tool), restarting the app and searching once could block you for 5 minutes. They're now counted at the age the site gives them, with one search still kept spare (thanks drunkbad).
@@ -9,7 +12,6 @@ Fixes and features from other people's forks of the app, and cheaper price limit
 - **From contributors:** **No damage loss and Hide offline sellers in trade results.** *No damage loss* hides listings that lower your main skill's damage in Path of Building (listings it hasn't judged yet stay). *Hide offline sellers* keeps only listings you can buy now; instant buyout listings always stay. Both are remembered (thanks drunkbad).
 - **From contributors:** **Uniques get a gear score.** Without a Path of Building build, a unique was never rated, so it got no verdict and sank to the bottom of results sorted by gear score. It's now scored on its plain stats like any other item and marked *stats only*, since its special effects aren't counted. With a build loaded, Path of Building's verdict still decides (thanks drunkbad).
 - **Cheaper price limits for levelling (PoE2).** Find upgrades' price range can now be in **Regal Orbs**, **Orbs of Augmentation** or **Orbs of Transmutation** as well as divines, exalts and chaos, so a levelling search finds the gear people sell for a few augs or a regal instead of starting at an exalt. The trade site searches one currency at a time, so it finds listings priced in the currency you pick; items listed for 1 exalt are still there with *Exalted Orbs, up to 1*. The price range applies to every upgrade search, Where to spend and alerts included. Asked for by SkullCandyEdit on Discord.
-- **Electron 45.8.3**, the latest patch of the app's runtime.
 
 ## 0.5.15 - 2026-12-31
 Price checks that work when you're not signed in, and new features from Tiberia's fork of the app (Tiberius1OOO on GitHub, Tiberia on Discord).
