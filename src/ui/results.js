@@ -71,6 +71,8 @@ function sorted(list) {
   const by0 = by; by = (a, b) => (top(b) - top(a)) || (mode === 'site' ? 0 : away(a) - away(b)) || by0(a, b);
   let out = (list || []).map((x, i) => ({ ...x, _i: i }));
   if ($('#noCorrupt').checked) out = out.filter((x) => !(x.item && x.item.corrupted));
+  if ($('#noDmgLoss').checked) out = out.filter((x) => !window.dmgLoss.losesDamage(x.compare));
+  if ($('#hideOffline').checked) out = out.filter((x) => x.instant || x.online);
   if ($('#onlyUp').checked) out = out.filter((x) => x.compare && (['upgrade', 'small', 'risky', 'new'].includes(x.compare.verdict)));
   out = out.sort((a, b) => by(a, b) || a._i - b._i);
   if ($('#onePerSeller').checked) { const seen = new Set(); out = out.filter((x) => { const k = x.account || x.seller || x.id; if (seen.has(k)) return false; seen.add(k); return true; }); }
@@ -117,7 +119,7 @@ function card(x) {
       </div>
     </div>
     ${c ? `<div class="verdict ${vc}"><span class="badge">${vt}</span><span class="score">${c.verdict === 'new' || c.delta == null || (loss && c.delta > 0) ? '' : c.scoreMode === 'pob' ? `<span title="${window.POB_SCORE_TIP || ''}">${esc(fmt(c.delta, 1))} pts <small>for your build</small></span>` : gearMode ? `${esc(fmt(c.delta, 0))} <small>gear score</small>` : esc(fmt(c.delta))}${!gearMode && c.pct != null && c.verdict !== 'equipped' ? ` <small>(${esc(fmt(c.pct))}%)</small>` : ''}</span>${value}<span class="dim">vs ${esc((c.replacing || []).join(' + ') || c.targetSlot)}</span></div>` : ''}
-    ${x.gear && x.gear.score != null && !(c && c.pob) ? `<div class="gear"><span class="gs g-${esc(x.gear.grade)}" title="Gear score: how good it is for your build in this slot, 0–100">${x.gear.score} ${esc(x.gear.grade)}</span> <span>Gear score${x.gearEquipped != null ? ` · yours ${x.gearEquipped} <b class="${x.gear.score > x.gearEquipped ? 'pos' : x.gear.score < x.gearEquipped ? 'neg' : ''}">(${x.gear.score - x.gearEquipped > 0 ? '+' : ''}${x.gear.score - x.gearEquipped})</b>` : ''}</span>${x.gear.missing && x.gear.missing.length ? ` <span class="dim">missing ${esc(x.gear.missing.join(', '))}</span>` : ''} <button class="link gear-why" data-why="${esc(x.id)}">why?</button></div>
+    ${x.gear && x.gear.score != null && !(c && c.pob) ? `<div class="gear"><span class="gs g-${esc(x.gear.grade)}" title="Gear score: how good it is for your build in this slot, 0–100">${x.gear.score} ${esc(x.gear.grade)}</span> <span>Gear score${x.gear.unique ? ' <span class="dim" title="Its stats only, not its special effects">(stats only)</span>' : ''}${x.gearEquipped != null ? ` · yours ${x.gearEquipped} <b class="${x.gear.score > x.gearEquipped ? 'pos' : x.gear.score < x.gearEquipped ? 'neg' : ''}">(${x.gear.score - x.gearEquipped > 0 ? '+' : ''}${x.gear.score - x.gearEquipped})</b>` : ''}</span>${x.gear.missing && x.gear.missing.length ? ` <span class="dim">missing ${esc(x.gear.missing.join(', '))}</span>` : ''} <button class="link gear-why" data-why="${esc(x.id)}">why?</button></div>
       <div class="gear-detail hidden" data-whybox="${esc(x.id)}">${window.gearCompareHtml ? window.gearCompareHtml(x.gear, x.gearEquippedDetail) : ''}</div>` : ''}
     ${rows ? `<div class="chgs">${rows}${changed.length > n ? `<span class="dim">+${changed.length - n} more</span>` : ''}</div>` : ''}
     ${c && c.pob && window.pobBlock ? window.pobBlock(c.pob) : c && window.characterBlock ? window.characterBlock(c.character, { risks: c.risks }) : ''}
@@ -162,7 +164,7 @@ function render() {
   pickBest(list);
   // a failed search or fetch must not leave the previous search's listings on screen
   $('#list').innerHTML = data.error ? `<div class="note">${esc(data.error)}</div>`
-    : list.map(card).join('') || `<div class="res-empty">${!all.length && data.total ? 'The listings couldn\'t be loaded. Use Open on trade site to see them in your browser.' : !all.length ? `Nobody has this listed${data.league ? ` in ${esc(data.league)}` : ''} right now. <b>Open on trade site</b> to loosen the search there.` : `None of the ${all.length} loaded listings ${$('#onlyUp').checked ? 'is an upgrade' : 'is left'}. Untick ${[$('#onlyUp').checked && '<b>Upgrades only</b>', $('#noCorrupt').checked && '<b>Hide corrupted</b>'].filter(Boolean).join(' or ')}${data.more ? ', or load more' : ''}.`}</div>`;
+    : list.map(card).join('') || `<div class="res-empty">${!all.length && data.total ? 'The listings couldn\'t be loaded. Use Open on trade site to see them in your browser.' : !all.length ? `Nobody has this listed${data.league ? ` in ${esc(data.league)}` : ''} right now. <b>Open on trade site</b> to loosen the search there.` : `None of the ${all.length} loaded listings ${$('#onlyUp').checked ? 'is an upgrade' : 'is left'}. Untick ${[$('#onlyUp').checked && '<b>Upgrades only</b>', $('#noCorrupt').checked && '<b>Hide corrupted</b>', $('#noDmgLoss').checked && '<b>No damage loss</b>', $('#hideOffline').checked && '<b>Hide offline sellers</b>'].filter(Boolean).join(' or ')}${data.more ? ', or load more' : ''}.`}</div>`;
   $('#more').classList.toggle('hidden', !data.more || !!data.error);
   $('#site').disabled = !data.url;
   $('#save').classList.toggle('hidden', !!data.error);
@@ -211,12 +213,16 @@ $('#sort').addEventListener('change', render);
 $('#onlyUp').addEventListener('change', render);
 // remembered in this window only (per computer): a convenience, not a setting
 try { $('#noCorrupt').checked = localStorage.getItem('noCorrupt') === '1'; } catch (_) { /* ignore */ }
+try { $('#noDmgLoss').checked = localStorage.getItem('noDmgLoss') === '1'; } catch (_) { /* ignore */ }
 try { $('#onePerSeller').checked = localStorage.getItem('onePerSeller') === '1'; } catch (_) { /* ignore */ }
 $('#onePerSeller').addEventListener('change', () => { try { localStorage.setItem('onePerSeller', $('#onePerSeller').checked ? '1' : '0'); } catch (_) { /* ignore */ } render(); });
 $('#noCorrupt').addEventListener('change', () => { try { localStorage.setItem('noCorrupt', $('#noCorrupt').checked ? '1' : '0'); } catch (_) { /* ignore */ } render(); });
 function modCount() { const v = $('#modCount').value; return v === 'all' ? 1e9 : Number(v) || 4; }
 try { const v = localStorage.getItem('modCount'); if (v && [...$('#modCount').options].some((o) => o.value === v)) $('#modCount').value = v; else $('#modCount').value = '4'; } catch (_) { $('#modCount').value = '4'; }
 $('#modCount').addEventListener('change', () => { try { localStorage.setItem('modCount', $('#modCount').value); } catch (_) {} render(); });
+$('#noDmgLoss').addEventListener('change', () => { try { localStorage.setItem('noDmgLoss', $('#noDmgLoss').checked ? '1' : '0'); } catch (_) { /* ignore */ } render(); });
+try { $('#hideOffline').checked = localStorage.getItem('hideOffline') === '1'; } catch (_) { /* ignore */ }
+$('#hideOffline').addEventListener('change', () => { try { localStorage.setItem('hideOffline', $('#hideOffline').checked ? '1' : '0'); } catch (_) { /* ignore */ } render(); });
 $('#site').addEventListener('click', () => data && window.api.openUrl(data.url));
 $('#save').addEventListener('click', async () => {
   const r = await window.api.saveSearch(data.title);

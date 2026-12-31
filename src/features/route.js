@@ -193,6 +193,7 @@ module.exports = function (C) {
     const following = !!opts().follow;
     let changed = false;
     let levelSeen = false;
+    let areaChanged = false;
     let lastArea = null;
     for (const line of text.split(/\r?\n/)) {
       const e = routeLib.parseLine(line);
@@ -271,6 +272,7 @@ module.exports = function (C) {
         });
         lastAreaAt = now;
       } else lastArea = { area: e.area, areaLevel: e.areaLevel };
+      if (e.area !== p.area) areaChanged = true;
       setProgress(g, { current: next, area: e.area, areaLevel: e.areaLevel });
       if (!replay) tickRun(g, actOf(route, steps, next), 'zone');
       if (!replay && next !== p.current && C.usage) C.usage.count('route');
@@ -279,7 +281,7 @@ module.exports = function (C) {
     if (replay) trace('catch-up', { area: lastArea && lastArea.area, areaLevel: lastArea && lastArea.areaLevel, step: stepInfo(steps, progress(g).current), level: progress(g).level || null, character: progress(g).character || null, session: session(g) });
     if (changed) push();
     // a level-up (or, catching up at the start, the last one): a guide following your level moves with it
-    if (levelSeen && C.levelFromLog) { try { C.levelFromLog(g); } catch (err) { C.log('level from log: ' + err.message); } }
+    if ((levelSeen || areaChanged) && C.levelFromLog) { try { C.levelFromLog(g); } catch (err) { C.log('level from log: ' + err.message); } }
   }
 
   function poll() {

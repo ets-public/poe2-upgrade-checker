@@ -148,6 +148,7 @@ module.exports = function (C) {
     if (key === 'autoSwitchChar') { C.log(`characters: switch by the game's log ${value ? 'on' : 'off'}`); if (C.routeLogNeedChanged) C.routeLogNeedChanged(); }
     // a guide build that follows your levelling level: its stage moves with it (a moment later, once typing stops)
     if (key === 'leveling') {
+      if (C.levelingPenaltyChanged) C.levelingPenaltyChanged(); // PoE2: the act's resistance penalty
       const src = C.store.buildSource();
       if (src && src.planner && (src.type === 'file' || src.type === 'build') && (src.stage === 'level' || src.stage == null)) {
         clearTimeout(C.levelSyncTimer);
@@ -207,6 +208,10 @@ module.exports = function (C) {
   ipcMain.handle('profiles:link', (_e, id, name) => {
     const ok = C.store.linkProfile(id, name);
     if (ok) C.log(`characters: ${id} is ${name ? `"${String(name).slice(0, 40)}" in game` : 'not linked to an in-game name'}`);
+    if (ok && id === C.store.data.activeProfile) {
+      if (C.levelFromLog) C.levelFromLog(C.tg());
+      C.notifySettings('settings:changed');
+    }
     C.notifySettings('route:update', C.routeView ? C.routeView() : null);
     return ok;
   });

@@ -77,6 +77,10 @@ function resPenalty(level) {
   for (let i = 1; i < acts.length; i++) if (lv >= acts[i][0]) act = i + 1;
   return act === 1 ? 0 : -10 * (act - 1);
 }
+// the penalty where the game's log saw you last (core/leveling): null when the area doesn't tell
+function resPenaltyForArea(area, areaLevel) {
+  return require('./leveling').penaltyOfArea(area, areaLevel);
+}
 
 function parse(text) {
   const s = String(text || '').replace(/^﻿/, '');
@@ -284,7 +288,7 @@ function toPob(b, opts = {}) {
     report.notes.push(`Build Planner files don't say which attribute each "+5 to any attribute" passive takes: set to ${said.join(', ')} from the build's gems (change them in Path of Building if the guide says otherwise).`);
   }
   // the resistance penalty for where you are in the campaign at this level (the endgame's -60% from level 65)
-  const pen = resPenalty(level);
+  const pen = Number.isFinite(opts.resPenalty) ? Number(opts.resPenalty) : resPenalty(level);
   report.resPenalty = pen;
   const setXml = [1, 2].filter((k) => sets[k].length).map((k) => `<WeaponSet${k} nodes="${sets[k].join(',')}"/>`).join('') + overrides;
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
@@ -306,4 +310,4 @@ function summary(report) {
   return bits.join(', ');
 }
 
-module.exports = { isBuildFile, parse, stages, toPob, summary, rareFromText, interval, resPenalty, uniqueForGuide };
+module.exports = { isBuildFile, parse, stages, toPob, summary, rareFromText, interval, resPenalty, resPenaltyForArea, uniqueForGuide };

@@ -8,6 +8,7 @@ const { SLOTS, SLOT_GROUPS, visibleJewels, slotChoices } = require('../core/slot
 const ninjaLib = require('../core/ninja');
 const qualityLib = require('../core/quality');
 const pobHelp = require('../core/pobhelp');
+const { weaponDps } = require('../core/weapondps');
 const ROOT = path.join(__dirname, '..'); // src
 
 module.exports = function (C) {
@@ -227,6 +228,8 @@ module.exports = function (C) {
       ...result, links: (result && result.links) || (result && result.item ? ninjaLib.infoLinks(result.item, C.tg()) : []), pobNudge: !!(result && result.ok && !result.pob && !result.pobPending && !result.pobError && C.pobEngine().available() && !C.pobXml()), slots: SLOTS, slotGroups: { ...SLOT_GROUPS, Jewel: visibleJewels(C.store.equipped), ...(result && result.item && result.item.slot === 'Weapon' ? { Weapon: slotChoices(result.item) } : {}) }, budgetLabel: trade.budgetLabel(C.budgetNow(), C.tg()),
       ui: { detail: C.store.settings.popupDetail || 'compact', colorblind: !!C.store.settings.colorblind, divineRate: C.store.settings.divineRate || null },
       worthEx: result && result.item && result.item.id && C.lastWorth.has(result.item.id) ? C.lastWorth.get(result.item.id) : null,
+      // a weapon's own DPS, as the trade site counts it (the F3 card's item is cut down: the full one is in recentItems)
+      weaponDps: result && result.item ? weaponDps((result.item.id && C.recentItems.get(result.item.id)) || result.item, C.tg()) : null,
       game: C.tg(), league: shownLeague(), unit: C.G().baseShort, gameBeta: !!C.G().beta, gameShort: C.G().short,
       update: updateLine(), pobHelp: result && result.pobError ? pobHelp.explain(result.pobError, updState()) : null,
     }));

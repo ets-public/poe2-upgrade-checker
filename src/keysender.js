@@ -45,7 +45,8 @@ public static class PoeKeys {
     return !ok;
   }
   [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X; public int Y; }
-  static string ProcName(uint pid) { try { return System.Diagnostics.Process.GetProcessById((int)pid).ProcessName; } catch { return "?"; } }
+  // pid 0 = no foreground window (Windows is between two windows), not the "Idle" process
+  static string ProcName(uint pid) { if (pid == 0) return "?"; try { return System.Diagnostics.Process.GetProcessById((int)pid).ProcessName; } catch { return "?"; } }
   static bool IsGame(string name) { return name.StartsWith("PathOfExile", StringComparison.OrdinalIgnoreCase); }
   static IntPtr FindGame() {
     foreach (var p in System.Diagnostics.Process.GetProcesses()) {
@@ -78,13 +79,15 @@ public static class PoeKeys {
     if (!IsGame(fgName) && (fgPid == (uint)appPid || IsGame(underName))) {
       IntPtr game = IsGame(underName) ? under : FindGame();
       if (game != IntPtr.Zero && Focus(game, fgThread)) {
-        IntPtr now = GetForegroundWindow(); uint nowPid; GetWindowThreadProcessId(now, out nowPid);
-        fgName = ProcName(nowPid); extra += ";refocused";
+        extra += ";refocused";
+        // right after the switch Windows briefly has no foreground window: wait for one (150 ms at most)
+        for (int i = 0; i < 10 && GetForegroundWindow() == IntPtr.Zero; i++) System.Threading.Thread.Sleep(15);
         System.Threading.Thread.Sleep(90); // let the game take the focus before the keystroke
       } else extra += ";refocus-failed";
     }
     if (nudge) System.Threading.Thread.Sleep(70); // the game redraws the tooltip
     IntPtr f2 = GetForegroundWindow(); uint f2Pid; GetWindowThreadProcessId(f2, out f2Pid);
+    fgName = ProcName(f2Pid); // the window that really gets the keystroke, read after the waits
     bool f2Game = IsGame(ProcName(f2Pid));
     if (f2Game && Elevated(f2Pid)) extra += ";game-admin";
     IntPtr titled = f2Game ? f2 : (IsGame(underName) ? under : IntPtr.Zero);

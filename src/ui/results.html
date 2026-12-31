@@ -30,6 +30,8 @@
       </select></label>
       <label><input type="checkbox" id="onlyUp"> Upgrades only</label>
       <label title="Hide corrupted listings"><input type="checkbox" id="noCorrupt"> Hide corrupted</label>
+      <label title="Hide listings that lower your damage, as Path of Building judges it with your main skill. Listings it hasn't judged stay."><input type="checkbox" id="noDmgLoss"> No damage loss</label>
+      <label title="Hide listings you can't buy now: sellers who are offline (instant buyout listings stay)"><input type="checkbox" id="hideOffline"> Hide offline sellers</label>
       <label title="Show only each seller's first listing in this order (some sellers list many near-copies)"><input type="checkbox" id="onePerSeller"> One per seller</label>
       <label title="How many of each listing's stat changes to show on its card">Show <select id="modCount">
         <option value="3">3 mods</option><option value="4">4 mods</option><option value="5">5 mods</option>
@@ -49,6 +51,7 @@
   <div class="row center"><button id="more">Load 10 more</button><span id="moreMsg" class="note"></span></div>
   <script src="icons.js"></script>
   <script src="../core/keepsell.js"></script>
+  <script src="../core/dmgloss.js"></script>
   <script src="render.js"></script>
   <script src="render-blocks.js"></script>
   <script src="render-prices.js"></script>

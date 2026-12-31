@@ -71,6 +71,16 @@ test('key helper: Ctrl+C only when the game is in front (or the mouse is over it
   assert.ok(py.includes("startswith('fg=?;over=PathOfExile')") && !/startswith\('fg=\?;'\)/.test(py));
 });
 
+test('key helper: after bringing the game to the front, the target is read again (not "Idle")', () => {
+  // right after SetForegroundWindow Windows can report no foreground window (pid 0 = "Idle"):
+  // the keystroke was skipped with fg=Idle although the game was in front a moment later
+  assert.ok(/ProcName\(uint pid\) \{ if \(pid == 0\) return "\?";/.test(CS_SOURCE), 'pid 0 is "?", not Idle');
+  const prep = CS_SOURCE.slice(CS_SOURCE.indexOf('public static string Prepare'), CS_SOURCE.indexOf('const uint UP'));
+  const reread = prep.indexOf('fgName = ProcName(f2Pid)');
+  assert.ok(reread > 0, 'fgName comes from the foreground window read last');
+  assert.ok(reread > prep.lastIndexOf('Thread.Sleep('), 'and that read is after every wait');
+});
+
 test('key helper: poekeys.exe is built and packaged, PowerShell is the fallback', () => {
   const pkg = require('../package.json');
   assert.ok(JSON.stringify(pkg.build.win.extraResources).includes('runtime/poekeys.exe'));
