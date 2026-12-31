@@ -63,3 +63,25 @@ test('your level: the linked character\'s log level, else the typed one, else th
   // levelling mode off: its old level doesn't count
   assert.strictEqual(myLevel({ leveling: { on: false, level: 30 } }), null);
 });
+
+test('PoE2 resistance penalty from campaign area code', () => {
+  assert.strictEqual(BP.resPenaltyForArea('G1_1'), 0);
+  assert.strictEqual(BP.resPenaltyForArea('G2_town'), -10);
+  assert.strictEqual(BP.resPenaltyForArea('G3_town'), -20);
+  assert.strictEqual(BP.resPenaltyForArea('G4_town'), -30);
+  assert.strictEqual(BP.resPenaltyForArea('G5_1'), -40);
+  assert.strictEqual(BP.resPenaltyForArea('G6_town'), -50);
+  assert.strictEqual(BP.resPenaltyForArea('Conquerors_Karui_Offence'), null);
+  assert.strictEqual(BP.resPenaltyForArea(''), null);
+});
+
+test('a guide build honours an explicit resistance penalty override', () => {
+  const ids = Object.keys(D.passives);
+  const b = BP.parse(JSON.stringify({ name: 'G', ascendancy: 'Sorceress3', passives: [ids[0]] }));
+  const overridden = BP.toPob(b, { level: 53, resPenalty: -30 });
+  assert.match(overridden.xml, /<Input name="resistancePenalty" number="-30"\/>/);
+  assert.strictEqual(overridden.report.resPenalty, -30);
+  const fallback = BP.toPob(b, { level: 53 });
+  assert.match(fallback.xml, /<Input name="resistancePenalty" number="-40"\/>/);
+  assert.strictEqual(fallback.report.resPenalty, -40);
+});

@@ -99,6 +99,7 @@ contextBridge.exposeInMainWorld('api', {
   unlinkPob: () => ipcRenderer.invoke('pob:unlink'),
   linkPobFile: () => ipcRenderer.invoke('pob:linkFile'),
   setPobStage: (stage) => ipcRenderer.invoke('pob:stage', stage),
+  setPobResPenalty: (mode) => ipcRenderer.invoke('pob:resPenalty', mode),
   setGuideSkills: (cfg) => ipcRenderer.invoke('pob:skills', cfg),
   runeCheck: (refresh) => ipcRenderer.invoke('pob:runes', { refresh: !!refresh }),
   guideSkillDps: () => ipcRenderer.invoke('pob:skillDps'),

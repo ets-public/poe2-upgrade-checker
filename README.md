@@ -62,12 +62,14 @@ The whole setup, step by step (build import from Path of Building or poe.ninja, 
 - **Best anoint / instil:** on the Character page, Path of Building tries every notable that can go on your amulet and lists the best for your build, with the oils (PoE1) or distilled emotions (PoE2) each takes.
 - **Boss check (PoE1):** on the Character page, how many of each big boss hit you can take (Path of Building's boss presets, Pinnacle and Uber), e.g. "Shaper Slam: one-shot".
 - **Search strings:** on the Character page, a search to paste at vendors and in your stash (movement speed, the resistances you're short of, life, + gem levels, three linked sockets in PoE1), and one for the map device that leaves out maps or waystones with the mods you marked dangerous. The map card can copy that one too.
-- **Leveling mode** (Find upgrades): only items you can wear at your level, in every upgrade search.
+- **Leveling mode** (Find upgrades): only items you can wear at your level, in every upgrade search. In PoE2 your own build is judged with your act's resistance penalty (from the zone the game's log last saw you in, else from your level), not Path of Building's endgame -60%, unless your build sets its own.
 - **Search history** (Find upgrades): your last 30 trade searches, to run again or save.
 - **One per seller** (trade results): only each seller's best listing.
+- **No damage loss** (trade results): hides listings that lower your damage, by Path of Building's verdict with your main skill.
 - **Loot filter from your build** (My gear): highlights the uniques your guide uses that you don't have yet, the best runes for your sockets, better bases of the kinds you wear (more base defence or damage, usable now or within 5 levels), your own bases (from your level while levelling) and identified magic and rare items with two or more of the mods Path of Building values most for each slot (weapons and offhands too, by the affix names their base can roll). It's saved as a copy of your own filter with this section in front; My gear says when your gear or build has changed since, and **Remake** (or the notification you get when it goes out of date) writes it again in place with your filter read again.
 - **Search string builder:** an overlay that builds the text for the game's search box (stash, vendor, map device). For maps and waystones: the least rarity, pack size, magic/rare monsters, drop chance or quantity, a tier range, corrupted/delirious/no revives, and mods to avoid or want. For any item: rows like "movement speed at least 25" or "not quiver". It shows how much of the game's 250 characters it uses, tests the string on the item you copied last, and saves it for the search strings hotkey.
 - **Loot filter editor:** an overlay to change your loot filter while you play: search an item (or use the one you just copied), see which block styles it, hide or show it, give it a tier's look or your own colours, size, sound, beam and minimap icon, or tier currency by today's poe.ninja prices. Online filters are edited as a local copy, so the online one stays as your backup. See everything in each tier, and *Reset to online* to start again from the online filter.
+- **Weapon DPS:** F2 and F3 on a weapon end with its own DPS the way the trade site counts it (total, physical, elemental, chaos, attacks per second, crit). Below 20% quality it's shown at 20%, as on the trade site, with today's number after it.
 - **At 20% quality:** armour and weapons below 20% quality are judged a second time at 20%, so you see what a few quality orbs would do for your build.
 - **Best mods to add:** for an item with free prefixes or suffixes, Path of Building tries the mods that can roll on it at its item level and lists the best for your build.
 - **For sale:** items you copied a price note for are kept in a list, and one click checks whether they're still listed and how your price compares.
@@ -231,6 +233,7 @@ Each slot is scored only on stats that can roll there. A perfect item for that s
 
 - **Popup:** shows the item's score next to yours, e.g. "45 C · Gear score · yours 56 (-11)". Click **why?** for the stats that scored, how good each roll is, what's missing, and which mods are useless to you.
 - **Results window:** without a PoB verdict, every listing shows its gear score, and you can sort by **Best gear score**.
+- **Uniques** are scored on their plain stats (life, resistances, damage), marked *stats only*: their special effects aren't counted, so load your PoB build for a full verdict.
 - **My gear tab:** shows each slot's score, your **overall gear score**, and **Upgrade first:** your three weakest slots. Click one to search for an upgrade.
 - Stats you've set to ignore don't count. Uniques and unidentified items aren't rated.
 - **Resistance caps:** resistance only counts up to your cap. If you're already capped on fire, fire res on a new item scores nothing, and **why?** says so.
@@ -242,7 +245,7 @@ Each slot is scored only on stats that can roll there. A perfect item for that s
 Searches show their listings in a **results window** (always on top) instead of the browser:
 
 - Each listing is judged against what you wear, e.g. **UPGRADE +8.2% for your build**, with the stat changes and what Path of Building says underneath. Listings that lose resistance or damage get a red border and banner.
-- **Sort** by *Resistances first* (the default with *Cap my resistances first*: items that cap one on top, items that lose one at the bottom), best upgrade, best gear score, **best value** (upgrade per divine spent), cheapest, or the trade site's order. Tick **Upgrades only** to hide the rest, and pick how many stat changes each card shows (3–8 or all).
+- **Sort** by *Resistances first* (the default with *Cap my resistances first*: items that cap one on top, items that lose one at the bottom), best upgrade, best gear score, **best value** (upgrade per divine spent), cheapest, or the trade site's order. Tick **Upgrades only** to hide the rest, **No damage loss** to hide listings that lower your main skill's DPS in Path of Building, or **Hide offline sellers** (instant buyout listings stay), and pick how many stat changes each card shows (3–8 or all).
 - The header counts how many listings are upgrades for you, cap a resistance, or lose resistance or damage.
 - **Travel to hideout** on Instant Buyout listings (sign in to pathofexile.com once the first time), **Copy whisper** for the rest, and **on trade site ↗** to open just that seller's listing in your browser.
 - **Load 10 more**, **Open on trade site**, and **☆ Save search**.
@@ -259,7 +262,7 @@ Searches show their listings in a **results window** (always on top) instead of 
 - **Alerts:** tick **Alert** on a saved search and choose how often to check. New listings give a Windows notification; click it to see them. Checks are spaced out to respect the trade site's rate limits.
 - **Results window:** Esc hides it, and **Ctrl+Shift+D** (changeable in Settings) shows it again. It remembers its size and position, and comes back to the front when you search from the app.
 - **Trade site account (optional):** Settings → Trade site account opens the pathofexile.com login inside the app. Signed in, searches can be bigger and weighted for your build (signed out, the trade site takes no weighted searches since PoE2 1.0, so the app searches for your key stats at a good roll instead), and *Travel to hideout* works from the app.
-- **Searches pace themselves** to the trade site's rate limits (read from its replies), so you don't get locked out for a minute.
+- **Searches pace themselves** to the trade site's rate limits (read from its replies), so you don't get locked out for a minute. Searches you made in your browser or before the app started are counted at their real age.
 - **Settings → Startup:** start with Windows (quietly in the tray), and choose whether the main window opens on start.
 
 ## Support

@@ -50,6 +50,20 @@
     return `<div class="res-loss-banner">${window.ICON.warn} Loses damage: <b>${d.minion ? 'Minion DPS' : 'DPS'} ${n(d.from)} → ${n(d.to)}</b> <span>(−${Math.abs(d.pct)}%: it doesn't have the damage mods your item gives)</span></div>`;
   };
 
+  // A weapon's own DPS, as the trade site counts it, at the bottom of the popup. Below 20% quality the
+  // trade site shows it at 20%, so that comes first and today's number after it:
+  //   "408.4 DPS at 20% quality · Phys 131.2 · Ele 277.2 · 1.8 APS · 15% crit · now 394.2 at 7%"
+  //   r.weaponDps: core/weapondps.js weaponDps()
+  window.weaponDpsHtml = function (r) {
+    const d = r && r.weaponDps;
+    if (!d) return '';
+    const n = (x) => Number(x).toLocaleString('en-US', { maximumFractionDigits: 1 });
+    const q = d.q20;
+    const phys = q ? q.phys : d.phys;
+    const parts = [phys ? `Phys ${n(phys)}` : '', d.ele ? `Ele ${n(d.ele)}` : '', d.chaos ? `Chaos ${n(d.chaos)}` : '', `${n(d.aps)} APS`, d.crit ? `${n(d.crit)}% crit` : '', q ? `now ${n(d.total)} at ${n(d.quality)}%` : ''].filter(Boolean);
+    return `<div class="weapon-dps small" title="This weapon's own damage per second, the way the trade site counts it: the average of each damage range times attacks per second${q ? ', with physical damage at 20% quality' : ''}. Your build's DPS change is in the verdict above."><b>${n(q ? q.total : d.total)} DPS</b>${q ? ' <span class="dim">at 20% quality</span>' : ''} <span class="dim">· ${R.esc(parts.join(' · '))}</span></div>`;
+  };
+
   // "At 20% quality: +6.1% (UPGRADE)": the same item judged again by Path of Building with 20% quality
   //   r.atQuality: { quality, from, score, verdict, gain } (core/quality.js summarise)
   window.atQualityHtml = function (r) {
@@ -131,14 +145,16 @@
       <div class="gear-detail pob-lines${open ? '' : ' hidden'}" data-whybox="${id}">${body}</div>`;
   };
 
+  // a unique's gear score counts its plain stats only
+  window.UNIQUE_STATS_NOTE = "Unique: the score counts its stats only, not its special effects. Load your Path of Building build on My gear for a full verdict.";
+
   // Gear score block: "78 A · for your build · yours 56 (+22)" + why? details
   window.gearBlock = function (g, yours, idSuffix) {
     if (!g) return '';
-    if (g.unique) return '<div class="gear dim">With a build loaded, Path of Building rates this unique against your gear. Without a build, a unique has no gear score.</div>';
     const diff = yours != null ? g.score - yours : null;
     const cmp = diff == null ? '' : ` · yours ${yours} <b class="${diff > 0 ? 'pos' : diff < 0 ? 'neg' : ''}">(${diff > 0 ? '+' : ''}${diff})</b>`;
     const contrib = (g.contributions || []).slice(0, 8).map((c) => `<div class="gc"><span>${R.esc(c.label)}${c.source === 'socket' ? ' (rune)' : ''}</span><span class="dim">${c.quality}% roll</span><b>+${c.points}</b></div>`).join('');
-    const detail = `<div class="dim gs-one">How good this item is for your build in this slot (100 = about the best it can roll). Points per stat:</div>${contrib}${g.missing && g.missing.length ? `<div class="note">Missing: ${R.esc(g.missing.join(', '))}</div>` : ''}${g.wasted && g.wasted.length ? `<div class="dim">Not useful to your build: ${R.esc(g.wasted.join(', '))}</div>` : ''}${g.resNote ? `<div class="dim">${R.esc(g.resNote)}</div>` : ''}`;
+    const detail = `<div class="dim gs-one">How good this item is for your build in this slot (100 = about the best it can roll). Points per stat:</div>${contrib}${g.missing && g.missing.length ? `<div class="note">Missing: ${R.esc(g.missing.join(', '))}</div>` : ''}${g.wasted && g.wasted.length ? `<div class="dim">Not useful to your build: ${R.esc(g.wasted.join(', '))}</div>` : ''}${g.resNote ? `<div class="dim">${R.esc(g.resNote)}</div>` : ''}${g.unique ? `<div class="dim">${window.UNIQUE_STATS_NOTE}</div>` : ''}`;
     return `<div class="gear"><span class="gs g-${R.esc(g.grade)}" title="${R.esc(g.buildName || '')}">${g.score} ${R.esc(g.grade)}</span>
       <span>Gear score${cmp}</span> <button class="link gear-why" data-why="${idSuffix || 'x'}">why?</button></div>
       <div class="gear-detail hidden" data-whybox="${idSuffix || 'x'}">${detail}</div>`;
@@ -202,6 +218,7 @@
       ${g.missing && g.missing.length ? `<div class="note">Missing: ${R.esc(g.missing.join(', '))}</div>` : ''}
       ${g.wasted && g.wasted.length ? `<div class="dim">Not useful to your build: ${R.esc(g.wasted.join(', '))}</div>` : ''}
       ${g.resNote ? `<div class="dim">${R.esc(g.resNote)}</div>` : ''}
+      ${g.unique ? `<div class="dim">${window.UNIQUE_STATS_NOTE}</div>` : ''}
       <button class="link gs-help">What is the gear score?</button>`;
   };
 

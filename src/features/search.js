@@ -2,6 +2,7 @@
 
 // The trade site: its data (stats, items, leagues), searching it within its rate limits, and opening
 // the results.
+const limitLib = require('../core/searchlimit');
 const path = require('path');
 const fs = require('fs');
 const { app, BrowserWindow, ipcMain, net, shell } = require('electron');
@@ -174,38 +175,20 @@ module.exports = function (C) {
   let searchBlockedUntil = 0;
   function learnLimits(get) {
     try {
-      const parse = (v) => String(v || '').split(',').filter(Boolean).map((r) => r.split(':').map(Number)).filter((x) => x[0] > 0 && x[1] > 0).map((x) => [x[0], x[1]]);
-      const rules = [...parse(get('x-rate-limit-ip')), ...parse(get('x-rate-limit-account'))];
+      const rules = [...limitLib.parseRules(get('x-rate-limit-ip')), ...limitLib.parseRules(get('x-rate-limit-account'))];
       if (rules.length) searchRules = rules;
-      // the site's own count ("3:10:0" = 3 searches in the last 10 s): it includes searches made
-      // in your browser and before the app started, which the app's log doesn't know about, so the
-      // log is topped up to match (counted from now: a little more careful than the site)
       const now = Date.now();
-      for (const [ruleH, stateH] of [['x-rate-limit-ip', 'x-rate-limit-ip-state'], ['x-rate-limit-account', 'x-rate-limit-account-state']]) {
-        const rs = parse(get(ruleH));
-        const st = String(get(stateH) || '').split(',').filter(Boolean).map((x) => x.split(':').map(Number));
-        rs.forEach(([, sec], i) => {
-          const [used, , penalty] = st[i] || [];
-          if (penalty > 0) searchBlockedUntil = Math.max(searchBlockedUntil, now + penalty * 1000);
-          const recent = searchLog.filter((t) => now - t < sec * 1000).length;
-          for (let k = recent; k < (used || 0); k++) searchLog.push(now);
-        });
+      for (const scope of ['ip', 'account']) {
+        const blocked = limitLib.topUp(searchLog, get(`x-rate-limit-${scope}`), get(`x-rate-limit-${scope}-state`), now);
+        if (blocked) searchBlockedUntil = Math.max(searchBlockedUntil, now + blocked);
       }
-      searchLog.sort((x, y) => x - y);
-      while (searchLog.length > 200) searchLog.shift();
       const ra = Number(get('retry-after'));
       if (ra > 0) searchBlockedUntil = Math.max(searchBlockedUntil, Date.now() + ra * 1000);
     } catch (_) { /* keep the old rules */ }
   }
   function searchWait() {
     const now = Date.now();
-    let wait = Math.max(0, searchBlockedUntil - now);
-    for (const [hits, sec] of searchRules) {
-      const recent = searchLog.filter((t) => now - t < sec * 1000);
-      const room = Math.max(1, hits - 1); // keep one spare for safety
-      if (recent.length >= room) wait = Math.max(wait, recent[recent.length - room] + sec * 1000 - now + 250);
-    }
-    return wait;
+    return Math.max(0, searchBlockedUntil - now, limitLib.waitFor(searchLog, searchRules, now));
   }
   // waits for a slot (up to maxWait ms); false if it would take longer
   async function searchSlot(maxWait = 30000) {
@@ -213,7 +196,7 @@ module.exports = function (C) {
       const w = searchWait();
       if (!w) {
         searchLog.push(Date.now());
-        while (searchLog.length > 200) searchLog.shift();
+        while (searchLog.length > limitLib.LOG_MAX) searchLog.shift();
         return true;
       }
       if (w > maxWait) return false;

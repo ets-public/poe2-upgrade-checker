@@ -94,10 +94,12 @@
       </tr>`).join('');
 
     const g = r.gear;
+    // a unique with a gear score gets the normal verdict; without one (no gear score build) just the badge
+    const gearRated = r.scoreMode === 'gear' && !!g && g.score != null;
     const yours = r.gearEquipped && r.gearEquipped.score != null ? r.gearEquipped.score : null;
     const gearChip = g && g.score != null ? `<span class="gs g-${R.esc(g.grade)}" title="Gear score for ${R.esc(g.buildName || 'your build')}">${g.score} ${R.esc(g.grade)}</span>` : '';
     const gearLine = !g || r.pob || checking ? '' : g.unrated === 'unidentified' ? '<div class="dim">Unidentified – identify it to see its gear score.</div>'
-      : g.unique ? '' : `<div class="gear">${gearChip}<span>gear score${yours != null ? ` · yours ${yours}` : ''}</span> <button class="link gear-why" data-why="p">why?</button></div>
+      : g.score == null ? '' : `<div class="gear">${gearChip}<span>gear score${unique ? ' <span class="dim" title="Its stats only, not its special effects">(stats only)</span>' : ''}${yours != null ? ` · yours ${yours}` : ''}</span> <button class="link gear-why" data-why="p">why?</button></div>
         <div class="gear-detail hidden" data-whybox="p">${window.gearCompareHtml(g, r.isEquipped ? null : r.gearEquipped)}</div>`;
 
     const emptySlot = !r.replacing.length && !r.isEquipped && it.slot !== 'Flask';
@@ -126,7 +128,7 @@
         <div class="name ${R.esc(rarity)}">${R.esc(it.name || '')}</div>
         <div class="meta">${it.baseType && it.baseType !== it.name ? `${R.esc(it.baseType)} · ` : ''}${R.esc(it.itemClass || '')}${it.itemLevel ? ` · ilvl ${it.itemLevel}` : ''}</div>
         ${opts.closable ? '<button class="x" id="closeBtn" title="Close">×</button>' : ''}
-        ${unique && !r.pob ? `<div class="verdict same"><span class="badge">UNIQUE</span>${r.replacing.length && !r.isEquipped ? `<span class="dim">vs ${R.esc(r.replacing.join(' + '))}</span>` : ''}</div>
+        ${unique && !r.pob && !gearRated ? `<div class="verdict same"><span class="badge">UNIQUE</span>${r.replacing.length && !r.isEquipped ? `<span class="dim">vs ${R.esc(r.replacing.join(' + '))}</span>` : ''}</div>
           <div class="dim">${r.pobPending ? 'Checking with Path of Building…' : r.game === 'poe1' ? 'Load your Path of Building Community build on My gear to see what it does for your build – or check its price.' : 'Load a build on My gear and Path of Building rates this unique against your gear. Without a build, check its price or compare the changes below.'}</div>`
           : `<div class="verdict ${v.cls}">
           <span class="badge">${v.text}</span>
@@ -157,6 +159,7 @@
         ${r.league ? `<div class="dim small league-line">League: <b>${R.esc(r.league)}</b> · <button class="link" id="leagueChange" title="Searches and prices use this league (each game has its own)">change</button>${!full && r.links && r.links.length ? ` · ${R.linksHtml(r.links)}` : ''}</div>` : !full && r.links && r.links.length ? `<div class="dim small league-line">${R.linksHtml(r.links)}</div>` : ''}
         <div class="price-pick hidden" id="pricePickBox"></div>
         <div class="note" id="findMsg"></div>
+        ${window.weaponDpsHtml(r)}
         <button class="link more" id="moreBtn">${full ? 'Less ▴' : 'More ▾'}</button>
         <div class="more-box ${full ? '' : 'hidden'}" id="moreBox">
           ${r.ignoring && r.ignoring.length ? `<div class="dim">Ignoring: ${R.esc(r.ignoring.join(', '))} <button class="link" id="ignoreChange">change</button></div>` : ''}
