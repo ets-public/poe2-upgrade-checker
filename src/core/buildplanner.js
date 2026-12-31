@@ -77,11 +77,9 @@ function resPenalty(level) {
   for (let i = 1; i < acts.length; i++) if (lv >= acts[i][0]) act = i + 1;
   return act === 1 ? 0 : -10 * (act - 1);
 }
-function resPenaltyForArea(area) {
-  const m = String(area || '').trim().match(/^g([1-6])_/i);
-  if (!m) return null;
-  const act = Number(m[1]);
-  return act === 1 ? 0 : -10 * (act - 1);
+// the penalty where the game's log saw you last (core/leveling): null when the area doesn't tell
+function resPenaltyForArea(area, areaLevel) {
+  return require('./leveling').penaltyOfArea(area, areaLevel);
 }
 
 function parse(text) {

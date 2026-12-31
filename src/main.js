@@ -133,6 +133,8 @@ const C = {
   get levelSyncTimer() { return M.build.levelSyncTimer; }, set levelSyncTimer(v) { M.build.levelSyncTimer = v; },
   get followsLevel() { return M.build.followsLevel; },
   get levelFromLog() { return M.build.levelFromLog; },
+  get levelingPenalty() { return M.build.levelingPenalty; },
+  get levelingPenaltyChanged() { return M.build.levelingPenaltyChanged; },
   get listingLib() { return listingLib; },
   get liveResists() { return M.pob.liveResists; },
   get loadTradeData() { return M.search.loadTradeData; },

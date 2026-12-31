@@ -148,6 +148,7 @@ module.exports = function (C) {
     if (key === 'autoSwitchChar') { C.log(`characters: switch by the game's log ${value ? 'on' : 'off'}`); if (C.routeLogNeedChanged) C.routeLogNeedChanged(); }
     // a guide build that follows your levelling level: its stage moves with it (a moment later, once typing stops)
     if (key === 'leveling') {
+      if (C.levelingPenaltyChanged) C.levelingPenaltyChanged(); // PoE2: the act's resistance penalty
       const src = C.store.buildSource();
       if (src && src.planner && (src.type === 'file' || src.type === 'build') && (src.stage === 'level' || src.stage == null)) {
         clearTimeout(C.levelSyncTimer);

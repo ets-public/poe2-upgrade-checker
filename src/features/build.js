@@ -28,7 +28,7 @@ module.exports = function (C) {
     const prof = C.store.profileOf(C.store.data.activeProfile) || {};
     const prog = (C.store.settings.routeProgress || {})[C.tg()] || {};
     if (prof.gameChar && (!prog.character || prof.gameChar.toLowerCase() !== String(prog.character).toLowerCase())) return null;
-    return planner.resPenaltyForArea(prog.area);
+    return planner.resPenaltyForArea(prog.area, prog.areaLevel);
   }
   function effectiveResPenalty(src, level, known) {
     if (src && src.resPenaltyMode != null && Number.isFinite(Number(src.resPenaltyMode))) return Number(src.resPenaltyMode);
@@ -37,6 +37,23 @@ module.exports = function (C) {
       if (ap != null) return ap;
     }
     return planner.resPenalty(level);
+  }
+  // levelling mode with your own build (PoE2): the act's penalty where the log saw you, else from your
+  // level; null when levelling mode is off (a build that sets its own penalty keeps it: features/pob.js)
+  function levelingPenalty() {
+    const lv = C.store.settings.leveling;
+    if (C.tg() !== 'poe2' || !lv || !lv.on) return null;
+    const known = levelNow();
+    if (!known) return null;
+    const ap = areaPenalty(known);
+    return ap != null ? ap : planner.resPenalty(known.level);
+  }
+  let ownPenalty = null; // the penalty the engine last got for your own build
+  function levelingPenaltyChanged() {
+    const p = levelingPenalty();
+    if (p === ownPenalty) return;
+    ownPenalty = p;
+    if (C.pobSync) { C.pobSync(); C.log(`levelling: resistance penalty ${p == null ? 'as in your build' : `${p}%`}`); }
   }
   // the log showed a level-up: a guide that follows your level moves to it, and levelling mode's
   // level (Find upgrades) goes up with it
@@ -49,6 +66,7 @@ module.exports = function (C) {
       C.store.setSetting('leveling', { ...lv, level: now.level });
       C.log(`levelling: level ${now.level} from the game's log (${now.name})`);
     }
+    levelingPenaltyChanged();
     const s = C.store.buildSource();
     const wantPen = effectiveResPenalty(s, now.level, now);
     if (followsLevel() && (Number(s.levelUsed) !== now.level || Number(s.resPenalty) !== wantPen)) {
@@ -566,6 +584,8 @@ module.exports = function (C) {
     finishImport,
     followsLevel,
     levelFromLog,
+    levelingPenalty,
+    levelingPenaltyChanged,
     syncBuild,
     pobSummary,
     pobLastSummary,
