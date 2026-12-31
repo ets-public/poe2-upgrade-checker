@@ -305,6 +305,10 @@ module.exports = function (C) {
   // the last time the trade site refused a weighted search because you're signed out (0 = not seen)
   let weightRefusedAt = 0;
   const WEIGHT_SIGN_IN = 'The trade site only takes searches weighted for your build when you\'re signed in to pathofexile.com (Settings → Trade site account).';
+  // the signed-out limit searches are fitted to (lowered for an hour when the site refuses less)
+  const ANON_FLOOR = 6;
+  let anonLimitDrop = null;
+  const anonLimit = () => (anonLimitDrop && Date.now() - anonLimitDrop.at < 3600 * 1000 ? anonLimitDrop.limit : trade.SIGNED_OUT_LIMIT);
   async function runSearch(league, body, label, o = {}) {
     const game = o.game || C.tg();
     if (!o.background) lastSearchAt = Date.now();
@@ -312,6 +316,21 @@ module.exports = function (C) {
     if (!o.anyGame && game !== C.store.activeGame()) { C.log(`search ${label || ''}: stopped, you changed game`); return C.SWITCHED(); }
     trade.adaptQuery(body, game);
     if (statusBroken[game] && body.query.status && body.query.status.option === 'available') body.query.status.option = 'online';
+    const weighted = (body.query.stats || []).some((g) => /^weight/.test(g.type || '') && (g.filters || []).some((f) => !f.disabled));
+    // Signed out, the trade site refuses a search by what the WHOLE search costs, item filters
+    // included (trade/complexity.js): a price check on a weapon has room for only a few stats. Cut it
+    // to fit before it goes out, so no search is spent on a refusal. Not for a caller with its own
+    // smaller sizes (o.shrinkable), a weighted search (refused signed out anyway) or a background check.
+    let fitted = false;
+    if (!o.background && !o.shrinkable && !weighted && !(await C.signedIn())) {
+      const lim = anonLimit();
+      const before = trade.queryCost(body);
+      const fit = trade.fitQuery(body, lim, body.mustHaveIds);
+      if (fit.trimmed) {
+        C.log(`search ${label || ''}: ${before} filters is over the trade site's signed-out limit (${lim}), sending ${trade.queryCost(fit.body)} (${trade.statFilterCount(body)} stats → ${trade.statFilterCount(fit.body)})`);
+        body = fit.body; fitted = true;
+      }
+    }
     C.log(`search ${label || ''} ${C.G(game).short} league=${league} body=${JSON.stringify(tradeBody(body))}`);
     const errors = []; const fails = []; let complex = 0;
     // signed in, the trade site allows bigger searches: send it from your signed-in page first. Not signed
@@ -329,7 +348,7 @@ module.exports = function (C) {
         if (!o.background && C.usage) C.usage.count('searches');
         return {
           ok: true, league, game, total: json.total, url: trade.resultsUrl(league, json.id, game), near: !!json._near,
-          searchId: json.id, ids: Array.isArray(json.result) ? json.result.slice(0, 100) : [], body,
+          searchId: json.id, ids: Array.isArray(json.result) ? json.result.slice(0, 100) : [], body, ...(fitted ? { shrunk: true } : {}),
         };
       } catch (err) {
         const msg = err.message || String(err);
@@ -354,7 +373,6 @@ module.exports = function (C) {
     // single stat, with "too complex... Logging in will increase this limit" (checked 2026-12-26).
     // Dropping filters can't help then, and each try costs a search: tell the caller at once, so it
     // can switch to a search without a weight group.
-    const weighted = (body.query.stats || []).some((g) => /^weight/.test(g.type || '') && (g.filters || []).some((f) => !f.disabled));
     if (complex && weighted && !(await C.signedIn())) {
       weightRefusedAt = Date.now();
       C.log(`search ${label || ''}: signed out, the trade site refuses weighted searches`);
@@ -364,7 +382,14 @@ module.exports = function (C) {
       }
       return { ok: false, league, tooComplex: true, weightRefused: true, error: WEIGHT_SIGN_IN };
     }
-    const smaller = complex && !o.shrinkable && !o.background && tries < 4 ? trade.shrinkQuery(body, body && body.mustHaveIds) : null;
+    // refused although it fitted the signed-out limit: the site's limit has dropped (it does when the
+    // site is busy). Fit the next searches to less, for an hour
+    if (complex && !o.background && !(await C.signedIn())) {
+      const cost = trade.queryCost(body);
+      if (cost <= anonLimit()) { anonLimitDrop = { limit: Math.max(ANON_FLOOR, cost - 1), at: Date.now() }; C.log(`search ${label || ''}: refused at ${cost}, fitting searches to ${anonLimitDrop.limit} for an hour`); }
+    }
+    // stats first (by half: the site's answer says it's well over), then the least important item filters
+    const smaller = complex && !o.shrinkable && !o.background && tries < 4 ? (trade.shrinkQuery(body, body && body.mustHaveIds) || trade.dropItemFilter(body)) : null;
     if (smaller) {
       C.log(`search ${label || ''}: too many filters (${trade.statFilterCount(body)} stat filters), trying ${trade.statFilterCount(smaller)}`);
       const r = await runSearch(league, smaller, label, { ...o, shrunk: tries + 1 });
